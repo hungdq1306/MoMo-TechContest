@@ -1,0 +1,27 @@
+{
+  "fixture_id": "scenario_validation_error",
+  "provenance": "test_fixture",
+  "description": "Chi gui URL ma khong co text hoac anh; API tra 422 VALIDATION_ERROR cung huong dan bo sung.",
+  "invalid_analyze_request": {
+    "input_revision": 1,
+    "text": null,
+    "reference_url": "https://example.test/products/chi-co-link",
+    "images": []
+  },
+  "error_status_code": 422,
+  "error_response": {
+    "request_id": "req_fix_val_422",
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "Du lieu dau vao khong hop le theo hop dong API.",
+      "field_errors": [
+        {
+          "field": "body",
+          "message": "Value error, Phien ban dau chua tu dong doc URL; vui long dan mo ta san pham hoac tai len toi da 3 anh chup.",
+          "code": "value_error"
+        }
+      ],
+      "retryable": false
+    }
+  }
+}

@@ -1,0 +1,58 @@
+name: Can Mua M0 Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify-m0:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: ".python-version"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.11.8"
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".node-version"
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.9
+
+      - name: Bootstrap workspace
+        run: python scripts/bootstrap.py --role all
+
+      - name: Run doctor (M0)
+        run: python scripts/doctor.py --role all --stage m0
+
+      - name: Check contract drift (OpenAPI & TypeScript types)
+        run: python scripts/check_contracts.py
+
+      - name: Validate fixtures
+        run: python scripts/validate_fixtures.py
+
+      - name: Run backend tests
+        run: uv run --directory apps/api pytest
+
+      - name: Frontend typecheck, unit tests and production build
+        run: |
+          pnpm typecheck
+          pnpm test:web
+          pnpm build
+
+      - name: Run API and static smoke test
+        run: python scripts/smoke.py

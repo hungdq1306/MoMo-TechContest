@@ -1,0 +1,269 @@
+{
+  "fixture_id": "golden_case_baseline",
+  "provenance": "test_fixture",
+  "description": "Golden case bat buoc duoc tinh doc lap bang tay (Muc 7): so du 9.000.000, du phong 5.000.000, P=6.000.000, thu rong 1.500.000 tu T2-T7, chi 3.000.000 ngay 10/03/2027.",
+  "request": {
+    "input_revision": 1,
+    "profile": {
+      "as_of_date": "2027-01-01",
+      "currency": "VND",
+      "initial_balance_vnd": 9000000,
+      "reserve_floor_vnd": 5000000,
+      "recurring_flows": [
+        {
+          "flow_id": "illustrative_net_inflow",
+          "label": "Dong thu rong minh hoa T02-T07",
+          "direction": "inflow",
+          "amount_vnd": 1500000,
+          "anchor_day": 1,
+          "start_date": "2027-02-01",
+          "end_date": "2027-07-01",
+          "category": "income"
+        }
+      ],
+      "one_off_events": [
+        {
+          "event_id": "one_off_mar_10",
+          "label": "Khoan chi 10/03/2027",
+          "direction": "outflow",
+          "amount_vnd": 3000000,
+          "event_date": "2027-03-10",
+          "category": "one_off_expense"
+        }
+      ],
+      "existing_debt_events": []
+    },
+    "confirmed_product": {
+      "product_name": "Thiet bi mau Golden Case",
+      "variant": "Tieu chuan",
+      "confirmed_price_vnd": 6000000,
+      "is_price_confirmed": true,
+      "currency": "VND",
+      "includes_shipping_and_discounts": true,
+      "provenance": "user_confirmed"
+    },
+    "payment_terms": {
+      "purchase_date": "2027-01-01",
+      "pay_later_1": {
+        "plan_code": "pay_later_1",
+        "applicability": "applicable",
+        "term_months": 1,
+        "first_due_date": "2027-02-05",
+        "due_anchor_day": 5,
+        "total_fee_vnd": 120000,
+        "fee_collection_mode": "spread_even",
+        "is_assumed_terms": false
+      },
+      "installments_3": {
+        "plan_code": "installments_3",
+        "applicability": "applicable",
+        "term_months": 3,
+        "first_due_date": "2027-02-05",
+        "due_anchor_day": 5,
+        "total_fee_vnd": 300000,
+        "fee_collection_mode": "spread_even",
+        "is_assumed_terms": false
+      },
+      "installments_6": {
+        "plan_code": "installments_6",
+        "applicability": "applicable",
+        "term_months": 6,
+        "first_due_date": "2027-02-05",
+        "due_anchor_day": 5,
+        "total_fee_vnd": 600000,
+        "fee_collection_mode": "spread_even",
+        "is_assumed_terms": false
+      }
+    }
+  },
+  "expected_summary": {
+    "simulation_start_date": "2027-01-01",
+    "simulation_end_date": "2027-07-05",
+    "plans": {
+      "no_purchase": {
+        "total_cost_vnd": 0,
+        "total_fee_vnd": 0,
+        "per_installment_vnd": 0,
+        "min_balance_vnd": 9000000,
+        "min_balance_date": "2027-01-01",
+        "first_breach_date": null,
+        "ending_balance_vnd": 15000000
+      },
+      "cash_now": {
+        "total_cost_vnd": 6000000,
+        "total_fee_vnd": 0,
+        "per_installment_vnd": 6000000,
+        "min_balance_vnd": 3000000,
+        "min_balance_date": "2027-01-01",
+        "first_breach_date": "2027-01-01",
+        "ending_balance_vnd": 9000000
+      },
+      "pay_later_1": {
+        "total_cost_vnd": 6120000,
+        "total_fee_vnd": 120000,
+        "per_installment_vnd": 6120000,
+        "min_balance_vnd": 2880000,
+        "min_balance_date": "2027-03-10",
+        "first_breach_date": "2027-02-05",
+        "ending_balance_vnd": 8880000
+      },
+      "installments_3": {
+        "total_cost_vnd": 6300000,
+        "total_fee_vnd": 300000,
+        "per_installment_vnd": 2100000,
+        "min_balance_vnd": 4200000,
+        "min_balance_date": "2027-04-05",
+        "first_breach_date": "2027-03-10",
+        "ending_balance_vnd": 8700000
+      },
+      "installments_6": {
+        "total_cost_vnd": 6600000,
+        "total_fee_vnd": 600000,
+        "per_installment_vnd": 1100000,
+        "min_balance_vnd": 6800000,
+        "min_balance_date": "2027-03-10",
+        "first_breach_date": null,
+        "ending_balance_vnd": 8400000
+      }
+    },
+    "note": "Trong vi du tong hop nay, installments_6 giu so du tren muc du phong 5.000.000 VND nhung lam tang tong chi phi them 600.000 VND so voi tra thang. Engine khong tu suy dien khuyen nghi mua."
+  },
+  "expected_response": {
+    "request_id": "req_golden_001",
+    "contract_version": "v0.1",
+    "input_revision": 1,
+    "overall_status": "ready",
+    "simulation_start_date": "2027-01-01",
+    "simulation_end_date": "2027-07-05",
+    "reserve_floor_vnd": 5000000,
+    "currency": "VND",
+    "plans": [
+      {
+        "plan_code": "no_purchase",
+        "plan_label": "Khong mua",
+        "status": "ready",
+        "total_cost_vnd": 0,
+        "total_fee_vnd": 0,
+        "min_balance_vnd": 9000000,
+        "min_balance_date": "2027-01-01",
+        "ending_balance_vnd": 15000000,
+        "first_breach_date": null,
+        "first_negative_date": null,
+        "payment_schedule": [],
+        "month_summaries": [
+          { "month": "2027-01", "opening_balance_vnd": 9000000, "total_inflow_vnd": 0, "total_outflow_vnd": 0, "closing_balance_vnd": 9000000, "min_balance_vnd": 9000000, "breached_reserve": false, "below_zero": false },
+          { "month": "2027-02", "opening_balance_vnd": 9000000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 0, "closing_balance_vnd": 10500000, "min_balance_vnd": 9000000, "breached_reserve": false, "below_zero": false },
+          { "month": "2027-03", "opening_balance_vnd": 10500000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 3000000, "closing_balance_vnd": 9000000, "min_balance_vnd": 9000000, "breached_reserve": false, "below_zero": false },
+          { "month": "2027-04", "opening_balance_vnd": 9000000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 0, "closing_balance_vnd": 10500000, "min_balance_vnd": 9000000, "breached_reserve": false, "below_zero": false },
+          { "month": "2027-05", "opening_balance_vnd": 10500000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 0, "closing_balance_vnd": 12000000, "min_balance_vnd": 10500000, "breached_reserve": false, "below_zero": false },
+          { "month": "2027-06", "opening_balance_vnd": 12000000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 0, "closing_balance_vnd": 13500000, "min_balance_vnd": 12000000, "breached_reserve": false, "below_zero": false },
+          { "month": "2027-07", "opening_balance_vnd": 13500000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 0, "closing_balance_vnd": 15000000, "min_balance_vnd": 13500000, "breached_reserve": false, "below_zero": false }
+        ]
+      },
+      {
+        "plan_code": "cash_now",
+        "plan_label": "Tra thang ngay",
+        "status": "ready",
+        "total_cost_vnd": 6000000,
+        "total_fee_vnd": 0,
+        "min_balance_vnd": 3000000,
+        "min_balance_date": "2027-01-01",
+        "ending_balance_vnd": 9000000,
+        "first_breach_date": "2027-01-01",
+        "first_negative_date": null,
+        "payment_schedule": [
+          { "installment_number": 1, "due_date": "2027-01-01", "principal_vnd": 6000000, "fee_vnd": 0, "total_due_vnd": 6000000, "label": "Tra thang" }
+        ],
+        "month_summaries": [
+          { "month": "2027-01", "opening_balance_vnd": 9000000, "total_inflow_vnd": 0, "total_outflow_vnd": 6000000, "closing_balance_vnd": 3000000, "min_balance_vnd": 3000000, "breached_reserve": true, "below_zero": false },
+          { "month": "2027-02", "opening_balance_vnd": 3000000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 0, "closing_balance_vnd": 4500000, "min_balance_vnd": 3000000, "breached_reserve": true, "below_zero": false },
+          { "month": "2027-03", "opening_balance_vnd": 4500000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 3000000, "closing_balance_vnd": 3000000, "min_balance_vnd": 3000000, "breached_reserve": true, "below_zero": false },
+          { "month": "2027-04", "opening_balance_vnd": 3000000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 0, "closing_balance_vnd": 4500000, "min_balance_vnd": 3000000, "breached_reserve": true, "below_zero": false },
+          { "month": "2027-05", "opening_balance_vnd": 4500000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 0, "closing_balance_vnd": 6000000, "min_balance_vnd": 4500000, "breached_reserve": true, "below_zero": false },
+          { "month": "2027-06", "opening_balance_vnd": 6000000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 0, "closing_balance_vnd": 7500000, "min_balance_vnd": 6000000, "breached_reserve": false, "below_zero": false },
+          { "month": "2027-07", "opening_balance_vnd": 7500000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 0, "closing_balance_vnd": 9000000, "min_balance_vnd": 7500000, "breached_reserve": false, "below_zero": false }
+        ]
+      },
+      {
+        "plan_code": "pay_later_1",
+        "plan_label": "Tra sau 1 ky",
+        "status": "ready",
+        "total_cost_vnd": 6120000,
+        "total_fee_vnd": 120000,
+        "min_balance_vnd": 2880000,
+        "min_balance_date": "2027-03-10",
+        "ending_balance_vnd": 8880000,
+        "first_breach_date": "2027-02-05",
+        "first_negative_date": null,
+        "payment_schedule": [
+          { "installment_number": 1, "due_date": "2027-02-05", "principal_vnd": 6000000, "fee_vnd": 120000, "total_due_vnd": 6120000, "label": "Ky 1/1" }
+        ],
+        "month_summaries": [
+          { "month": "2027-01", "opening_balance_vnd": 9000000, "total_inflow_vnd": 0, "total_outflow_vnd": 0, "closing_balance_vnd": 9000000, "min_balance_vnd": 9000000, "breached_reserve": false, "below_zero": false },
+          { "month": "2027-02", "opening_balance_vnd": 9000000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 6120000, "closing_balance_vnd": 4380000, "min_balance_vnd": 4380000, "breached_reserve": true, "below_zero": false },
+          { "month": "2027-03", "opening_balance_vnd": 4380000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 3000000, "closing_balance_vnd": 2880000, "min_balance_vnd": 2880000, "breached_reserve": true, "below_zero": false },
+          { "month": "2027-04", "opening_balance_vnd": 2880000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 0, "closing_balance_vnd": 4380000, "min_balance_vnd": 2880000, "breached_reserve": true, "below_zero": false },
+          { "month": "2027-05", "opening_balance_vnd": 4380000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 0, "closing_balance_vnd": 5880000, "min_balance_vnd": 4380000, "breached_reserve": true, "below_zero": false },
+          { "month": "2027-06", "opening_balance_vnd": 5880000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 0, "closing_balance_vnd": 7380000, "min_balance_vnd": 5880000, "breached_reserve": false, "below_zero": false },
+          { "month": "2027-07", "opening_balance_vnd": 7380000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 0, "closing_balance_vnd": 8880000, "min_balance_vnd": 7380000, "breached_reserve": false, "below_zero": false }
+        ]
+      },
+      {
+        "plan_code": "installments_3",
+        "plan_label": "Tra gop 3 ky",
+        "status": "ready",
+        "total_cost_vnd": 6300000,
+        "total_fee_vnd": 300000,
+        "min_balance_vnd": 4200000,
+        "min_balance_date": "2027-04-05",
+        "ending_balance_vnd": 8700000,
+        "first_breach_date": "2027-03-10",
+        "first_negative_date": null,
+        "payment_schedule": [
+          { "installment_number": 1, "due_date": "2027-02-05", "principal_vnd": 2000000, "fee_vnd": 100000, "total_due_vnd": 2100000, "label": "Ky 1/3" },
+          { "installment_number": 2, "due_date": "2027-03-05", "principal_vnd": 2000000, "fee_vnd": 100000, "total_due_vnd": 2100000, "label": "Ky 2/3" },
+          { "installment_number": 3, "due_date": "2027-04-05", "principal_vnd": 2000000, "fee_vnd": 100000, "total_due_vnd": 2100000, "label": "Ky 3/3" }
+        ],
+        "month_summaries": [
+          { "month": "2027-01", "opening_balance_vnd": 9000000, "total_inflow_vnd": 0, "total_outflow_vnd": 0, "closing_balance_vnd": 9000000, "min_balance_vnd": 9000000, "breached_reserve": false, "below_zero": false },
+          { "month": "2027-02", "opening_balance_vnd": 9000000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 2100000, "closing_balance_vnd": 8400000, "min_balance_vnd": 8400000, "breached_reserve": false, "below_zero": false },
+          { "month": "2027-03", "opening_balance_vnd": 8400000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 5100000, "closing_balance_vnd": 4800000, "min_balance_vnd": 4800000, "breached_reserve": true, "below_zero": false },
+          { "month": "2027-04", "opening_balance_vnd": 4800000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 2100000, "closing_balance_vnd": 4200000, "min_balance_vnd": 4200000, "breached_reserve": true, "below_zero": false },
+          { "month": "2027-05", "opening_balance_vnd": 4200000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 0, "closing_balance_vnd": 5700000, "min_balance_vnd": 4200000, "breached_reserve": true, "below_zero": false },
+          { "month": "2027-06", "opening_balance_vnd": 5700000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 0, "closing_balance_vnd": 7200000, "min_balance_vnd": 5700000, "breached_reserve": false, "below_zero": false },
+          { "month": "2027-07", "opening_balance_vnd": 7200000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 0, "closing_balance_vnd": 8700000, "min_balance_vnd": 7200000, "breached_reserve": false, "below_zero": false }
+        ]
+      },
+      {
+        "plan_code": "installments_6",
+        "plan_label": "Tra gop 6 ky",
+        "status": "ready",
+        "total_cost_vnd": 6600000,
+        "total_fee_vnd": 600000,
+        "min_balance_vnd": 6800000,
+        "min_balance_date": "2027-03-10",
+        "ending_balance_vnd": 8400000,
+        "first_breach_date": null,
+        "first_negative_date": null,
+        "payment_schedule": [
+          { "installment_number": 1, "due_date": "2027-02-05", "principal_vnd": 1000000, "fee_vnd": 100000, "total_due_vnd": 1100000, "label": "Ky 1/6" },
+          { "installment_number": 2, "due_date": "2027-03-05", "principal_vnd": 1000000, "fee_vnd": 100000, "total_due_vnd": 1100000, "label": "Ky 2/6" },
+          { "installment_number": 3, "due_date": "2027-04-05", "principal_vnd": 1000000, "fee_vnd": 100000, "total_due_vnd": 1100000, "label": "Ky 3/6" },
+          { "installment_number": 4, "due_date": "2027-05-05", "principal_vnd": 1000000, "fee_vnd": 100000, "total_due_vnd": 1100000, "label": "Ky 4/6" },
+          { "installment_number": 5, "due_date": "2027-06-05", "principal_vnd": 1000000, "fee_vnd": 100000, "total_due_vnd": 1100000, "label": "Ky 5/6" },
+          { "installment_number": 6, "due_date": "2027-07-05", "principal_vnd": 1000000, "fee_vnd": 100000, "total_due_vnd": 1100000, "label": "Ky 6/6" }
+        ],
+        "month_summaries": [
+          { "month": "2027-01", "opening_balance_vnd": 9000000, "total_inflow_vnd": 0, "total_outflow_vnd": 0, "closing_balance_vnd": 9000000, "min_balance_vnd": 9000000, "breached_reserve": false, "below_zero": false },
+          { "month": "2027-02", "opening_balance_vnd": 9000000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 1100000, "closing_balance_vnd": 9400000, "min_balance_vnd": 9000000, "breached_reserve": false, "below_zero": false },
+          { "month": "2027-03", "opening_balance_vnd": 9400000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 4100000, "closing_balance_vnd": 6800000, "min_balance_vnd": 6800000, "breached_reserve": false, "below_zero": false },
+          { "month": "2027-04", "opening_balance_vnd": 6800000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 1100000, "closing_balance_vnd": 7200000, "min_balance_vnd": 6800000, "breached_reserve": false, "below_zero": false },
+          { "month": "2027-05", "opening_balance_vnd": 7200000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 1100000, "closing_balance_vnd": 7600000, "min_balance_vnd": 7200000, "breached_reserve": false, "below_zero": false },
+          { "month": "2027-06", "opening_balance_vnd": 7600000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 1100000, "closing_balance_vnd": 8000000, "min_balance_vnd": 7600000, "breached_reserve": false, "below_zero": false },
+          { "month": "2027-07", "opening_balance_vnd": 8000000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 1100000, "closing_balance_vnd": 8400000, "min_balance_vnd": 8000000, "breached_reserve": false, "below_zero": false }
+        ]
+      }
+    ],
+    "generated_at": "2027-01-01T09:00:00+07:00"
+  }
+}

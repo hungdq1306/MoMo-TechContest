@@ -1,0 +1,2325 @@
+{
+  "components": {
+    "schemas": {
+      "AnalysisResult": {
+        "description": "Ket qua phan tich dau ra cua POST /api/v1/analyze.",
+        "properties": {
+          "contract_version": {
+            "const": "v0.1",
+            "default": "v0.1",
+            "title": "Contract Version",
+            "type": "string"
+          },
+          "evidence_items": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceItem"
+            },
+            "title": "Evidence Items",
+            "type": "array"
+          },
+          "extracted_product": {
+            "$ref": "#/components/schemas/ExtractedProductDraft"
+          },
+          "follow_up_questions": {
+            "items": {
+              "$ref": "#/components/schemas/FollowUpQuestion"
+            },
+            "maxItems": 3,
+            "title": "Follow Up Questions",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "input_revision": {
+            "minimum": 1.0,
+            "title": "Input Revision",
+            "type": "integer"
+          },
+          "missing_information": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Information",
+            "type": "array"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
+          },
+          "needs_assessment": {
+            "$ref": "#/components/schemas/NeedsAssessment"
+          },
+          "prompt_version": {
+            "title": "Prompt Version",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceSource"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AnalysisStatus"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "request_id",
+          "input_revision",
+          "status",
+          "prompt_version",
+          "extracted_product",
+          "needs_assessment",
+          "generated_at"
+        ],
+        "title": "AnalysisResult",
+        "type": "object"
+      },
+      "AnalysisStatus": {
+        "description": "Trang thai ket qua phan tich san pham va nhu cau.",
+        "enum": [
+          "ready",
+          "needs_confirmation",
+          "needs_more_data"
+        ],
+        "title": "AnalysisStatus",
+        "type": "string"
+      },
+      "ApiError": {
+        "description": "Error envelope thong nhat cho moi phan hoi loi cua /api/*.",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ApiErrorDetail"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "error"
+        ],
+        "title": "ApiError",
+        "type": "object"
+      },
+      "ApiErrorCode": {
+        "description": "Ma loi chuan hoa tren toan bo /api/*.",
+        "enum": [
+          "VALIDATION_ERROR",
+          "PAYLOAD_TOO_LARGE",
+          "NOT_FOUND",
+          "RATE_LIMITED",
+          "NOT_IMPLEMENTED",
+          "PROVIDER_NOT_CONFIGURED",
+          "PROVIDER_TIMEOUT",
+          "PROVIDER_UNAVAILABLE",
+          "PROVIDER_BAD_OUTPUT",
+          "INTERNAL_ERROR"
+        ],
+        "title": "ApiErrorCode",
+        "type": "string"
+      },
+      "ApiErrorDetail": {
+        "description": "Noi dung loi ben trong error envelope.",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ApiErrorCode"
+          },
+          "field_errors": {
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            },
+            "title": "Field Errors",
+            "type": "array"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "retryable": {
+            "default": false,
+            "title": "Retryable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ApiErrorDetail",
+        "type": "object"
+      },
+      "CapabilityStatus": {
+        "description": "Trang thai san sang cua tung nhom nang luc he thong (khong chua secret).",
+        "properties": {
+          "ai_configured": {
+            "title": "Ai Configured",
+            "type": "boolean"
+          },
+          "ai_provider": {
+            "title": "Ai Provider",
+            "type": "string"
+          },
+          "ai_status": {
+            "enum": [
+              "ready",
+              "not_configured"
+            ],
+            "title": "Ai Status",
+            "type": "string"
+          },
+          "analyze_live": {
+            "title": "Analyze Live",
+            "type": "boolean"
+          },
+          "simulate_live": {
+            "title": "Simulate Live",
+            "type": "boolean"
+          },
+          "what_if_live": {
+            "title": "What If Live",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "analyze_live",
+          "simulate_live",
+          "what_if_live",
+          "ai_provider",
+          "ai_configured",
+          "ai_status"
+        ],
+        "title": "CapabilityStatus",
+        "type": "object"
+      },
+      "CashEvent": {
+        "description": "Su kien dong tien mot lan (thu hoac chi hoac nghia vu no cu).",
+        "properties": {
+          "amount_vnd": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 9007199254740991.0,
+            "title": "Amount Vnd",
+            "type": "integer"
+          },
+          "category": {
+            "default": "one_off_expense",
+            "enum": [
+              "income",
+              "living_expense",
+              "existing_debt",
+              "one_off_expense",
+              "other"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "direction": {
+            "enum": [
+              "inflow",
+              "outflow"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "event_date": {
+            "format": "date",
+            "title": "Event Date",
+            "type": "string"
+          },
+          "event_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Event Id",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "label",
+          "direction",
+          "amount_vnd",
+          "event_date"
+        ],
+        "title": "CashEvent",
+        "type": "object"
+      },
+      "ConfirmedProduct": {
+        "description": "Thong tin san pham va gia thuc tra da duoc nguoi dung xac nhan.",
+        "properties": {
+          "confirmed_by_user_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed By User At"
+          },
+          "confirmed_price_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed Price Vnd"
+          },
+          "currency": {
+            "const": "VND",
+            "default": "VND",
+            "title": "Currency",
+            "type": "string"
+          },
+          "includes_shipping_and_discounts": {
+            "default": true,
+            "title": "Includes Shipping And Discounts",
+            "type": "boolean"
+          },
+          "is_price_confirmed": {
+            "default": false,
+            "title": "Is Price Confirmed",
+            "type": "boolean"
+          },
+          "product_name": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Product Name",
+            "type": "string"
+          },
+          "provenance": {
+            "const": "user_confirmed",
+            "default": "user_confirmed",
+            "title": "Provenance",
+            "type": "string"
+          },
+          "reference_url": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Url"
+          },
+          "variant": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variant"
+          }
+        },
+        "required": [
+          "product_name"
+        ],
+        "title": "ConfirmedProduct",
+        "type": "object"
+      },
+      "CreditOptionTerms": {
+        "description": "Dieu khoan cho tung phuong an tra sau / tra gop.",
+        "properties": {
+          "applicability": {
+            "default": "applicable",
+            "enum": [
+              "applicable",
+              "not_applicable"
+            ],
+            "title": "Applicability",
+            "type": "string"
+          },
+          "due_anchor_day": {
+            "anyOf": [
+              {
+                "maximum": 31.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Anchor Day"
+          },
+          "fee_collection_mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "spread_even",
+                  "upfront",
+                  "unsupported"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Collection Mode"
+          },
+          "first_due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Due Date"
+          },
+          "is_assumed_terms": {
+            "default": false,
+            "title": "Is Assumed Terms",
+            "type": "boolean"
+          },
+          "plan_code": {
+            "enum": [
+              "pay_later_1",
+              "installments_3",
+              "installments_6"
+            ],
+            "title": "Plan Code",
+            "type": "string"
+          },
+          "term_months": {
+            "enum": [
+              1,
+              3,
+              6
+            ],
+            "title": "Term Months",
+            "type": "integer"
+          },
+          "total_fee_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Fee Vnd"
+          },
+          "unsupported_reason": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unsupported Reason"
+          }
+        },
+        "required": [
+          "plan_code",
+          "term_months"
+        ],
+        "title": "CreditOptionTerms",
+        "type": "object"
+      },
+      "DailyBalancePoint": {
+        "description": "Diem du lieu dong tien theo ngay co su kien.",
+        "properties": {
+          "below_zero": {
+            "title": "Below Zero",
+            "type": "boolean"
+          },
+          "breached_reserve": {
+            "title": "Breached Reserve",
+            "type": "boolean"
+          },
+          "closing_balance_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": -9007199254740991.0,
+            "title": "Closing Balance Vnd",
+            "type": "integer"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "intraday_min_balance_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": -9007199254740991.0,
+            "title": "Intraday Min Balance Vnd",
+            "type": "integer"
+          },
+          "opening_balance_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": -9007199254740991.0,
+            "title": "Opening Balance Vnd",
+            "type": "integer"
+          },
+          "total_inflow_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Total Inflow Vnd",
+            "type": "integer"
+          },
+          "total_outflow_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Total Outflow Vnd",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "opening_balance_vnd",
+          "total_inflow_vnd",
+          "total_outflow_vnd",
+          "closing_balance_vnd",
+          "intraday_min_balance_vnd",
+          "breached_reserve",
+          "below_zero"
+        ],
+        "title": "DailyBalancePoint",
+        "type": "object"
+      },
+      "EvidenceItem": {
+        "description": "Mot luan diem bang chung gan voi source_id va loai nguon goc.",
+        "properties": {
+          "claim_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Claim Id",
+            "type": "string"
+          },
+          "evidence_refs": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceRef"
+            },
+            "minItems": 1,
+            "title": "Evidence Refs",
+            "type": "array"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/ProvenanceKind"
+          },
+          "statement": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Statement",
+            "type": "string"
+          },
+          "topic": {
+            "enum": [
+              "specs",
+              "price",
+              "seller_policy",
+              "reviews_or_feedback",
+              "warranty",
+              "other"
+            ],
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim_id",
+          "topic",
+          "statement",
+          "provenance",
+          "evidence_refs"
+        ],
+        "title": "EvidenceItem",
+        "type": "object"
+      },
+      "EvidenceRef": {
+        "description": "Tham chieu bang chung tro toi mot EvidenceSource cu the.",
+        "properties": {
+          "excerpt": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excerpt"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/ProvenanceKind"
+          },
+          "source_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Source Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "provenance"
+        ],
+        "title": "EvidenceRef",
+        "type": "object"
+      },
+      "EvidenceSource": {
+        "description": "Mot nguon du lieu dau vao duoc gan source_id de truy vet.",
+        "properties": {
+          "excerpt": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excerpt"
+          },
+          "image_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Id"
+          },
+          "label": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "reference_url": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Url"
+          },
+          "source_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Source Id",
+            "type": "string"
+          },
+          "source_type": {
+            "enum": [
+              "pasted_text",
+              "uploaded_image",
+              "reference_url",
+              "user_input"
+            ],
+            "title": "Source Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "source_type",
+          "label"
+        ],
+        "title": "EvidenceSource",
+        "type": "object"
+      },
+      "ExtractedProductDraft": {
+        "description": "Du lieu san pham do AI trich xuat (chua phai du lieu da xac nhan de tinh tien).",
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "condition": {
+            "default": "unknown",
+            "enum": [
+              "new",
+              "used",
+              "refurbished",
+              "unknown"
+            ],
+            "title": "Condition",
+            "type": "string"
+          },
+          "currency": {
+            "const": "VND",
+            "default": "VND",
+            "title": "Currency",
+            "type": "string"
+          },
+          "discount_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Vnd"
+          },
+          "estimated_total_price_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Total Price Vnd"
+          },
+          "field_evidence": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/EvidenceRef"
+              },
+              "type": "array"
+            },
+            "title": "Field Evidence",
+            "type": "object"
+          },
+          "listed_price_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listed Price Vnd"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "seller_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Name"
+          },
+          "shipping_fee_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipping Fee Vnd"
+          },
+          "variant": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variant"
+          },
+          "warranty_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warranty Summary"
+          }
+        },
+        "title": "ExtractedProductDraft",
+        "type": "object"
+      },
+      "FieldError": {
+        "description": "Chi tiet loi theo tung truong du lieu.",
+        "properties": {
+          "code": {
+            "description": "Ma loi validation chuan hoa",
+            "title": "Code",
+            "type": "string"
+          },
+          "field": {
+            "description": "Duong dan truong bi loi, vi du body.text",
+            "title": "Field",
+            "type": "string"
+          },
+          "message": {
+            "description": "Thong bao loi de doc cho nguoi dung hoac dev",
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "message",
+          "code"
+        ],
+        "title": "FieldError",
+        "type": "object"
+      },
+      "FinancialProfile": {
+        "description": "Ho so tai chinh tai thoi diem as_of_date (khong luu server).",
+        "properties": {
+          "as_of_date": {
+            "format": "date",
+            "title": "As Of Date",
+            "type": "string"
+          },
+          "currency": {
+            "const": "VND",
+            "default": "VND",
+            "title": "Currency",
+            "type": "string"
+          },
+          "existing_debt_events": {
+            "items": {
+              "$ref": "#/components/schemas/CashEvent"
+            },
+            "title": "Existing Debt Events",
+            "type": "array"
+          },
+          "initial_balance_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Initial Balance Vnd",
+            "type": "integer"
+          },
+          "one_off_events": {
+            "items": {
+              "$ref": "#/components/schemas/CashEvent"
+            },
+            "title": "One Off Events",
+            "type": "array"
+          },
+          "recurring_flows": {
+            "items": {
+              "$ref": "#/components/schemas/RecurringFlow"
+            },
+            "maxItems": 20,
+            "title": "Recurring Flows",
+            "type": "array"
+          },
+          "reserve_floor_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Reserve Floor Vnd",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "as_of_date",
+          "initial_balance_vnd",
+          "reserve_floor_vnd"
+        ],
+        "title": "FinancialProfile",
+        "type": "object"
+      },
+      "FollowUpQuestion": {
+        "description": "Cau hoi lam ro nhu cau hoac du lieu thieu (toi da 3 cau moi luot).",
+        "properties": {
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 6,
+            "title": "Choices",
+            "type": "array"
+          },
+          "field_key": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Field Key",
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 400,
+            "minLength": 1,
+            "title": "Prompt",
+            "type": "string"
+          },
+          "question_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Question Id",
+            "type": "string"
+          },
+          "why_it_matters": {
+            "maxLength": 400,
+            "minLength": 1,
+            "title": "Why It Matters",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question_id",
+          "prompt",
+          "why_it_matters",
+          "field_key"
+        ],
+        "title": "FollowUpQuestion",
+        "type": "object"
+      },
+      "HealthResponse": {
+        "description": "Phan hoi liveness va capability cua backend.",
+        "properties": {
+          "app_env": {
+            "title": "App Env",
+            "type": "string"
+          },
+          "app_version": {
+            "title": "App Version",
+            "type": "string"
+          },
+          "business_timezone": {
+            "title": "Business Timezone",
+            "type": "string"
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/CapabilityStatus"
+          },
+          "contract_version": {
+            "const": "v0.1",
+            "default": "v0.1",
+            "title": "Contract Version",
+            "type": "string"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          },
+          "stage": {
+            "default": "m0_scaffold",
+            "enum": [
+              "m0_scaffold",
+              "mvp"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "status": {
+            "const": "ok",
+            "default": "ok",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app_env",
+          "app_version",
+          "business_timezone",
+          "capabilities",
+          "server_time"
+        ],
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "ImageAttachment": {
+        "description": "Anh chup man hinh san pham ma hoa base64 kem metadata.",
+        "properties": {
+          "data_base64": {
+            "maxLength": 2900000,
+            "minLength": 4,
+            "title": "Data Base64",
+            "type": "string"
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          },
+          "image_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Image Id",
+            "type": "string"
+          },
+          "mime_type": {
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "title": "Mime Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image_id",
+          "mime_type",
+          "data_base64"
+        ],
+        "title": "ImageAttachment",
+        "type": "object"
+      },
+      "MonthlyCashSummary": {
+        "description": "Tong hop dong tien theo thang YYYY-MM.",
+        "properties": {
+          "below_zero": {
+            "title": "Below Zero",
+            "type": "boolean"
+          },
+          "breached_reserve": {
+            "title": "Breached Reserve",
+            "type": "boolean"
+          },
+          "closing_balance_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": -9007199254740991.0,
+            "title": "Closing Balance Vnd",
+            "type": "integer"
+          },
+          "min_balance_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": -9007199254740991.0,
+            "title": "Min Balance Vnd",
+            "type": "integer"
+          },
+          "month": {
+            "pattern": "^\\d{4}-\\d{2}$",
+            "title": "Month",
+            "type": "string"
+          },
+          "opening_balance_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": -9007199254740991.0,
+            "title": "Opening Balance Vnd",
+            "type": "integer"
+          },
+          "total_inflow_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Total Inflow Vnd",
+            "type": "integer"
+          },
+          "total_outflow_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Total Outflow Vnd",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "opening_balance_vnd",
+          "total_inflow_vnd",
+          "total_outflow_vnd",
+          "closing_balance_vnd",
+          "min_balance_vnd",
+          "breached_reserve",
+          "below_zero"
+        ],
+        "title": "MonthlyCashSummary",
+        "type": "object"
+      },
+      "NeedsAnswer": {
+        "description": "Cau tra loi cua nguoi dung cho cau hoi lam ro nhu cau.",
+        "properties": {
+          "answer": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Answer",
+            "type": "string"
+          },
+          "question_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Question Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question_id",
+          "answer"
+        ],
+        "title": "NeedsAnswer",
+        "type": "object"
+      },
+      "NeedsAssessment": {
+        "description": "Danh gia muc do phu hop nhu cau dua tren bang chung va ngu canh.",
+        "properties": {
+          "fit_summary": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Fit Summary",
+            "type": "string"
+          },
+          "missing_context": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Context",
+            "type": "array"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/ProvenanceKind"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fit_summary",
+          "provenance"
+        ],
+        "title": "NeedsAssessment",
+        "type": "object"
+      },
+      "NeedsContext": {
+        "description": "Ngu canh nhu cau mua sam do nguoi dung cung cap.",
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/NeedsAnswer"
+            },
+            "maxItems": 3,
+            "title": "Answers",
+            "type": "array"
+          },
+          "has_existing_alternative": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Existing Alternative"
+          },
+          "primary_goal": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primary Goal"
+          },
+          "urgency": {
+            "anyOf": [
+              {
+                "enum": [
+                  "urgent_broken",
+                  "planned_upgrade",
+                  "nice_to_have",
+                  "unknown"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Urgency"
+          },
+          "usage_frequency": {
+            "anyOf": [
+              {
+                "enum": [
+                  "daily",
+                  "weekly",
+                  "occasional",
+                  "unknown"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage Frequency"
+          }
+        },
+        "title": "NeedsContext",
+        "type": "object"
+      },
+      "PaymentTerms": {
+        "description": "Dieu khoan mua sam gom ngay mua va cac phuong an tin dung.",
+        "properties": {
+          "installments_3": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CreditOptionTerms"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "installments_6": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CreditOptionTerms"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pay_later_1": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CreditOptionTerms"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "purchase_date": {
+            "format": "date",
+            "title": "Purchase Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "purchase_date"
+        ],
+        "title": "PaymentTerms",
+        "type": "object"
+      },
+      "PlanCode": {
+        "description": "Nam phuong an thanh toan duoc ho tro trong MVP.",
+        "enum": [
+          "no_purchase",
+          "cash_now",
+          "pay_later_1",
+          "installments_3",
+          "installments_6"
+        ],
+        "title": "PlanCode",
+        "type": "string"
+      },
+      "PlanSimulationResult": {
+        "description": "Ket qua mo phong chi tiet cho mot trong nam phuong an.",
+        "properties": {
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "daily_series": {
+            "items": {
+              "$ref": "#/components/schemas/DailyBalancePoint"
+            },
+            "title": "Daily Series",
+            "type": "array"
+          },
+          "ending_balance_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": -9007199254740991.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ending Balance Vnd"
+          },
+          "first_breach_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Breach Date"
+          },
+          "first_negative_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Negative Date"
+          },
+          "is_assumed_terms": {
+            "default": false,
+            "title": "Is Assumed Terms",
+            "type": "boolean"
+          },
+          "min_balance_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Balance Date"
+          },
+          "min_balance_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": -9007199254740991.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Balance Vnd"
+          },
+          "missing_fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Fields",
+            "type": "array"
+          },
+          "month_summaries": {
+            "items": {
+              "$ref": "#/components/schemas/MonthlyCashSummary"
+            },
+            "title": "Month Summaries",
+            "type": "array"
+          },
+          "payment_schedule": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduledPayment"
+            },
+            "title": "Payment Schedule",
+            "type": "array"
+          },
+          "plan_code": {
+            "$ref": "#/components/schemas/PlanCode"
+          },
+          "plan_label": {
+            "title": "Plan Label",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PlanStatus"
+          },
+          "total_cost_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Cost Vnd"
+          },
+          "total_fee_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Fee Vnd"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "plan_code",
+          "plan_label",
+          "status"
+        ],
+        "title": "PlanSimulationResult",
+        "type": "object"
+      },
+      "PlanStatus": {
+        "description": "Trang thai tung phuong an thanh toan trong ket qua mo phong.",
+        "enum": [
+          "ready",
+          "incomplete_terms",
+          "unsupported_terms",
+          "not_applicable"
+        ],
+        "title": "PlanStatus",
+        "type": "string"
+      },
+      "ProductInput": {
+        "description": "Dau vao cua /api/v1/analyze gom text, anh chup, URL tham chieu va nhu cau.",
+        "properties": {
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/ImageAttachment"
+            },
+            "maxItems": 3,
+            "title": "Images",
+            "type": "array"
+          },
+          "input_revision": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Input Revision",
+            "type": "integer"
+          },
+          "needs_context": {
+            "$ref": "#/components/schemas/NeedsContext"
+          },
+          "reference_url": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Url"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "title": "ProductInput",
+        "type": "object"
+      },
+      "ProvenanceKind": {
+        "description": "Nguon goc cua du lieu hoac nhan dinh.",
+        "enum": [
+          "observed",
+          "user_confirmed",
+          "assumed",
+          "missing"
+        ],
+        "title": "ProvenanceKind",
+        "type": "string"
+      },
+      "RecurringFlow": {
+        "description": "Dong tien lap lai hang thang theo ngay neo (1..31).",
+        "properties": {
+          "amount_vnd": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 9007199254740991.0,
+            "title": "Amount Vnd",
+            "type": "integer"
+          },
+          "anchor_day": {
+            "maximum": 31.0,
+            "minimum": 1.0,
+            "title": "Anchor Day",
+            "type": "integer"
+          },
+          "category": {
+            "default": "income",
+            "enum": [
+              "income",
+              "living_expense",
+              "other"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "direction": {
+            "enum": [
+              "inflow",
+              "outflow"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "flow_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Flow Id",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "flow_id",
+          "label",
+          "direction",
+          "amount_vnd",
+          "anchor_day",
+          "start_date"
+        ],
+        "title": "RecurringFlow",
+        "type": "object"
+      },
+      "ScenarioPatch": {
+        "description": "Ban de xuat thay doi kich ban can nguoi dung xac nhan truoc khi simulate lai.",
+        "properties": {
+          "operations": {
+            "items": {
+              "$ref": "#/components/schemas/ScenarioPatchOperation"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Operations",
+            "type": "array"
+          },
+          "patch_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Patch Id",
+            "type": "string"
+          },
+          "requires_user_confirmation": {
+            "const": true,
+            "default": true,
+            "title": "Requires User Confirmation",
+            "type": "boolean"
+          },
+          "summary_vi": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Summary Vi",
+            "type": "string"
+          }
+        },
+        "required": [
+          "patch_id",
+          "summary_vi",
+          "operations"
+        ],
+        "title": "ScenarioPatch",
+        "type": "object"
+      },
+      "ScenarioPatchOperation": {
+        "description": "Mot thao tac thay doi thuoc whitelist cho phep cho What-if.",
+        "properties": {
+          "amount_vnd": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 9007199254740991.0,
+            "title": "Amount Vnd",
+            "type": "integer"
+          },
+          "effective_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Date"
+          },
+          "label": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "op_type": {
+            "enum": [
+              "add_one_off_outflow",
+              "add_one_off_inflow",
+              "set_monthly_income_delta",
+              "set_confirmed_price_vnd"
+            ],
+            "title": "Op Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op_type",
+          "label",
+          "amount_vnd"
+        ],
+        "title": "ScenarioPatchOperation",
+        "type": "object"
+      },
+      "ScheduledPayment": {
+        "description": "Mot dong tra no / thanh toan cu the theo lich.",
+        "properties": {
+          "due_date": {
+            "format": "date",
+            "title": "Due Date",
+            "type": "string"
+          },
+          "fee_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Fee Vnd",
+            "type": "integer"
+          },
+          "installment_number": {
+            "minimum": 0.0,
+            "title": "Installment Number",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "principal_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Principal Vnd",
+            "type": "integer"
+          },
+          "total_due_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Total Due Vnd",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "installment_number",
+          "due_date",
+          "principal_vnd",
+          "fee_vnd",
+          "total_due_vnd",
+          "label"
+        ],
+        "title": "ScheduledPayment",
+        "type": "object"
+      },
+      "SimulateRequest": {
+        "description": "Payload gui toi POST /api/v1/simulate.",
+        "properties": {
+          "confirmed_product": {
+            "$ref": "#/components/schemas/ConfirmedProduct"
+          },
+          "input_revision": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Input Revision",
+            "type": "integer"
+          },
+          "payment_terms": {
+            "$ref": "#/components/schemas/PaymentTerms"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/FinancialProfile"
+          }
+        },
+        "required": [
+          "profile",
+          "confirmed_product",
+          "payment_terms"
+        ],
+        "title": "SimulateRequest",
+        "type": "object"
+      },
+      "SimulationOverallStatus": {
+        "description": "Trang thai tong the cua bao cao mo phong dong tien.",
+        "enum": [
+          "ready",
+          "needs_confirmation",
+          "incomplete_terms",
+          "unsupported_terms"
+        ],
+        "title": "SimulationOverallStatus",
+        "type": "string"
+      },
+      "SimulationResult": {
+        "description": "Ket qua mo phong tong hop cho ca 5 phuong an tren cung horizon.",
+        "properties": {
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "contract_version": {
+            "const": "v0.1",
+            "default": "v0.1",
+            "title": "Contract Version",
+            "type": "string"
+          },
+          "currency": {
+            "const": "VND",
+            "default": "VND",
+            "title": "Currency",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "input_revision": {
+            "minimum": 1.0,
+            "title": "Input Revision",
+            "type": "integer"
+          },
+          "missing_fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Fields",
+            "type": "array"
+          },
+          "overall_status": {
+            "$ref": "#/components/schemas/SimulationOverallStatus"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/PlanSimulationResult"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Plans",
+            "type": "array"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "reserve_floor_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Reserve Floor Vnd",
+            "type": "integer"
+          },
+          "simulation_end_date": {
+            "format": "date",
+            "title": "Simulation End Date",
+            "type": "string"
+          },
+          "simulation_start_date": {
+            "format": "date",
+            "title": "Simulation Start Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "input_revision",
+          "overall_status",
+          "simulation_start_date",
+          "simulation_end_date",
+          "reserve_floor_vnd",
+          "plans",
+          "generated_at"
+        ],
+        "title": "SimulationResult",
+        "type": "object"
+      },
+      "WhatIfRequest": {
+        "description": "Yeu cau dien giai cau hoi what-if bang tieng Viet.",
+        "properties": {
+          "confirmed_price_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed Price Vnd"
+          },
+          "input_revision": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Input Revision",
+            "type": "integer"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/FinancialProfile"
+          },
+          "question_vi": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Question Vi",
+            "type": "string"
+          },
+          "reference_date": {
+            "format": "date",
+            "title": "Reference Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question_vi",
+          "reference_date",
+          "profile"
+        ],
+        "title": "WhatIfRequest",
+        "type": "object"
+      },
+      "WhatIfResult": {
+        "description": "Ket qua de xuat patch hoac yeu cau lam ro cua /api/v1/what-if.",
+        "properties": {
+          "clarification_question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clarification Question"
+          },
+          "contract_version": {
+            "const": "v0.1",
+            "default": "v0.1",
+            "title": "Contract Version",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "input_revision": {
+            "minimum": 1.0,
+            "title": "Input Revision",
+            "type": "integer"
+          },
+          "missing_fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Fields",
+            "type": "array"
+          },
+          "proposed_patch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScenarioPatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "needs_more_data"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "request_id",
+          "input_revision",
+          "status",
+          "generated_at"
+        ],
+        "title": "WhatIfResult",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Backend stateless va hop dong API v0.1 cho tro ly quyet dinh mua sam Can Mua.",
+    "title": "Can Mua API",
+    "version": "0.1.0-m0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/analyze": {
+      "post": {
+        "description": "Validate dau vao theo contract; tra 501 NOT_IMPLEMENTED trong giai doan M0.",
+        "operationId": "analyze_product",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Khong tim thay tai nguyen"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Payload vuot gioi han 10 MiB"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Loi validate du lieu dau vao"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Vuot gioi han tan suat xu ly"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Chua trien khai trong M0 scaffold"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Provider AI chua cau hinh hoac tam gian doan"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Qua thoi gian cho phan hoi tu AI provider"
+          }
+        },
+        "summary": "Trich xuat thong tin san pham, bang chung va cau hoi nhu cau (stub 501 o M0)",
+        "tags": [
+          "analysis"
+        ]
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "description": "Tra ve trang thai liveness va capability (tuyet doi khong chua secret).",
+        "operationId": "get_health",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Kiem tra liveness va trang thai capability cua he thong",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/simulate": {
+      "post": {
+        "description": "Validate ho so va dieu khoan; tra 501 NOT_IMPLEMENTED trong giai doan M0.",
+        "operationId": "simulate_plans",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Khong tim thay tai nguyen"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Payload vuot gioi han 10 MiB"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Loi validate ho so, ngay hoac dieu khoan"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Vuot gioi han tan suat xu ly"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Chua trien khai trong M0 scaffold"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Dich vu tam gian doan"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Qua thoi gian xu ly"
+          }
+        },
+        "summary": "Mo phong 5 phuong an dong tien tren du lieu da xac nhan (stub 501 o M0)",
+        "tags": [
+          "simulation"
+        ]
+      }
+    },
+    "/api/v1/what-if": {
+      "post": {
+        "description": "Validate yeu cau what-if; tra 501 NOT_IMPLEMENTED trong giai doan M0.",
+        "operationId": "propose_what_if_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhatIfRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatIfResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Khong tim thay tai nguyen"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Payload vuot gioi han 10 MiB"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Loi validate yeu cau what-if"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Vuot gioi han tan suat xu ly"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Chua trien khai trong M0 scaffold"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Provider AI chua cau hinh hoac tam gian doan"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Qua thoi gian cho phan hoi tu AI provider"
+          }
+        },
+        "summary": "De xuat patch whitelist tu cau tieng Viet (Should ngay 4; stub 501 o M0)",
+        "tags": [
+          "what-if"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,140 @@
+{
+  "fixture_id": "finance_edge_cases_spec",
+  "provenance": "test_fixture",
+  "description": "13 nhom edge cases bat buoc de Developer B viet unit test engine (planned cho MVP B1; M0 kiem tra schema va tinh hop le cua input).",
+  "cases": [
+    {
+      "case_id": "EC-01_odd_division_remainder",
+      "category": "odd_division",
+      "description": "Gia P=10.000.001 VND va phi F=100.001 VND chia 3 ky -> ky 1,2 goc 3.333.333 + phi 33.333 = 3.366.666; ky cuoi don phan du -> goc 3.333.335 + phi 33.335 = 3.366.670; tong = 10.100.002.",
+      "expected_rule": "floor(P/n) + remainder on final installment; exact integer arithmetic, no float",
+      "expected_schedule_totals_vnd": [3366666, 3366666, 3366670]
+    },
+    {
+      "case_id": "EC-02_confirmed_zero_fee",
+      "category": "zero_fee",
+      "description": "total_fee_vnd=0 duoc xac nhan ro -> status='ready', total_fee_vnd=0, total_cost_vnd=P.",
+      "expected_rule": "0 is valid confirmed fee"
+    },
+    {
+      "case_id": "EC-03_null_unknown_fee",
+      "category": "null_fee",
+      "description": "total_fee_vnd=null -> chi rieng phuong an do tra status='incomplete_terms', khong coi la 0 dong phi; cac phuong an du du lieu van chay.",
+      "expected_rule": "null != 0; partial report continues for complete options"
+    },
+    {
+      "case_id": "EC-04_upfront_fee",
+      "category": "upfront_fee",
+      "description": "fee_collection_mode='upfront', P=6.000.000, F=300.000, n=3 -> ngay mua chi 300.000 phi (installment_number=0), 3 ky sau chi tra goc 2.000.000/ky; tong = 6.300.000.",
+      "expected_rule": "Upfront fee cash-out at purchase_date; principal installments only on due dates",
+      "expected_schedule": [
+        { "installment_number": 0, "principal_vnd": 0, "fee_vnd": 300000, "total_due_vnd": 300000 },
+        { "installment_number": 1, "principal_vnd": 2000000, "fee_vnd": 0, "total_due_vnd": 2000000 },
+        { "installment_number": 2, "principal_vnd": 2000000, "fee_vnd": 0, "total_due_vnd": 2000000 },
+        { "installment_number": 3, "principal_vnd": 2000000, "fee_vnd": 0, "total_due_vnd": 2000000 }
+      ]
+    },
+    {
+      "case_id": "EC-05_unconfirmed_price",
+      "category": "unconfirmed_price",
+      "description": "confirmed_product.is_price_confirmed=false hoac confirmed_price_vnd=null -> /simulate reject 422 VALIDATION_ERROR.",
+      "expected_rule": "Never simulate purchase using unconfirmed AI price",
+      "invalid_simulate_payload": {
+        "input_revision": 1,
+        "profile": {
+          "as_of_date": "2027-01-01",
+          "currency": "VND",
+          "initial_balance_vnd": 9000000,
+          "reserve_floor_vnd": 5000000,
+          "recurring_flows": [],
+          "one_off_events": [],
+          "existing_debt_events": []
+        },
+        "confirmed_product": {
+          "product_name": "San pham chua xac nhan gia",
+          "confirmed_price_vnd": 6000000,
+          "is_price_confirmed": false
+        },
+        "payment_terms": {
+          "purchase_date": "2027-01-01"
+        }
+      }
+    },
+    {
+      "case_id": "EC-06_existing_debt_priority",
+      "category": "existing_debt",
+      "description": "No cu nam trong existing_debt_events duoc tru dung ngay, khong bi tinh trung trong recurring_flows.",
+      "expected_rule": "Non-overlapping expense categories"
+    },
+    {
+      "case_id": "EC-07_income_after_due_date",
+      "category": "timing_mismatch",
+      "description": "Ngay tra ky 02/02 dien ra truoc ngay nhan luong 05/02 -> min_balance giam truoc khi luong ve, co the am du so du cuoi thang van duong.",
+      "expected_rule": "Exact day-by-day chronological ordering reveals intraday/pre-payday dip"
+    },
+    {
+      "case_id": "EC-08_same_day_conservative_ordering",
+      "category": "same_day_events",
+      "description": "Cung ngay 2027-02-05 co luong +5.000.000 va chi tra gop -2.000.000 tren so du dau ngay 5.500.000 -> bao thu chi ra truoc (3.500.000 < reserve 5.000.000 -> breach!) roi moi cong thu (+5.000.000 = 8.500.000).",
+      "expected_rule": "Same-day outflows precede inflows for intraday_min_balance_vnd and breach detection"
+    },
+    {
+      "case_id": "EC-09_anchor_31_and_leap_year",
+      "category": "anchor_day_clamping",
+      "description": "Ngay neo 31 tu 2028-01-31 (nam nhuan): 2028-02-29 -> 2028-03-31 -> 2028-04-30; nam khong nhuan 2027-02-28 -> 2027-03-31.",
+      "expected_rule": "Clamp to month end on short months while preserving anchor=31 for subsequent months",
+      "expected_dates_leap_2028": ["2028-01-31", "2028-02-29", "2028-03-31", "2028-04-30"],
+      "expected_dates_common_2027": ["2027-01-31", "2027-02-28", "2027-03-31", "2027-04-30"]
+    },
+    {
+      "case_id": "EC-10_late_first_due_horizon",
+      "category": "horizon_coverage",
+      "description": "as_of_date=2027-01-01, purchase_date=2027-02-01, installments_6 first_due_date=2027-04-05 -> ky 6 roi vao 2027-09-05 -> simulation_end_date chung cho ca 5 plan phai keo toi 2027-09-05.",
+      "expected_rule": "simulation_end_date = max(add_months(as_of_date, 6), max_last_due_date_across_ready_plans)"
+    },
+    {
+      "case_id": "EC-11_reserve_floor_exact_vs_minus_1",
+      "category": "reserve_boundary",
+      "description": "balance == reserve_floor_vnd (5.000.000) KHONG vi pham du phong; balance == reserve_floor_vnd - 1 (4.999.999) LA vi pham.",
+      "expected_rule": "Breach condition is strictly balance < reserve_floor_vnd (not <=)"
+    },
+    {
+      "case_id": "EC-12_invalid_dates_and_bounds",
+      "category": "invalid_input",
+      "description": "purchase_date < as_of_date hoac ky tra cuoi vuot qua 12 thang hoac >20 recurring_flows -> tra 422 VALIDATION_ERROR ro rang, khong am tham cat lich.",
+      "expected_rule": "Reject out-of-bounds inputs explicitly with 422",
+      "invalid_simulate_payload": {
+        "input_revision": 1,
+        "profile": {
+          "as_of_date": "2027-01-10",
+          "currency": "VND",
+          "initial_balance_vnd": 9000000,
+          "reserve_floor_vnd": 5000000,
+          "recurring_flows": [],
+          "one_off_events": [],
+          "existing_debt_events": []
+        },
+        "confirmed_product": {
+          "product_name": "San pham ngay mua sai",
+          "confirmed_price_vnd": 6000000,
+          "is_price_confirmed": true
+        },
+        "payment_terms": {
+          "purchase_date": "2027-01-05"
+        }
+      }
+    },
+    {
+      "case_id": "EC-13_what_if_immutability",
+      "category": "baseline_immutability",
+      "description": "Ap dung ScenarioPatch de simulate what-if khong duoc mutate FinancialProfile goc va phai tang input_revision.",
+      "expected_rule": "Pure functions on immutable copies; baseline preserved"
+    },
+    {
+      "case_id": "EC-14_unsupported_reducing_balance_terms",
+      "category": "unsupported_terms",
+      "description": "fee_collection_mode='unsupported' (du no giam dan / APR / tra truoc mot phan) -> phuong an tra status='unsupported_terms' cung thong bao dung gia dinh nhan hoac bo qua.",
+      "expected_rule": "Never approximate unsupported lender formulas silently"
+    }
+  ]
+}

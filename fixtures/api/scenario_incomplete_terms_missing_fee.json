@@ -1,0 +1,197 @@
+{
+  "fixture_id": "scenario_incomplete_terms_missing_fee",
+  "provenance": "test_fixture",
+  "description": "Phuong an tra sau va tra gop 6 ky thieu phi (total_fee_vnd=null) nen tra incomplete_terms; khong coi null la 0 dong phi. Tra gop 3 ky co phi=0 van chay binh thuong.",
+  "simulate_request": {
+    "input_revision": 1,
+    "profile": {
+      "as_of_date": "2027-01-01",
+      "currency": "VND",
+      "initial_balance_vnd": 9000000,
+      "reserve_floor_vnd": 5000000,
+      "recurring_flows": [
+        {
+          "flow_id": "net_inflow",
+          "label": "Thu nhap rong minh hoa",
+          "direction": "inflow",
+          "amount_vnd": 1500000,
+          "anchor_day": 1,
+          "start_date": "2027-02-01",
+          "end_date": "2027-07-01",
+          "category": "income"
+        }
+      ],
+      "one_off_events": [],
+      "existing_debt_events": []
+    },
+    "confirmed_product": {
+      "product_name": "May tinh bang Hoc Tap M1",
+      "variant": "128GB WiFi",
+      "confirmed_price_vnd": 6000000,
+      "is_price_confirmed": true,
+      "currency": "VND",
+      "includes_shipping_and_discounts": true,
+      "provenance": "user_confirmed"
+    },
+    "payment_terms": {
+      "purchase_date": "2027-01-01",
+      "pay_later_1": {
+        "plan_code": "pay_later_1",
+        "applicability": "applicable",
+        "term_months": 1,
+        "first_due_date": "2027-02-05",
+        "due_anchor_day": 5,
+        "total_fee_vnd": null,
+        "fee_collection_mode": "spread_even"
+      },
+      "installments_3": {
+        "plan_code": "installments_3",
+        "applicability": "applicable",
+        "term_months": 3,
+        "first_due_date": "2027-02-05",
+        "due_anchor_day": 5,
+        "total_fee_vnd": 0,
+        "fee_collection_mode": "spread_even"
+      },
+      "installments_6": {
+        "plan_code": "installments_6",
+        "applicability": "applicable",
+        "term_months": 6,
+        "first_due_date": "2027-02-05",
+        "due_anchor_day": 5,
+        "total_fee_vnd": null,
+        "fee_collection_mode": null
+      }
+    }
+  },
+  "simulate_response": {
+    "request_id": "req_fix_missing_fee_001",
+    "contract_version": "v0.1",
+    "input_revision": 1,
+    "overall_status": "incomplete_terms",
+    "simulation_start_date": "2027-01-01",
+    "simulation_end_date": "2027-07-01",
+    "reserve_floor_vnd": 5000000,
+    "currency": "VND",
+    "plans": [
+      {
+        "plan_code": "no_purchase",
+        "plan_label": "Khong mua",
+        "status": "ready",
+        "total_cost_vnd": 0,
+        "total_fee_vnd": 0,
+        "min_balance_vnd": 9000000,
+        "min_balance_date": "2027-01-01",
+        "ending_balance_vnd": 18000000,
+        "first_breach_date": null,
+        "first_negative_date": null,
+        "payment_schedule": [],
+        "daily_series": [
+          { "date": "2027-01-01", "opening_balance_vnd": 9000000, "total_inflow_vnd": 0, "total_outflow_vnd": 0, "closing_balance_vnd": 9000000, "intraday_min_balance_vnd": 9000000, "breached_reserve": false, "below_zero": false }
+        ],
+        "month_summaries": [
+          { "month": "2027-07", "opening_balance_vnd": 16500000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 0, "closing_balance_vnd": 18000000, "min_balance_vnd": 16500000, "breached_reserve": false, "below_zero": false }
+        ],
+        "missing_fields": [],
+        "assumptions": [],
+        "warnings": []
+      },
+      {
+        "plan_code": "cash_now",
+        "plan_label": "Tra thang ngay",
+        "status": "ready",
+        "total_cost_vnd": 6000000,
+        "total_fee_vnd": 0,
+        "min_balance_vnd": 3000000,
+        "min_balance_date": "2027-01-01",
+        "ending_balance_vnd": 12000000,
+        "first_breach_date": "2027-01-01",
+        "first_negative_date": null,
+        "payment_schedule": [
+          { "installment_number": 1, "due_date": "2027-01-01", "principal_vnd": 6000000, "fee_vnd": 0, "total_due_vnd": 6000000, "label": "Tra thang" }
+        ],
+        "daily_series": [
+          { "date": "2027-01-01", "opening_balance_vnd": 9000000, "total_inflow_vnd": 0, "total_outflow_vnd": 6000000, "closing_balance_vnd": 3000000, "intraday_min_balance_vnd": 3000000, "breached_reserve": true, "below_zero": false }
+        ],
+        "month_summaries": [
+          { "month": "2027-01", "opening_balance_vnd": 9000000, "total_inflow_vnd": 0, "total_outflow_vnd": 6000000, "closing_balance_vnd": 3000000, "min_balance_vnd": 3000000, "breached_reserve": true, "below_zero": false }
+        ],
+        "missing_fields": [],
+        "assumptions": [],
+        "warnings": []
+      },
+      {
+        "plan_code": "pay_later_1",
+        "plan_label": "Tra sau 1 ky",
+        "status": "incomplete_terms",
+        "total_cost_vnd": null,
+        "total_fee_vnd": null,
+        "min_balance_vnd": null,
+        "min_balance_date": null,
+        "ending_balance_vnd": null,
+        "first_breach_date": null,
+        "first_negative_date": null,
+        "payment_schedule": [],
+        "daily_series": [],
+        "month_summaries": [],
+        "missing_fields": ["payment_terms.pay_later_1.total_fee_vnd"],
+        "assumptions": [],
+        "warnings": ["Thieu tong phi da xac nhan; khong xep phuong an nay nhu 0 dong phi."]
+      },
+      {
+        "plan_code": "installments_3",
+        "plan_label": "Tra gop 3 ky",
+        "status": "ready",
+        "total_cost_vnd": 6000000,
+        "total_fee_vnd": 0,
+        "min_balance_vnd": 6500000,
+        "min_balance_date": "2027-04-05",
+        "ending_balance_vnd": 12000000,
+        "first_breach_date": null,
+        "first_negative_date": null,
+        "payment_schedule": [
+          { "installment_number": 1, "due_date": "2027-02-05", "principal_vnd": 2000000, "fee_vnd": 0, "total_due_vnd": 2000000, "label": "Ky 1/3" },
+          { "installment_number": 2, "due_date": "2027-03-05", "principal_vnd": 2000000, "fee_vnd": 0, "total_due_vnd": 2000000, "label": "Ky 2/3" },
+          { "installment_number": 3, "due_date": "2027-04-05", "principal_vnd": 2000000, "fee_vnd": 0, "total_due_vnd": 2000000, "label": "Ky 3/3" }
+        ],
+        "daily_series": [
+          { "date": "2027-04-05", "opening_balance_vnd": 8500000, "total_inflow_vnd": 0, "total_outflow_vnd": 2000000, "closing_balance_vnd": 6500000, "intraday_min_balance_vnd": 6500000, "breached_reserve": false, "below_zero": false }
+        ],
+        "month_summaries": [
+          { "month": "2027-04", "opening_balance_vnd": 7000000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 2000000, "closing_balance_vnd": 6500000, "min_balance_vnd": 6500000, "breached_reserve": false, "below_zero": false }
+        ],
+        "missing_fields": [],
+        "assumptions": ["Phi 0 VND duoc xac nhan ro rang (khac voi thieu phi)."],
+        "warnings": []
+      },
+      {
+        "plan_code": "installments_6",
+        "plan_label": "Tra gop 6 ky",
+        "status": "incomplete_terms",
+        "total_cost_vnd": null,
+        "total_fee_vnd": null,
+        "min_balance_vnd": null,
+        "min_balance_date": null,
+        "ending_balance_vnd": null,
+        "first_breach_date": null,
+        "first_negative_date": null,
+        "payment_schedule": [],
+        "daily_series": [],
+        "month_summaries": [],
+        "missing_fields": [
+          "payment_terms.installments_6.total_fee_vnd",
+          "payment_terms.installments_6.fee_collection_mode"
+        ],
+        "assumptions": [],
+        "warnings": ["Thieu phi va cach thu phi; chua the mo phong phuong an nay."]
+      }
+    ],
+    "assumptions": [],
+    "missing_fields": [
+      "payment_terms.pay_later_1.total_fee_vnd",
+      "payment_terms.installments_6.total_fee_vnd",
+      "payment_terms.installments_6.fee_collection_mode"
+    ],
+    "generated_at": "2027-01-01T09:25:00+07:00"
+  }
+}

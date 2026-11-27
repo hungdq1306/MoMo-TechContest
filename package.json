@@ -1,0 +1,25 @@
+{
+  "name": "can-mua-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=26.13.1 <27.0.0",
+    "pnpm": ">=10.34.9 <11.0.0"
+  },
+  "scripts": {
+    "dev:mock": "pnpm --filter @can-mua/web dev:mock",
+    "dev:web": "pnpm --filter @can-mua/web dev",
+    "dev:api": "uv run --directory apps/api uvicorn app.main:app --reload --host 127.0.0.1 --port 8000",
+    "typecheck": "pnpm --filter @can-mua/web typecheck",
+    "test:web": "pnpm --filter @can-mua/web test",
+    "test:api": "uv run --directory apps/api pytest",
+    "build": "pnpm --filter @can-mua/web build",
+    "contracts:export": "python scripts/export_contracts.py",
+    "contracts:check": "python scripts/check_contracts.py",
+    "fixtures:validate": "python scripts/validate_fixtures.py",
+    "doctor": "python scripts/doctor.py --role all --stage m0",
+    "smoke": "python scripts/smoke.py",
+    "package:source": "python scripts/package_source.py"
+  }
+}

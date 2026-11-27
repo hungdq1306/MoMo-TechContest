@@ -1,0 +1,15 @@
+{
+  "fixture_id": "scenario_provider_timeout",
+  "provenance": "test_fixture",
+  "description": "Trang thai loi khi AI provider vuot ngan sach thoi gian (504 PROVIDER_TIMEOUT, retryable=true).",
+  "error_status_code": 504,
+  "error_response": {
+    "request_id": "req_fix_504",
+    "error": {
+      "code": "PROVIDER_TIMEOUT",
+      "message": "Yeu cau phan tich qua thoi gian cho phep tu nha cung cap AI. Vui long thu lai.",
+      "field_errors": [],
+      "retryable": true
+    }
+  }
+}

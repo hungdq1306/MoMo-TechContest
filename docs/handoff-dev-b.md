@@ -1,0 +1,44 @@
+# Bàn giao cho Developer B (Backend, Engine, AI, Contract & Infra)
+
+- **Owner:** Developer B
+- **Cập nhật lần cuối:** 2026-11-27
+- **Liên kết chính:** [AGENTS.md](../AGENTS.md) · [docs/03-ai-pipeline.md](03-ai-pipeline.md) · [docs/04-financial-rules.md](04-financial-rules.md) · [docs/05-api-contract.md](05-api-contract.md) · [docs/07-team-plan.md](07-team-plan.md) · [docs/11-deployment-runbook.md](11-deployment-runbook.md)
+
+## 1. Prompt khởi động tiếp cho Developer B
+
+> Bạn là **Developer B** phụ trách Backend (`apps/api/**`), Contract (`contracts/**`), Fixtures (`fixtures/**`), Infra (`Dockerfile`, `scripts/**`, CI) và Tài liệu kỹ thuật của dự án **Cân Mua**. Hãy đọc [AGENTS.md](../AGENTS.md), [docs/03-ai-pipeline.md](03-ai-pipeline.md) và [docs/04-financial-rules.md](04-financial-rules.md). Tuyệt đối không dùng float cho tiền tệ, không để lộ `GEMINI_API_KEY` hay dữ liệu tài chính vào log, và luôn tái sinh OpenAPI + TypeScript types bằng `python scripts/export_contracts.py` mỗi khi sửa DTO.
+
+## 2. Quyền sửa file & Lệnh chạy riêng của B
+
+- **Files B sở hữu:** `apps/api/**`, `contracts/**`, `fixtures/**`, `scripts/**`, `Dockerfile`, `.dockerignore`, `.gitignore`, `.python-version`, `.github/**`, `AGENTS.md`, tái sinh `apps/web/src/generated/api.ts`, và các `docs/**` kỹ thuật (trừ `06`, `12`, `handoff-dev-a.md`).
+- **Lệnh kiểm tra độc lập (không cần chạy frontend dev server):**
+  ```powershell
+  python scripts/bootstrap.py --role b
+  uv run --directory apps/api uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+  python scripts/doctor.py --role b --stage m0
+  uv run --directory apps/api pytest
+  python scripts/check_contracts.py
+  python scripts/validate_fixtures.py
+  python scripts/smoke.py
+  ```
+
+## 3. Ba công việc đầu tiên của Developer B
+
+1. **`T-01` (2h — H1–H2 Ngày 1, cùng A):** Chạy `bootstrap.py --role b`, điền `GEMINI_API_KEY` và `AI_MODEL` (ví dụ `gemini-4-hydrogen` hoặc `gemini-3.5-flash-lite`) vào `apps/api/.env`, xác minh bằng **1 lần gọi Gemini thật** và chạy `python scripts/doctor.py --role b --stage mvp`; rà soát khóa contract v0.1 với A.
+2. **`T-03` (5h — Ngày 1):** Triển khai Financial Engine thuần Python + số nguyên VND tại [apps/api/app/services/finance_engine.py](../apps/api/app/services/finance_engine.py), nối route [apps/api/app/routes/simulate.py](../apps/api/app/routes/simulate.py), và viết `apps/api/tests/test_finance_engine.py` pass 100% [golden_case.json](../fixtures/finance/golden_case.json) cùng toàn bộ 14 nhóm edge case trong [edge_cases.json](../fixtures/finance/edge_cases.json).
+3. **`T-08` (phần staging sớm cuối Ngày 1) & `T-04` (4h — Ngày 1–2):**
+   - Đưa bản staging container lên tài khoản hosting ngay cuối Ngày 1 để sớm kiểm chứng `/api/v1/health` và static origin.
+   - Triển khai Gemini multimodal adapter tại [apps/api/app/services/ai_adapter.py](../apps/api/app/services/ai_adapter.py) (`response_schema`, `Part.from_bytes`, `HttpOptions(timeout=20_000)`, ngân sách 45s / tối đa 2 attempts gồm 1 lần repair, hậu kiểm `source_id` thật) và nối [apps/api/app/routes/analyze.py](../apps/api/app/routes/analyze.py), chuyển `stage="mvp"` khi sẵn sàng.
+
+## 4. Tái sinh Contract & Mốc bàn giao cho A
+
+- Khi có chỉnh sửa DTO/route:
+  1. Cập nhật Pydantic schema trong `apps/api/app/schemas/` hoặc route trong `apps/api/app/routes/`.
+  2. Chạy `python scripts/export_contracts.py` (tự động ghi `contracts/openapi.json` và `apps/web/src/generated/api.ts`).
+  3. Cập nhật `fixtures/api/*.json` tương ứng và chạy `python scripts/validate_fixtures.py` + `python scripts/check_contracts.py`.
+  4. Ghi chú thay đổi trong [docs/05-api-contract.md](05-api-contract.md) và báo Developer A kéo về trước khi tích hợp.
+- **Mốc bàn giao cho A:**
+  - Cuối Ngày 1: `T-03` (/simulate chạy riêng được) + 1 lần gọi AI thật + staging URL health.
+  - Giữa Ngày 2: `T-04` (/analyze live) hoàn tất để khớp vertical slice live với A.
+  - Ngày 2 (`T-06`): Bổ sung concurrency guard (`MAX_CONCURRENT_ANALYSES`), rate limiter in-memory (`429`) và logging tối thiểu không lộ secret.
+  - **Definition of Done:** Toàn bộ `pytest` pass (không skip test bắt buộc), `check_contracts.py`, `validate_fixtures.py`, `smoke.py` pass và cập nhật [docs/14-verification.md](14-verification.md) + [docs/traceability.json](traceability.json).

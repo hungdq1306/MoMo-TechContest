@@ -1,0 +1,247 @@
+{
+  "contract_version": "v0.1",
+  "stage": "m0_scaffold",
+  "owner": "Developer B",
+  "updated_at": "2026-11-27",
+  "items": [
+    {
+      "story_id": "US-01",
+      "priority": "Must",
+      "task_ids": ["T-02", "T-04"],
+      "owners": ["Developer A", "Developer B"],
+      "endpoint": "POST /api/v1/analyze",
+      "fixtures": [
+        "fixtures/api/scenario_ready_within_reserve.json",
+        "fixtures/api/scenario_validation_error.json"
+      ],
+      "tests": [
+        {
+          "target": "apps/api/tests/test_api_m0.py::test_analyze_rejects_url_only_and_oversized_image",
+          "status": "verified",
+          "scope": "M0 DTO & limit validation"
+        },
+        {
+          "target": "apps/api/tests/test_ai_adapter.py",
+          "status": "planned",
+          "scope": "MVP live multimodal extraction & grounding (T-04)"
+        }
+      ]
+    },
+    {
+      "story_id": "US-02",
+      "priority": "Must",
+      "task_ids": ["T-02"],
+      "owners": ["Developer A"],
+      "endpoint": "POST /api/v1/simulate",
+      "fixtures": [
+        "fixtures/api/scenario_missing_price_variant.json",
+        "fixtures/finance/edge_cases.json#EC-05"
+      ],
+      "tests": [
+        {
+          "target": "apps/web/src/tests/confirmationFlow.test.tsx",
+          "status": "planned",
+          "scope": "User price confirmation overrides extracted draft (T-02)"
+        }
+      ]
+    },
+    {
+      "story_id": "US-03",
+      "priority": "Must",
+      "task_ids": ["T-02", "T-03"],
+      "owners": ["Developer A", "Developer B"],
+      "endpoint": "POST /api/v1/simulate",
+      "fixtures": [
+        "fixtures/finance/golden_case.json",
+        "fixtures/finance/edge_cases.json#EC-12"
+      ],
+      "tests": [
+        {
+          "target": "apps/api/tests/test_fixtures.py::test_edge_cases_fixture_covers_minimum_groups",
+          "status": "verified",
+          "scope": "M0 boundary schema rejection for invalid dates/limits"
+        },
+        {
+          "target": "apps/api/tests/test_finance_engine.py",
+          "status": "planned",
+          "scope": "MVP recurring/one-off/existing debt separation (T-03)"
+        }
+      ]
+    },
+    {
+      "story_id": "US-04",
+      "priority": "Must",
+      "task_ids": ["T-04", "T-05"],
+      "owners": ["Developer B", "Developer A"],
+      "endpoint": "POST /api/v1/analyze",
+      "fixtures": [
+        "fixtures/api/scenario_missing_reviews.json",
+        "fixtures/api/scenario_ready_within_reserve.json"
+      ],
+      "tests": [
+        {
+          "target": "apps/api/tests/test_ai_adapter.py",
+          "status": "planned",
+          "scope": "Evidence source_id validation and <=3 follow-up questions (T-04)"
+        }
+      ]
+    },
+    {
+      "story_id": "US-05",
+      "priority": "Must",
+      "task_ids": ["T-03", "T-05"],
+      "owners": ["Developer B", "Developer A"],
+      "endpoint": "POST /api/v1/simulate",
+      "fixtures": [
+        "fixtures/finance/golden_case.json",
+        "fixtures/api/scenario_ready_within_reserve.json",
+        "fixtures/api/scenario_below_reserve.json"
+      ],
+      "tests": [
+        {
+          "target": "apps/api/tests/test_fixtures.py::test_golden_case_fixture_matches_hand_calculated_expectations",
+          "status": "verified",
+          "scope": "M0 golden fixture schema & math consistency"
+        },
+        {
+          "target": "apps/api/tests/test_finance_engine.py",
+          "status": "planned",
+          "scope": "MVP 5-plan integer engine golden & 14 edge cases (T-03)"
+        }
+      ]
+    },
+    {
+      "story_id": "US-06",
+      "priority": "Must",
+      "task_ids": ["T-03", "T-05"],
+      "owners": ["Developer B", "Developer A"],
+      "endpoint": "POST /api/v1/simulate",
+      "fixtures": [
+        "fixtures/api/scenario_incomplete_terms_missing_fee.json",
+        "fixtures/finance/edge_cases.json#EC-02",
+        "fixtures/finance/edge_cases.json#EC-03",
+        "fixtures/finance/edge_cases.json#EC-14"
+      ],
+      "tests": [
+        {
+          "target": "apps/api/tests/test_finance_engine.py",
+          "status": "planned",
+          "scope": "Null fee != 0 and partial report continuity (T-03)"
+        }
+      ]
+    },
+    {
+      "story_id": "US-07",
+      "priority": "Must",
+      "task_ids": ["T-07"],
+      "owners": ["Developer A"],
+      "endpoint": "POST /api/v1/simulate",
+      "fixtures": ["fixtures/finance/edge_cases.json#EC-13"],
+      "tests": [
+        {
+          "target": "apps/web/src/tests/staleRevision.test.tsx",
+          "status": "planned",
+          "scope": "Stale state on input edit and AbortController late-response guard (T-07)"
+        }
+      ]
+    },
+    {
+      "story_id": "US-08",
+      "priority": "Must",
+      "task_ids": ["T-06", "T-07"],
+      "owners": ["Developer B", "Developer A"],
+      "endpoint": "POST /api/v1/simulate",
+      "fixtures": ["fixtures/api/scenario_ready_within_reserve.json"],
+      "tests": [
+        {
+          "target": "apps/web/src/tests/localStorageSession.test.tsx",
+          "status": "planned",
+          "scope": "Opt-in profile persistence & Reset cleanup without images/keys (T-07)"
+        }
+      ]
+    },
+    {
+      "story_id": "US-09",
+      "priority": "Must",
+      "task_ids": ["T-04", "T-06", "T-07"],
+      "owners": ["Developer B", "Developer A"],
+      "endpoint": "POST /api/v1/analyze",
+      "fixtures": [
+        "fixtures/api/scenario_provider_unavailable.json",
+        "fixtures/api/scenario_provider_timeout.json"
+      ],
+      "tests": [
+        {
+          "target": "apps/web/src/tests/apiMode.test.tsx",
+          "status": "verified",
+          "scope": "M0 production mock block and dev mock banner label"
+        },
+        {
+          "target": "apps/api/tests/test_api_m0.py::test_business_endpoints_return_501_for_valid_requests",
+          "status": "verified",
+          "scope": "M0 unified ApiError envelope for 501/422/413/404"
+        },
+        {
+          "target": "apps/api/tests/test_rate_limit_and_errors.py",
+          "status": "planned",
+          "scope": "MVP 503/504/429 handling without mock fallback (T-06)"
+        }
+      ]
+    },
+    {
+      "story_id": "US-10",
+      "priority": "Must",
+      "task_ids": ["T-08", "T-09", "T-11"],
+      "owners": ["Developer B", "Developer A"],
+      "endpoint": "GET /api/v1/health",
+      "fixtures": [],
+      "tests": [
+        {
+          "target": "apps/api/tests/test_api_m0.py::test_unknown_api_route_never_falls_back_to_spa_html",
+          "status": "verified",
+          "scope": "M0 single-origin static SPA + /api/* 404 JSON check"
+        },
+        {
+          "target": "scripts/smoke.py",
+          "status": "verified",
+          "scope": "M0 server smoke verification (live hosting deploy pending)"
+        }
+      ]
+    },
+    {
+      "story_id": "US-11",
+      "priority": "Must",
+      "task_ids": ["T-10", "T-11"],
+      "owners": ["Developer A", "Developer B"],
+      "endpoint": "N/A",
+      "fixtures": [],
+      "tests": [
+        {
+          "target": "scripts/package_source.py",
+          "status": "verified",
+          "scope": "Clean submission ZIP builder excluding secrets/venvs/node_modules"
+        },
+        {
+          "target": "docs/12-demo-submission.md",
+          "status": "planned",
+          "scope": "MVP live screenshots, PDF, slides and video (T-10)"
+        }
+      ]
+    },
+    {
+      "story_id": "US-12",
+      "priority": "Should",
+      "task_ids": ["T-D4-02"],
+      "owners": ["Developer B", "Developer A"],
+      "endpoint": "POST /api/v1/what-if",
+      "fixtures": ["fixtures/api/scenario_what_if_clarification.json"],
+      "tests": [
+        {
+          "target": "apps/api/tests/test_what_if.py",
+          "status": "planned",
+          "scope": "Day 4 narrow Vietnamese ScenarioPatch whitelist + confirmation (T-D4-02)"
+        }
+      ]
+    }
+  ]
+}

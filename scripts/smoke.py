@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Smoke test M0 cho FastAPI server (hoac URL dang chay qua --base-url).
+
+Kiem tra:
+- GET /api/v1/health -> 200 JSON (stage, capabilities, khong secret)
+- POST /api/v1/analyze, /simulate, /what-if voi payload hop le -> 501 ApiError NOT_IMPLEMENTED
+- GET /api/khong-ton-tai -> 404 JSON ApiError code NOT_FOUND (khong phai index.html)
+- Neu co build static (apps/web/dist) -> GET / tra 200 text/html va khong chua nhan mock
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+API_DIR = REPO_ROOT / "apps" / "api"
+FIXTURE_READY = REPO_ROOT / "fixtures" / "api" / "scenario_ready_within_reserve.json"
+FIXTURE_WHAT_IF = REPO_ROOT / "fixtures" / "api" / "scenario_what_if_clarification.json"
+
+
+def http_call(method: str, url: str, payload: dict | None = None) -> tuple[int, dict[str, str], bytes]:
+    data = None if payload is None else json.dumps(payload).encode("utf-8")
+    headers = {"Accept": "application/json"}
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            return resp.status, {k.lower(): v for k, v in resp.headers.items()}, resp.read()
+    except urllib.error.HTTPError as err:
+        return err.code, {k.lower(): v for k, v in err.headers.items()}, err.read()
+
+
+def wait_until_ready(base_url: str, timeout_s: float = 15.0) -> None:
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        try:
+            status, _, _ = http_call("GET", f"{base_url}/api/v1/health")
+            if status == 200:
+                return
+        except Exception:
+            pass
+        time.sleep(0.3)
+    raise RuntimeError(f"Server tai {base_url} khong san sang sau {timeout_s}s")
+
+
+def run_smoke_checks(base_url: str, check_static: bool) -> None:
+    status, headers, body = http_call("GET", f"{base_url}/api/v1/health")
+    assert status == 200, f"GET /api/v1/health expected 200, got {status}"
+    health_data = json.loads(body.decode("utf-8"))
+    assert health_data["status"] == "ok"
+    assert "GEMINI_API_KEY" not in body.decode("utf-8")
+    print(f"[SMOKE OK] GET /api/v1/health -> 200 (stage={health_data['stage']}, ai_status={health_data['capabilities']['ai_status']})")
+
+    ready_fixture = json.loads(FIXTURE_READY.read_text(encoding="utf-8"))
+    whatif_fixture = json.loads(FIXTURE_WHAT_IF.read_text(encoding="utf-8"))
+
+    for ep, payload in [
+        ("/api/v1/analyze", ready_fixture["analyze_request"]),
+        ("/api/v1/simulate", ready_fixture["simulate_request"]),
+        ("/api/v1/what-if", whatif_fixture["what_if_request"]),
+    ]:
+        st, _, err_body = http_call("POST", f"{base_url}{ep}", payload)
+        assert st == 501, f"POST {ep} expected 501 in M0, got {st}: {err_body.decode('utf-8', errors='replace')}"
+        err_json = json.loads(err_body.decode("utf-8"))
+        assert err_json["error"]["code"] == "NOT_IMPLEMENTED"
+        assert err_json["request_id"].startswith("req_")
+        print(f"[SMOKE OK] POST {ep} -> 501 NOT_IMPLEMENTED (request_id={err_json['request_id']})")
+
+    st404, h404, body404 = http_call("GET", f"{base_url}/api/khong-ton-tai")
+    assert st404 == 404, f"GET /api/khong-ton-tai expected 404, got {st404}"
+    assert "application/json" in h404.get("content-type", "")
+    err404 = json.loads(body404.decode("utf-8"))
+    assert err404["error"]["code"] == "NOT_FOUND"
+    assert err404["request_id"]
+    print(f"[SMOKE OK] GET /api/khong-ton-tai -> 404 NOT_FOUND (ApiError JSON)")
+
+    if check_static:
+        req = urllib.request.Request(f"{base_url}/", headers={"Accept": "text/html"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            assert resp.status == 200
+            html = resp.read().decode("utf-8")
+            assert "DỮ LIỆU MẪU PHÁT TRIỂN" not in html
+            assert "<div id=\"root\">" in html
+        print("[SMOKE OK] GET / -> 200 static index.html (production build without mock label)")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Chay smoke test M0 cho FastAPI backend.")
+    parser.add_argument("--base-url", default="", help="Dung URL server dang chay san thay vi tu khoi dong uvicorn")
+    parser.add_argument("--port", type=int, default=8011, help="Cong tam khi script tu bat uvicorn")
+    args = parser.parse_args()
+
+    static_exists = (REPO_ROOT / "apps" / "web" / "dist" / "index.html").is_file()
+
+    if args.base_url:
+        run_smoke_checks(args.base_url.rstrip("/"), check_static=static_exists)
+        return 0
+
+    proc = subprocess.Popen(
+        [
+            "uv",
+            "run",
+            "--directory",
+            str(API_DIR),
+            "uvicorn",
+            "app.main:app",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(args.port),
+        ],
+        cwd=str(REPO_ROOT),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        env=os.environ.copy(),
+    )
+    try:
+        base_url = f"http://127.0.0.1:{args.port}"
+        wait_until_ready(base_url)
+        run_smoke_checks(base_url, check_static=static_exists)
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

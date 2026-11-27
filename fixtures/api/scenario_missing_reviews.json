@@ -1,0 +1,83 @@
+{
+  "fixture_id": "scenario_missing_reviews",
+  "provenance": "test_fixture",
+  "description": "Co du gia va ten san pham nhung thieu bang chung danh gia thuc te va chinh sach doi tra.",
+  "analyze_request": {
+    "input_revision": 1,
+    "text": "Man hinh 24 inch IPS 75Hz Mau V24 - Gia chot don 2.850.000 VND (da gom ship). Hang moi 100%, chua co binh luan nguoi mua trong anh chup.",
+    "images": [],
+    "needs_context": {
+      "primary_goal": "Lam viec voi bang tinh tai nha",
+      "usage_frequency": "daily",
+      "urgency": "planned_upgrade",
+      "has_existing_alternative": true
+    }
+  },
+  "analyze_response": {
+    "request_id": "req_fix_missing_reviews_001",
+    "contract_version": "v0.1",
+    "input_revision": 1,
+    "status": "needs_confirmation",
+    "prompt_version": "analyze.v0.1",
+    "model_id": "fixture-placeholder",
+    "sources": [
+      {
+        "source_id": "src_text_1",
+        "source_type": "pasted_text",
+        "label": "Mo ta nguoi dung dan",
+        "excerpt": "Man hinh 24 inch IPS 75Hz Mau V24 - Gia chot don 2.850.000 VND"
+      }
+    ],
+    "extracted_product": {
+      "product_name": "Man hinh 24 inch IPS 75Hz Mau V24",
+      "variant": "24 inch IPS 75Hz",
+      "category": "thiet_bi_lam_viec",
+      "listed_price_vnd": 2850000,
+      "shipping_fee_vnd": 0,
+      "discount_vnd": 0,
+      "estimated_total_price_vnd": 2850000,
+      "seller_name": null,
+      "warranty_summary": null,
+      "condition": "new",
+      "currency": "VND",
+      "field_evidence": {
+        "product_name": [{ "source_id": "src_text_1", "provenance": "observed", "excerpt": "Man hinh 24 inch IPS 75Hz Mau V24" }],
+        "estimated_total_price_vnd": [{ "source_id": "src_text_1", "provenance": "observed", "excerpt": "2.850.000 VND (da gom ship)" }]
+      }
+    },
+    "evidence_items": [
+      {
+        "claim_id": "clm_specs_1",
+        "topic": "specs",
+        "statement": "Thong so tam nen IPS 24 inch 75Hz phu hop tac vu van phong, bang tinh.",
+        "provenance": "observed",
+        "evidence_refs": [{ "source_id": "src_text_1", "provenance": "observed", "excerpt": "Man hinh 24 inch IPS 75Hz" }]
+      },
+      {
+        "claim_id": "clm_reviews_missing",
+        "topic": "reviews_or_feedback",
+        "statement": "Chua co du lieu danh gia nguoi mua hoac bao hanh diem chet tu nguon dau vao; khong the ket luan chat luong thuc te hay uy tin nguoi ban.",
+        "provenance": "missing",
+        "evidence_refs": [{ "source_id": "src_text_1", "provenance": "missing", "note": "Khong co review hoac thong tin bao hanh kem theo." }]
+      }
+    ],
+    "needs_assessment": {
+      "fit_summary": "Da co thiet bi thay the hien tai nen muc do cap bach khong cao; can bo sung thong tin bao hanh truoc khi quyet dinh.",
+      "reasons": ["Ban da chon co thiet bi thay the dang dung duoc."],
+      "missing_context": ["Chinh sach bao hanh / doi tra", "Phan hoi nguoi mua da xac thuc"],
+      "provenance": "observed"
+    },
+    "follow_up_questions": [
+      {
+        "question_id": "q_existing_monitor",
+        "prompt": "Thiet bi hien tai dang gap van de cu the nao khien ban can nang cap ngay?",
+        "why_it_matters": "Neu may cu van dap ung tot, phuong an cho doi hoac khong mua giup bao toan du phong.",
+        "field_key": "urgency_reason",
+        "choices": ["Man cu bi hong/nho", "Chi muon rong hon", "Chua gap"]
+      }
+    ],
+    "missing_information": ["Danh gia nguoi mua thuc te", "Thoi han bao hanh chinh hang/shop"],
+    "warnings": ["Khong co du lieu danh gia; he thong khong danh gia xac suat hang that hay uy tin shop."],
+    "generated_at": "2027-01-01T09:20:00+07:00"
+  }
+}

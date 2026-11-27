@@ -1,0 +1,226 @@
+{
+  "fixture_id": "scenario_below_reserve",
+  "provenance": "test_fixture",
+  "description": "Du du lieu nhung tat ca cac phuong an mua deu keo so du xuong duoi nguong du phong hoac am tien.",
+  "simulate_request": {
+    "input_revision": 1,
+    "profile": {
+      "as_of_date": "2027-01-01",
+      "currency": "VND",
+      "initial_balance_vnd": 4500000,
+      "reserve_floor_vnd": 4000000,
+      "recurring_flows": [
+        {
+          "flow_id": "salary_main",
+          "label": "Luong thang",
+          "direction": "inflow",
+          "amount_vnd": 12000000,
+          "anchor_day": 5,
+          "start_date": "2027-01-05",
+          "end_date": "2027-07-05",
+          "category": "income"
+        },
+        {
+          "flow_id": "living_base",
+          "label": "Sinh hoat co ban",
+          "direction": "outflow",
+          "amount_vnd": 10000000,
+          "anchor_day": 6,
+          "start_date": "2027-01-06",
+          "end_date": "2027-07-06",
+          "category": "living_expense"
+        }
+      ],
+      "one_off_events": [],
+      "existing_debt_events": [
+        {
+          "event_id": "old_debt_jan",
+          "label": "Tra no cu ky cuoi",
+          "direction": "outflow",
+          "amount_vnd": 2000000,
+          "event_date": "2027-01-20",
+          "category": "existing_debt"
+        }
+      ]
+    },
+    "confirmed_product": {
+      "product_name": "Noi chien khong dau Mau K2",
+      "variant": "Dung tich 6L",
+      "confirmed_price_vnd": 4800000,
+      "is_price_confirmed": true,
+      "currency": "VND",
+      "includes_shipping_and_discounts": true,
+      "provenance": "user_confirmed"
+    },
+    "payment_terms": {
+      "purchase_date": "2027-01-02",
+      "pay_later_1": {
+        "plan_code": "pay_later_1",
+        "applicability": "applicable",
+        "term_months": 1,
+        "first_due_date": "2027-02-02",
+        "due_anchor_day": 2,
+        "total_fee_vnd": 96000,
+        "fee_collection_mode": "spread_even"
+      },
+      "installments_3": {
+        "plan_code": "installments_3",
+        "applicability": "applicable",
+        "term_months": 3,
+        "first_due_date": "2027-02-02",
+        "due_anchor_day": 2,
+        "total_fee_vnd": 240000,
+        "fee_collection_mode": "spread_even"
+      },
+      "installments_6": {
+        "plan_code": "installments_6",
+        "applicability": "applicable",
+        "term_months": 6,
+        "first_due_date": "2027-02-02",
+        "due_anchor_day": 2,
+        "total_fee_vnd": 480000,
+        "fee_collection_mode": "spread_even"
+      }
+    }
+  },
+  "simulate_response": {
+    "request_id": "req_fix_below_001",
+    "contract_version": "v0.1",
+    "input_revision": 1,
+    "overall_status": "ready",
+    "simulation_start_date": "2027-01-01",
+    "simulation_end_date": "2027-07-02",
+    "reserve_floor_vnd": 4000000,
+    "currency": "VND",
+    "plans": [
+      {
+        "plan_code": "no_purchase",
+        "plan_label": "Khong mua",
+        "status": "ready",
+        "total_cost_vnd": 0,
+        "total_fee_vnd": 0,
+        "min_balance_vnd": 4500000,
+        "min_balance_date": "2027-01-01",
+        "ending_balance_vnd": 14500000,
+        "first_breach_date": null,
+        "first_negative_date": null,
+        "payment_schedule": [],
+        "daily_series": [
+          { "date": "2027-01-01", "opening_balance_vnd": 4500000, "total_inflow_vnd": 0, "total_outflow_vnd": 0, "closing_balance_vnd": 4500000, "intraday_min_balance_vnd": 4500000, "breached_reserve": false, "below_zero": false }
+        ],
+        "month_summaries": [
+          { "month": "2027-01", "opening_balance_vnd": 4500000, "total_inflow_vnd": 12000000, "total_outflow_vnd": 12000000, "closing_balance_vnd": 4500000, "min_balance_vnd": 4500000, "breached_reserve": false, "below_zero": false }
+        ],
+        "missing_fields": [],
+        "assumptions": [],
+        "warnings": []
+      },
+      {
+        "plan_code": "cash_now",
+        "plan_label": "Tra thang ngay",
+        "status": "ready",
+        "total_cost_vnd": 4800000,
+        "total_fee_vnd": 0,
+        "min_balance_vnd": -300000,
+        "min_balance_date": "2027-01-02",
+        "ending_balance_vnd": 9700000,
+        "first_breach_date": "2027-01-02",
+        "first_negative_date": "2027-01-02",
+        "payment_schedule": [
+          { "installment_number": 1, "due_date": "2027-01-02", "principal_vnd": 4800000, "fee_vnd": 0, "total_due_vnd": 4800000, "label": "Tra thang" }
+        ],
+        "daily_series": [
+          { "date": "2027-01-02", "opening_balance_vnd": 4500000, "total_inflow_vnd": 0, "total_outflow_vnd": 4800000, "closing_balance_vnd": -300000, "intraday_min_balance_vnd": -300000, "breached_reserve": true, "below_zero": true }
+        ],
+        "month_summaries": [
+          { "month": "2027-01", "opening_balance_vnd": 4500000, "total_inflow_vnd": 12000000, "total_outflow_vnd": 16800000, "closing_balance_vnd": -300000, "min_balance_vnd": -300000, "breached_reserve": true, "below_zero": true }
+        ],
+        "missing_fields": [],
+        "assumptions": [],
+        "warnings": ["So du am -300.000 VND vao ngay 2027-01-02 truoc ky luong."]
+      },
+      {
+        "plan_code": "pay_later_1",
+        "plan_label": "Tra sau 1 ky",
+        "status": "ready",
+        "total_cost_vnd": 4896000,
+        "total_fee_vnd": 96000,
+        "min_balance_vnd": -396000,
+        "min_balance_date": "2027-02-02",
+        "ending_balance_vnd": 9604000,
+        "first_breach_date": "2027-02-02",
+        "first_negative_date": "2027-02-02",
+        "payment_schedule": [
+          { "installment_number": 1, "due_date": "2027-02-02", "principal_vnd": 4800000, "fee_vnd": 96000, "total_due_vnd": 4896000, "label": "Tra sau 1/1" }
+        ],
+        "daily_series": [
+          { "date": "2027-02-02", "opening_balance_vnd": 4500000, "total_inflow_vnd": 0, "total_outflow_vnd": 4896000, "closing_balance_vnd": -396000, "intraday_min_balance_vnd": -396000, "breached_reserve": true, "below_zero": true }
+        ],
+        "month_summaries": [
+          { "month": "2027-02", "opening_balance_vnd": 4500000, "total_inflow_vnd": 12000000, "total_outflow_vnd": 14896000, "closing_balance_vnd": 1604000, "min_balance_vnd": -396000, "breached_reserve": true, "below_zero": true }
+        ],
+        "missing_fields": [],
+        "assumptions": [],
+        "warnings": ["So du am -396.000 VND vao ngay 2027-02-02 do den han truoc ngay luong 05."]
+      },
+      {
+        "plan_code": "installments_3",
+        "plan_label": "Tra gop 3 ky",
+        "status": "ready",
+        "total_cost_vnd": 5040000,
+        "total_fee_vnd": 240000,
+        "min_balance_vnd": 2820000,
+        "min_balance_date": "2027-02-02",
+        "ending_balance_vnd": 9460000,
+        "first_breach_date": "2027-02-02",
+        "first_negative_date": null,
+        "payment_schedule": [
+          { "installment_number": 1, "due_date": "2027-02-02", "principal_vnd": 1600000, "fee_vnd": 80000, "total_due_vnd": 1680000, "label": "Ky 1/3" },
+          { "installment_number": 2, "due_date": "2027-03-02", "principal_vnd": 1600000, "fee_vnd": 80000, "total_due_vnd": 1680000, "label": "Ky 2/3" },
+          { "installment_number": 3, "due_date": "2027-04-02", "principal_vnd": 1600000, "fee_vnd": 80000, "total_due_vnd": 1680000, "label": "Ky 3/3" }
+        ],
+        "daily_series": [
+          { "date": "2027-02-02", "opening_balance_vnd": 4500000, "total_inflow_vnd": 0, "total_outflow_vnd": 1680000, "closing_balance_vnd": 2820000, "intraday_min_balance_vnd": 2820000, "breached_reserve": true, "below_zero": false }
+        ],
+        "month_summaries": [
+          { "month": "2027-02", "opening_balance_vnd": 4500000, "total_inflow_vnd": 12000000, "total_outflow_vnd": 11680000, "closing_balance_vnd": 4820000, "min_balance_vnd": 2820000, "breached_reserve": true, "below_zero": false }
+        ],
+        "missing_fields": [],
+        "assumptions": [],
+        "warnings": ["Cham duoi nguong du phong 4.000.000 VND tu ngay 2027-02-02."]
+      },
+      {
+        "plan_code": "installments_6",
+        "plan_label": "Tra gop 6 ky",
+        "status": "ready",
+        "total_cost_vnd": 5280000,
+        "total_fee_vnd": 480000,
+        "min_balance_vnd": 3620000,
+        "min_balance_date": "2027-02-02",
+        "ending_balance_vnd": 9220000,
+        "first_breach_date": "2027-02-02",
+        "first_negative_date": null,
+        "payment_schedule": [
+          { "installment_number": 1, "due_date": "2027-02-02", "principal_vnd": 800000, "fee_vnd": 80000, "total_due_vnd": 880000, "label": "Ky 1/6" },
+          { "installment_number": 2, "due_date": "2027-03-02", "principal_vnd": 800000, "fee_vnd": 80000, "total_due_vnd": 880000, "label": "Ky 2/6" },
+          { "installment_number": 3, "due_date": "2027-04-02", "principal_vnd": 800000, "fee_vnd": 80000, "total_due_vnd": 880000, "label": "Ky 3/6" },
+          { "installment_number": 4, "due_date": "2027-05-02", "principal_vnd": 800000, "fee_vnd": 80000, "total_due_vnd": 880000, "label": "Ky 4/6" },
+          { "installment_number": 5, "due_date": "2027-06-02", "principal_vnd": 800000, "fee_vnd": 80000, "total_due_vnd": 880000, "label": "Ky 5/6" },
+          { "installment_number": 6, "due_date": "2027-07-02", "principal_vnd": 800000, "fee_vnd": 80000, "total_due_vnd": 880000, "label": "Ky 6/6" }
+        ],
+        "daily_series": [
+          { "date": "2027-02-02", "opening_balance_vnd": 4500000, "total_inflow_vnd": 0, "total_outflow_vnd": 880000, "closing_balance_vnd": 3620000, "intraday_min_balance_vnd": 3620000, "breached_reserve": true, "below_zero": false }
+        ],
+        "month_summaries": [
+          { "month": "2027-02", "opening_balance_vnd": 4500000, "total_inflow_vnd": 12000000, "total_outflow_vnd": 10880000, "closing_balance_vnd": 5620000, "min_balance_vnd": 3620000, "breached_reserve": true, "below_zero": false }
+        ],
+        "missing_fields": [],
+        "assumptions": [],
+        "warnings": ["Van cham duoi nguong du phong 4.000.000 VND do ngay tra 02 roi truoc ngay luong 05."]
+      }
+    ],
+    "assumptions": ["Ngay den han tra gop 02 dien ra truoc ngay nhan luong 05 hang thang."],
+    "missing_fields": [],
+    "generated_at": "2027-01-01T09:10:00+07:00"
+  }
+}

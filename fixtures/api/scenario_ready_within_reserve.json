@@ -1,0 +1,338 @@
+{
+  "fixture_id": "scenario_ready_within_reserve",
+  "provenance": "test_fixture",
+  "description": "Du du lieu san pham va ho so tai chinh; phuong an tra gop 6 ky giu so du tren nguong du phong trong khi tra thang giam duoi du phong.",
+  "analyze_request": {
+    "input_revision": 1,
+    "text": "May tinh bang Hoc Tap M1 128GB WiFi - Gia niem yet 6.200.000 VND, giam gia shop 200.000 VND, mien phi van chuyen. Bao hanh chinh hang 12 thang. Co 18 danh gia mo ta dung ghi chu va doc PDF muot, pin khoang 8 gio.",
+    "reference_url": "https://example.test/products/may-tinh-bang-m1",
+    "images": [],
+    "needs_context": {
+      "primary_goal": "Ghi chu va doc tai lieu hoc tap hang ngay",
+      "usage_frequency": "daily",
+      "urgency": "planned_upgrade",
+      "has_existing_alternative": false,
+      "answers": []
+    }
+  },
+  "analyze_response": {
+    "request_id": "req_fix_ready_001",
+    "contract_version": "v0.1",
+    "input_revision": 1,
+    "status": "needs_confirmation",
+    "prompt_version": "analyze.v0.1",
+    "model_id": "fixture-placeholder",
+    "sources": [
+      {
+        "source_id": "src_text_1",
+        "source_type": "pasted_text",
+        "label": "Van ban mo ta san pham nguoi dung dan",
+        "excerpt": "Gia niem yet 6.200.000 VND, giam gia shop 200.000 VND, mien phi van chuyen."
+      },
+      {
+        "source_id": "src_url_1",
+        "source_type": "reference_url",
+        "label": "URL tham chieu (khong tu dong tai)",
+        "reference_url": "https://example.test/products/may-tinh-bang-m1"
+      }
+    ],
+    "extracted_product": {
+      "product_name": "May tinh bang Hoc Tap M1",
+      "variant": "128GB WiFi",
+      "category": "thiet_bi_hoc_tap",
+      "listed_price_vnd": 6200000,
+      "shipping_fee_vnd": 0,
+      "discount_vnd": 200000,
+      "estimated_total_price_vnd": 6000000,
+      "seller_name": null,
+      "warranty_summary": "Bao hanh chinh hang 12 thang (theo mo ta dan vao)",
+      "condition": "new",
+      "currency": "VND",
+      "field_evidence": {
+        "product_name": [{ "source_id": "src_text_1", "provenance": "observed", "excerpt": "May tinh bang Hoc Tap M1 128GB WiFi" }],
+        "listed_price_vnd": [{ "source_id": "src_text_1", "provenance": "observed", "excerpt": "Gia niem yet 6.200.000 VND" }],
+        "discount_vnd": [{ "source_id": "src_text_1", "provenance": "observed", "excerpt": "giam gia shop 200.000 VND" }],
+        "shipping_fee_vnd": [{ "source_id": "src_text_1", "provenance": "observed", "excerpt": "mien phi van chuyen" }]
+      }
+    },
+    "evidence_items": [
+      {
+        "claim_id": "clm_price_1",
+        "topic": "price",
+        "statement": "Tong gia uoc tinh 6.000.000 VND sau giam gia 200.000 VND va phi ship 0 VND theo van ban da dan; can nguoi dung xac nhan gia chot don.",
+        "provenance": "observed",
+        "evidence_refs": [{ "source_id": "src_text_1", "provenance": "observed", "excerpt": "Gia niem yet 6.200.000 VND, giam gia shop 200.000 VND" }]
+      },
+      {
+        "claim_id": "clm_review_1",
+        "topic": "reviews_or_feedback",
+        "statement": "Doan van ban nhac toi 18 danh gia ve ghi chu va doc PDF, chua du thong tin ve do tin cay cua tung danh gia.",
+        "provenance": "observed",
+        "evidence_refs": [{ "source_id": "src_text_1", "provenance": "observed", "excerpt": "18 danh gia mo ta dung ghi chu va doc PDF muot" }]
+      }
+    ],
+    "needs_assessment": {
+      "fit_summary": "Phu hop muc tieu ghi chu va doc tai lieu hang ngay; can xac nhan gia cuoi cung va kiem tra them chinh sach doi tra.",
+      "reasons": [
+        "Tan suat su dung hang ngay phu hop voi thiet bi phuc vu hoc tap/lam viec.",
+        "Chua co thiet bi thay the nen nhu cau co tinh thiet thuc."
+      ],
+      "missing_context": ["Ten don vi ban va chinh sach doi tra cu the"],
+      "provenance": "observed"
+    },
+    "follow_up_questions": [
+      {
+        "question_id": "q_pen_support",
+        "prompt": "Ban co can kem but cam ung hay ban phim trong cung ngan sach nay khong?",
+        "why_it_matters": "Neu phai mua them phu kien, tong chi phi thuc te se tang so voi gia may.",
+        "field_key": "accessory_budget",
+        "choices": ["Khong can", "Can mua them phu kien", "Chua ro"]
+      }
+    ],
+    "missing_information": ["Ten nha ban / gian hang", "Dieu kien doi tra khi loi ky thuat"],
+    "warnings": ["URL chi duoc luu lam tham chieu; he thong khong tu truy cap link ngoai."],
+    "generated_at": "2027-01-01T09:00:00+07:00"
+  },
+  "simulate_request": {
+    "input_revision": 2,
+    "profile": {
+      "as_of_date": "2027-01-01",
+      "currency": "VND",
+      "initial_balance_vnd": 9000000,
+      "reserve_floor_vnd": 5000000,
+      "recurring_flows": [
+        {
+          "flow_id": "net_monthly_cashflow",
+          "label": "Thu nhap rong minh hoa hang thang",
+          "direction": "inflow",
+          "amount_vnd": 1500000,
+          "anchor_day": 1,
+          "start_date": "2027-02-01",
+          "end_date": "2027-07-01",
+          "category": "income"
+        }
+      ],
+      "one_off_events": [
+        {
+          "event_id": "trip_or_repair_mar",
+          "label": "Khoan chi du kien thang 3",
+          "direction": "outflow",
+          "amount_vnd": 3000000,
+          "event_date": "2027-03-10",
+          "category": "one_off_expense"
+        }
+      ],
+      "existing_debt_events": []
+    },
+    "confirmed_product": {
+      "product_name": "May tinh bang Hoc Tap M1",
+      "variant": "128GB WiFi",
+      "confirmed_price_vnd": 6000000,
+      "is_price_confirmed": true,
+      "currency": "VND",
+      "includes_shipping_and_discounts": true,
+      "reference_url": "https://example.test/products/may-tinh-bang-m1",
+      "confirmed_by_user_at": "2027-01-01T09:05:00+07:00",
+      "provenance": "user_confirmed"
+    },
+    "payment_terms": {
+      "purchase_date": "2027-01-01",
+      "pay_later_1": {
+        "plan_code": "pay_later_1",
+        "applicability": "applicable",
+        "term_months": 1,
+        "first_due_date": "2027-02-05",
+        "due_anchor_day": 5,
+        "total_fee_vnd": 120000,
+        "fee_collection_mode": "spread_even",
+        "is_assumed_terms": false
+      },
+      "installments_3": {
+        "plan_code": "installments_3",
+        "applicability": "applicable",
+        "term_months": 3,
+        "first_due_date": "2027-02-05",
+        "due_anchor_day": 5,
+        "total_fee_vnd": 300000,
+        "fee_collection_mode": "spread_even",
+        "is_assumed_terms": false
+      },
+      "installments_6": {
+        "plan_code": "installments_6",
+        "applicability": "applicable",
+        "term_months": 6,
+        "first_due_date": "2027-02-05",
+        "due_anchor_day": 5,
+        "total_fee_vnd": 600000,
+        "fee_collection_mode": "spread_even",
+        "is_assumed_terms": false
+      }
+    }
+  },
+  "simulate_response": {
+    "request_id": "req_fix_sim_ready_001",
+    "contract_version": "v0.1",
+    "input_revision": 2,
+    "overall_status": "ready",
+    "simulation_start_date": "2027-01-01",
+    "simulation_end_date": "2027-07-05",
+    "reserve_floor_vnd": 5000000,
+    "currency": "VND",
+    "plans": [
+      {
+        "plan_code": "no_purchase",
+        "plan_label": "Khong mua",
+        "status": "ready",
+        "is_assumed_terms": false,
+        "total_cost_vnd": 0,
+        "total_fee_vnd": 0,
+        "min_balance_vnd": 9000000,
+        "min_balance_date": "2027-01-01",
+        "ending_balance_vnd": 15000000,
+        "first_breach_date": null,
+        "first_negative_date": null,
+        "payment_schedule": [],
+        "daily_series": [
+          { "date": "2027-01-01", "opening_balance_vnd": 9000000, "total_inflow_vnd": 0, "total_outflow_vnd": 0, "closing_balance_vnd": 9000000, "intraday_min_balance_vnd": 9000000, "breached_reserve": false, "below_zero": false },
+          { "date": "2027-02-01", "opening_balance_vnd": 9000000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 0, "closing_balance_vnd": 10500000, "intraday_min_balance_vnd": 9000000, "breached_reserve": false, "below_zero": false },
+          { "date": "2027-03-10", "opening_balance_vnd": 12000000, "total_inflow_vnd": 0, "total_outflow_vnd": 3000000, "closing_balance_vnd": 9000000, "intraday_min_balance_vnd": 9000000, "breached_reserve": false, "below_zero": false },
+          { "date": "2027-07-05", "opening_balance_vnd": 15000000, "total_inflow_vnd": 0, "total_outflow_vnd": 0, "closing_balance_vnd": 15000000, "intraday_min_balance_vnd": 15000000, "breached_reserve": false, "below_zero": false }
+        ],
+        "month_summaries": [
+          { "month": "2027-01", "opening_balance_vnd": 9000000, "total_inflow_vnd": 0, "total_outflow_vnd": 0, "closing_balance_vnd": 9000000, "min_balance_vnd": 9000000, "breached_reserve": false, "below_zero": false },
+          { "month": "2027-07", "opening_balance_vnd": 13500000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 0, "closing_balance_vnd": 15000000, "min_balance_vnd": 13500000, "breached_reserve": false, "below_zero": false }
+        ],
+        "missing_fields": [],
+        "assumptions": [],
+        "warnings": []
+      },
+      {
+        "plan_code": "cash_now",
+        "plan_label": "Tra thang ngay",
+        "status": "ready",
+        "is_assumed_terms": false,
+        "total_cost_vnd": 6000000,
+        "total_fee_vnd": 0,
+        "min_balance_vnd": 3000000,
+        "min_balance_date": "2027-01-01",
+        "ending_balance_vnd": 9000000,
+        "first_breach_date": "2027-01-01",
+        "first_negative_date": null,
+        "payment_schedule": [
+          { "installment_number": 1, "due_date": "2027-01-01", "principal_vnd": 6000000, "fee_vnd": 0, "total_due_vnd": 6000000, "label": "Thanh toan tra thang" }
+        ],
+        "daily_series": [
+          { "date": "2027-01-01", "opening_balance_vnd": 9000000, "total_inflow_vnd": 0, "total_outflow_vnd": 6000000, "closing_balance_vnd": 3000000, "intraday_min_balance_vnd": 3000000, "breached_reserve": true, "below_zero": false },
+          { "date": "2027-03-10", "opening_balance_vnd": 6000000, "total_inflow_vnd": 0, "total_outflow_vnd": 3000000, "closing_balance_vnd": 3000000, "intraday_min_balance_vnd": 3000000, "breached_reserve": true, "below_zero": false },
+          { "date": "2027-07-05", "opening_balance_vnd": 9000000, "total_inflow_vnd": 0, "total_outflow_vnd": 0, "closing_balance_vnd": 9000000, "intraday_min_balance_vnd": 9000000, "breached_reserve": false, "below_zero": false }
+        ],
+        "month_summaries": [
+          { "month": "2027-01", "opening_balance_vnd": 9000000, "total_inflow_vnd": 0, "total_outflow_vnd": 6000000, "closing_balance_vnd": 3000000, "min_balance_vnd": 3000000, "breached_reserve": true, "below_zero": false },
+          { "month": "2027-07", "opening_balance_vnd": 7500000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 0, "closing_balance_vnd": 9000000, "min_balance_vnd": 7500000, "breached_reserve": false, "below_zero": false }
+        ],
+        "missing_fields": [],
+        "assumptions": ["Thu tu cung ngay bao thu: chi ra truoc, thu vao sau."],
+        "warnings": ["So du giam xuong duoi nguong du phong 5.000.000 VND tu ngay 2027-01-01."]
+      },
+      {
+        "plan_code": "pay_later_1",
+        "plan_label": "Tra sau 1 ky",
+        "status": "ready",
+        "is_assumed_terms": false,
+        "total_cost_vnd": 6120000,
+        "total_fee_vnd": 120000,
+        "min_balance_vnd": 2880000,
+        "min_balance_date": "2027-03-10",
+        "ending_balance_vnd": 8880000,
+        "first_breach_date": "2027-02-05",
+        "first_negative_date": null,
+        "payment_schedule": [
+          { "installment_number": 1, "due_date": "2027-02-05", "principal_vnd": 6000000, "fee_vnd": 120000, "total_due_vnd": 6120000, "label": "Tra sau ky 1/1" }
+        ],
+        "daily_series": [
+          { "date": "2027-01-01", "opening_balance_vnd": 9000000, "total_inflow_vnd": 0, "total_outflow_vnd": 0, "closing_balance_vnd": 9000000, "intraday_min_balance_vnd": 9000000, "breached_reserve": false, "below_zero": false },
+          { "date": "2027-02-05", "opening_balance_vnd": 10500000, "total_inflow_vnd": 0, "total_outflow_vnd": 6120000, "closing_balance_vnd": 4380000, "intraday_min_balance_vnd": 4380000, "breached_reserve": true, "below_zero": false },
+          { "date": "2027-03-10", "opening_balance_vnd": 5880000, "total_inflow_vnd": 0, "total_outflow_vnd": 3000000, "closing_balance_vnd": 2880000, "intraday_min_balance_vnd": 2880000, "breached_reserve": true, "below_zero": false },
+          { "date": "2027-07-05", "opening_balance_vnd": 8880000, "total_inflow_vnd": 0, "total_outflow_vnd": 0, "closing_balance_vnd": 8880000, "intraday_min_balance_vnd": 8880000, "breached_reserve": false, "below_zero": false }
+        ],
+        "month_summaries": [
+          { "month": "2027-02", "opening_balance_vnd": 9000000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 6120000, "closing_balance_vnd": 4380000, "min_balance_vnd": 4380000, "breached_reserve": true, "below_zero": false },
+          { "month": "2027-07", "opening_balance_vnd": 7380000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 0, "closing_balance_vnd": 8880000, "min_balance_vnd": 7380000, "breached_reserve": false, "below_zero": false }
+        ],
+        "missing_fields": [],
+        "assumptions": [],
+        "warnings": ["Cham duoi nguong du phong tu ngay 2027-02-05."]
+      },
+      {
+        "plan_code": "installments_3",
+        "plan_label": "Tra gop 3 ky",
+        "status": "ready",
+        "is_assumed_terms": false,
+        "total_cost_vnd": 6300000,
+        "total_fee_vnd": 300000,
+        "min_balance_vnd": 4200000,
+        "min_balance_date": "2027-04-05",
+        "ending_balance_vnd": 8700000,
+        "first_breach_date": "2027-03-10",
+        "first_negative_date": null,
+        "payment_schedule": [
+          { "installment_number": 1, "due_date": "2027-02-05", "principal_vnd": 2000000, "fee_vnd": 100000, "total_due_vnd": 2100000, "label": "Ky 1/3" },
+          { "installment_number": 2, "due_date": "2027-03-05", "principal_vnd": 2000000, "fee_vnd": 100000, "total_due_vnd": 2100000, "label": "Ky 2/3" },
+          { "installment_number": 3, "due_date": "2027-04-05", "principal_vnd": 2000000, "fee_vnd": 100000, "total_due_vnd": 2100000, "label": "Ky 3/3" }
+        ],
+        "daily_series": [
+          { "date": "2027-02-05", "opening_balance_vnd": 10500000, "total_inflow_vnd": 0, "total_outflow_vnd": 2100000, "closing_balance_vnd": 8400000, "intraday_min_balance_vnd": 8400000, "breached_reserve": false, "below_zero": false },
+          { "date": "2027-03-10", "opening_balance_vnd": 7800000, "total_inflow_vnd": 0, "total_outflow_vnd": 3000000, "closing_balance_vnd": 4800000, "intraday_min_balance_vnd": 4800000, "breached_reserve": true, "below_zero": false },
+          { "date": "2027-04-05", "opening_balance_vnd": 6300000, "total_inflow_vnd": 0, "total_outflow_vnd": 2100000, "closing_balance_vnd": 4200000, "intraday_min_balance_vnd": 4200000, "breached_reserve": true, "below_zero": false },
+          { "date": "2027-07-05", "opening_balance_vnd": 8700000, "total_inflow_vnd": 0, "total_outflow_vnd": 0, "closing_balance_vnd": 8700000, "intraday_min_balance_vnd": 8700000, "breached_reserve": false, "below_zero": false }
+        ],
+        "month_summaries": [
+          { "month": "2027-04", "opening_balance_vnd": 4800000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 2100000, "closing_balance_vnd": 4200000, "min_balance_vnd": 4200000, "breached_reserve": true, "below_zero": false },
+          { "month": "2027-07", "opening_balance_vnd": 7200000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 0, "closing_balance_vnd": 8700000, "min_balance_vnd": 7200000, "breached_reserve": false, "below_zero": false }
+        ],
+        "missing_fields": [],
+        "assumptions": [],
+        "warnings": ["Cham duoi nguong du phong tu ngay 2027-03-10."]
+      },
+      {
+        "plan_code": "installments_6",
+        "plan_label": "Tra gop 6 ky",
+        "status": "ready",
+        "is_assumed_terms": false,
+        "total_cost_vnd": 6600000,
+        "total_fee_vnd": 600000,
+        "min_balance_vnd": 6800000,
+        "min_balance_date": "2027-03-10",
+        "ending_balance_vnd": 8400000,
+        "first_breach_date": null,
+        "first_negative_date": null,
+        "payment_schedule": [
+          { "installment_number": 1, "due_date": "2027-02-05", "principal_vnd": 1000000, "fee_vnd": 100000, "total_due_vnd": 1100000, "label": "Ky 1/6" },
+          { "installment_number": 2, "due_date": "2027-03-05", "principal_vnd": 1000000, "fee_vnd": 100000, "total_due_vnd": 1100000, "label": "Ky 2/6" },
+          { "installment_number": 3, "due_date": "2027-04-05", "principal_vnd": 1000000, "fee_vnd": 100000, "total_due_vnd": 1100000, "label": "Ky 3/6" },
+          { "installment_number": 4, "due_date": "2027-05-05", "principal_vnd": 1000000, "fee_vnd": 100000, "total_due_vnd": 1100000, "label": "Ky 4/6" },
+          { "installment_number": 5, "due_date": "2027-06-05", "principal_vnd": 1000000, "fee_vnd": 100000, "total_due_vnd": 1100000, "label": "Ky 5/6" },
+          { "installment_number": 6, "due_date": "2027-07-05", "principal_vnd": 1000000, "fee_vnd": 100000, "total_due_vnd": 1100000, "label": "Ky 6/6" }
+        ],
+        "daily_series": [
+          { "date": "2027-01-01", "opening_balance_vnd": 9000000, "total_inflow_vnd": 0, "total_outflow_vnd": 0, "closing_balance_vnd": 9000000, "intraday_min_balance_vnd": 9000000, "breached_reserve": false, "below_zero": false },
+          { "date": "2027-03-10", "opening_balance_vnd": 9800000, "total_inflow_vnd": 0, "total_outflow_vnd": 3000000, "closing_balance_vnd": 6800000, "intraday_min_balance_vnd": 6800000, "breached_reserve": false, "below_zero": false },
+          { "date": "2027-07-05", "opening_balance_vnd": 9500000, "total_inflow_vnd": 0, "total_outflow_vnd": 1100000, "closing_balance_vnd": 8400000, "intraday_min_balance_vnd": 8400000, "breached_reserve": false, "below_zero": false }
+        ],
+        "month_summaries": [
+          { "month": "2027-03", "opening_balance_vnd": 9400000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 4100000, "closing_balance_vnd": 6800000, "min_balance_vnd": 6800000, "breached_reserve": false, "below_zero": false },
+          { "month": "2027-07", "opening_balance_vnd": 8000000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 1100000, "closing_balance_vnd": 8400000, "min_balance_vnd": 8000000, "breached_reserve": false, "below_zero": false }
+        ],
+        "missing_fields": [],
+        "assumptions": [],
+        "warnings": ["Giu duoc du phong 5.000.000 VND trong vi du nay nhung tong chi phi tang them 600.000 VND so voi tra thang."]
+      }
+    ],
+    "assumptions": [
+      "Ket qua tinh tren du lieu do nguoi dung xac nhan; khong bao dam kha nang tra no.",
+      "Cac su kien cung ngay duoc xep theo thu tu bao thu: chi ra truoc, thu vao sau."
+    ],
+    "missing_fields": [],
+    "generated_at": "2027-01-01T09:05:01+07:00"
+  }
+}

@@ -1,0 +1,38 @@
+# Secrets & local environment files
+.env
+.env.*
+!.env.example
+apps/api/.env
+apps/web/.env.local
+!apps/api/.env.example
+!apps/web/.env.example
+
+# Python & uv virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.venv/
+apps/api/.venv/
+*.egg-info/
+dist/
+build/
+
+# Node & pnpm
+node_modules/
+apps/web/node_modules/
+apps/web/dist/
+apps/web/.vite/
+coverage/
+
+# Temporary, uploads, logs, IDE & OS files
+*.log
+tmp/
+*.tmp
+uploads/
+submission-dist/
+can-mua-*.zip
+.DS_Store
+Thumbs.db
+.vscode/settings.json

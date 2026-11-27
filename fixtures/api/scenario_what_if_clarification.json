@@ -1,0 +1,31 @@
+{
+  "fixture_id": "scenario_what_if_clarification",
+  "provenance": "test_fixture",
+  "description": "Cau what-if thieu so tien cu the; tra needs_more_data va cau hoi lam ro thay vi tu sua ho so.",
+  "what_if_request": {
+    "input_revision": 1,
+    "question_vi": "Neu thang sau minh phai chi them tien sua xe thi sao?",
+    "reference_date": "2027-01-01",
+    "profile": {
+      "as_of_date": "2027-01-01",
+      "currency": "VND",
+      "initial_balance_vnd": 9000000,
+      "reserve_floor_vnd": 5000000,
+      "recurring_flows": [],
+      "one_off_events": [],
+      "existing_debt_events": []
+    },
+    "confirmed_price_vnd": 6000000
+  },
+  "what_if_response": {
+    "request_id": "req_fix_whatif_001",
+    "contract_version": "v0.1",
+    "input_revision": 1,
+    "status": "needs_more_data",
+    "proposed_patch": null,
+    "clarification_question": "Ban du kien chi sua xe bao nhieu VND va vao ngay nao (YYYY-MM-DD)?",
+    "missing_fields": ["amount_vnd", "effective_date"],
+    "warnings": ["Chi de xuat thay doi khi co so tien va ngay cu the, va chi mo phong lai sau khi ban xac nhan."],
+    "generated_at": "2027-01-01T09:30:00+07:00"
+  }
+}

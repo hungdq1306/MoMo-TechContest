@@ -1,0 +1,15 @@
+{
+  "fixture_id": "scenario_provider_unavailable",
+  "provenance": "test_fixture",
+  "description": "Trang thai loi khi endpoint AI live da bat nhung thieu GEMINI_API_KEY/AI_MODEL (503 PROVIDER_NOT_CONFIGURED).",
+  "error_status_code": 503,
+  "error_response": {
+    "request_id": "req_fix_503",
+    "error": {
+      "code": "PROVIDER_NOT_CONFIGURED",
+      "message": "Dich vu AI live chua duoc cau hinh API key hoac model ID tren server. Khong tu chuyen ve du lieu mau.",
+      "field_errors": [],
+      "retryable": false
+    }
+  }
+}

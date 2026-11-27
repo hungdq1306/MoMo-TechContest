@@ -1,0 +1,81 @@
+{
+  "fixture_id": "scenario_missing_price_variant",
+  "provenance": "test_fixture",
+  "description": "Du lieu dau vao thieu gia thuc tra va bien the cau hinh cu the; analyze tra needs_more_data.",
+  "analyze_request": {
+    "input_revision": 1,
+    "text": "Ban phim co khong day Mau K87, ket noi Bluetooth/2.4G, pin sac USB-C. Gia lien he inbox shop.",
+    "images": [],
+    "needs_context": {
+      "primary_goal": "Go van ban lam viec o van phong",
+      "usage_frequency": "daily"
+    }
+  },
+  "analyze_response": {
+    "request_id": "req_fix_missing_price_001",
+    "contract_version": "v0.1",
+    "input_revision": 1,
+    "status": "needs_more_data",
+    "prompt_version": "analyze.v0.1",
+    "model_id": "fixture-placeholder",
+    "sources": [
+      {
+        "source_id": "src_text_1",
+        "source_type": "pasted_text",
+        "label": "Van ban mo ta nguoi dung dan",
+        "excerpt": "Ban phim co khong day Mau K87 ... Gia lien he inbox shop."
+      }
+    ],
+    "extracted_product": {
+      "product_name": "Ban phim co khong day Mau K87",
+      "variant": null,
+      "category": "thiet_bi_lam_viec",
+      "listed_price_vnd": null,
+      "shipping_fee_vnd": null,
+      "discount_vnd": null,
+      "estimated_total_price_vnd": null,
+      "seller_name": null,
+      "warranty_summary": null,
+      "condition": "unknown",
+      "currency": "VND",
+      "field_evidence": {
+        "product_name": [{ "source_id": "src_text_1", "provenance": "observed", "excerpt": "Ban phim co khong day Mau K87" }],
+        "listed_price_vnd": [{ "source_id": "src_text_1", "provenance": "missing", "note": "Van ban chi ghi 'Gia lien he inbox shop', khong co gia cu the." }]
+      }
+    },
+    "evidence_items": [
+      {
+        "claim_id": "clm_no_price",
+        "topic": "price",
+        "statement": "Thong tin dau vao khong ghi gia ban cu the; khong duoc tu suy dien gia de mo phong dong tien.",
+        "provenance": "missing",
+        "evidence_refs": [{ "source_id": "src_text_1", "provenance": "missing", "excerpt": "Gia lien he inbox shop." }]
+      }
+    ],
+    "needs_assessment": {
+      "fit_summary": "Chua the ket luan muc do phu hop ngan sach vi thieu gia va phien ban switch/layout cu the.",
+      "reasons": ["Ban phim co phu hop nhu cau go van ban hang ngay nhung can biet gia thuc tra."],
+      "missing_context": ["Gia thuc tra (VND)", "Phien ban switch / layout"],
+      "provenance": "missing"
+    },
+    "follow_up_questions": [
+      {
+        "question_id": "q_price_input",
+        "prompt": "Gia cuoi cung gom phi van chuyen ma nguoi ban bao cho phien ban ban chon la bao nhieu VND?",
+        "why_it_matters": "He thong chi chay mo phong tai chinh tren gia thuc tra da xac nhan.",
+        "field_key": "confirmed_price_vnd",
+        "choices": []
+      },
+      {
+        "question_id": "q_variant",
+        "prompt": "Ban chon phien ban switch nao (vi du: silent, tactile) cho moi truong van phong?",
+        "why_it_matters": "Cac bien the switch khac nhau co muc gia va do on khi lam viec khac nhau.",
+        "field_key": "variant",
+        "choices": ["Silent / it on", "Linear / trung tinh", "Chua chon"]
+      }
+    ],
+    "missing_information": ["Gia niem yet hoac gia chot don", "Bien the san pham", "Thong tin bao hanh"],
+    "warnings": ["Chua the mo phong 5 phuong an cho den khi nguoi dung nhap va xac nhan gia thuc tra."],
+    "generated_at": "2027-01-01T09:15:00+07:00"
+  }
+}
