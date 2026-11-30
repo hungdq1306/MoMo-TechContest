@@ -416,3 +416,97 @@ def test_simulate_route_returns_200_with_request_id() -> None:
     assert data["contract_version"] == "v0.1"
     assert data["simulation_end_date"] == "2027-07-05"
     assert len(data["plans"]) == 5
+
+
+# --------------------------------------------------------------------------- randomized invariants (T-09 QA)
+
+
+def _random_body(rng) -> dict:
+    as_of = date(2027, rng.randint(1, 12), rng.randint(1, 28))
+    purchase = add_months_anchored(as_of, rng.randint(0, 2), anchor_day=rng.randint(1, 28))
+    if purchase < as_of:
+        purchase = as_of
+    price = rng.randint(0, 50_000_000)
+    terms = {}
+    for code, n in (("pay_later_1", 1), ("installments_3", 3), ("installments_6", 6)):
+        roll = rng.random()
+        if roll < 0.15:
+            continue
+        first_due = add_months_anchored(purchase, rng.randint(0, 2), anchor_day=rng.randint(1, 31))
+        if first_due < purchase:
+            first_due = add_months_anchored(purchase, 1, anchor_day=first_due.day)
+        fee = None if roll < 0.25 else rng.choice([0, rng.randint(0, 3_000_001)])
+        mode = rng.choice(["spread_even", "upfront", "unsupported"] if roll > 0.9 else ["spread_even", "upfront"])
+        terms[code] = _credit(code, n, fee=fee, mode=mode, first_due=first_due.isoformat(),
+                              anchor=rng.choice([None, first_due.day]))
+    recurring = [
+        {
+            "flow_id": f"r{i}", "label": "r", "direction": rng.choice(["inflow", "outflow"]),
+            "amount_vnd": rng.randint(1, 30_000_000), "anchor_day": rng.randint(1, 31),
+            "start_date": add_months_anchored(as_of, rng.randint(0, 3), anchor_day=1).isoformat(),
+            "end_date": None, "category": "other",
+        }
+        for i in range(rng.randint(0, 5))
+    ]
+    events = [
+        {
+            "event_id": f"e{i}", "label": "e", "direction": rng.choice(["inflow", "outflow"]),
+            "amount_vnd": rng.randint(1, 20_000_000),
+            "event_date": add_months_anchored(as_of, rng.randint(0, 8), anchor_day=rng.randint(1, 28)).isoformat(),
+            "category": "other",
+        }
+        for i in range(rng.randint(0, 8))
+    ]
+    return _body(
+        price=price, initial=rng.randint(0, 100_000_000), reserve=rng.randint(0, 30_000_000),
+        as_of=as_of.isoformat(), purchase=purchase.isoformat(), recurring=recurring, one_off=events, **terms,
+    )
+
+
+def test_randomized_invariants_hold() -> None:
+    import random
+
+    rng = random.Random(20261130)
+    checked = 0
+    for _ in range(300):
+        body = _random_body(rng)
+        try:
+            request = SimulateRequest.model_validate(body)
+        except Exception:
+            continue  # vuot horizon 12 thang -> 422 hop le, khong phai bug engine
+        result = simulate_cashflow(request, "req_rand").model_dump(mode="json")
+        price = body["confirmed_product"]["confirmed_price_vnd"]
+        initial = body["profile"]["initial_balance_vnd"]
+        reserve = body["profile"]["reserve_floor_vnd"]
+        assert [p["plan_code"] for p in result["plans"]] == [
+            "no_purchase", "cash_now", "pay_later_1", "installments_3", "installments_6"
+        ]
+        for plan in result["plans"]:
+            if plan["status"] != "ready":
+                assert plan["payment_schedule"] == [] and plan["daily_series"] == []
+                continue
+            checked += 1
+            sched = plan["payment_schedule"]
+            if plan["plan_code"] != "no_purchase":
+                assert plan["total_cost_vnd"] == price + plan["total_fee_vnd"]
+                assert sum(p["principal_vnd"] for p in sched) == price
+                dues = [p["due_date"] for p in sched if p["installment_number"] > 0]
+                assert dues == sorted(dues) and len(set(dues)) == len(dues)
+            daily = plan["daily_series"]
+            assert daily[0]["date"] == result["simulation_start_date"]
+            assert daily[-1]["date"] == result["simulation_end_date"]
+            total_in = sum(d["total_inflow_vnd"] for d in daily)
+            total_out = sum(d["total_outflow_vnd"] for d in daily)
+            assert plan["ending_balance_vnd"] == initial + total_in - total_out
+            for prev, cur in zip(daily, daily[1:]):
+                assert cur["opening_balance_vnd"] == prev["closing_balance_vnd"]
+            mins = [d["intraday_min_balance_vnd"] for d in daily]
+            assert plan["min_balance_vnd"] == min([initial, *mins])
+            breach = next((d["date"] for d in daily if d["intraday_min_balance_vnd"] < reserve), None)
+            assert plan["first_breach_date"] == breach
+            months = plan["month_summaries"]
+            for prev, cur in zip(months, months[1:]):
+                assert cur["opening_balance_vnd"] == prev["closing_balance_vnd"]
+            assert months[-1]["closing_balance_vnd"] == plan["ending_balance_vnd"]
+            assert sum(m["total_inflow_vnd"] for m in months) == total_in
+    assert checked > 500

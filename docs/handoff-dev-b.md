@@ -1,8 +1,23 @@
 # Bàn giao cho Developer B (Backend, Engine, AI, Contract & Infra)
 
 - **Owner:** Developer B
-- **Cập nhật lần cuối:** 2026-11-27
+- **Cập nhật lần cuối:** 2026-11-30
 - **Liên kết chính:** [AGENTS.md](../AGENTS.md) · [docs/03-ai-pipeline.md](03-ai-pipeline.md) · [docs/04-financial-rules.md](04-financial-rules.md) · [docs/05-api-contract.md](05-api-contract.md) · [docs/07-team-plan.md](07-team-plan.md) · [docs/11-deployment-runbook.md](11-deployment-runbook.md)
+
+## 0. Trạng thái hiện tại (2026-11-30, nhánh `feat/b-finance-engine`)
+
+| Task | Trạng thái | Ghi chú |
+|---|---|---|
+| `T-01` | Gần xong | Gọi Gemini thật OK, doctor `--stage mvp` OK. Còn: Developer A xác nhận khóa contract v0.1 (schema không đổi). |
+| `T-03` | Xong | [finance_engine.py](../apps/api/app/services/finance_engine.py); `/simulate` 200 thật. |
+| `T-04` | Xong | [ai_adapter.py](../apps/api/app/services/ai_adapter.py); `/analyze` live text + ảnh. Nên thử thêm ảnh chụp sàn TMĐT thật. |
+| `T-06` | Xong | [limits.py](../apps/api/app/services/limits.py): 429 + `Retry-After`; log `can_mua.access`. |
+| `T-08` | Đang làm | [render.yaml](../render.yaml) sẵn sàng; cần tạo Blueprint trên Render + nhập `GEMINI_API_KEY`, rồi `smoke.py --base-url`. |
+| `T-09` (phần B) | Một phần | Test ngẫu nhiên 300 input + live AI đa dạng; còn E2E cùng UI của A. |
+| `T-11` | Chưa | Release gate cùng A (Ngày 3). |
+| `T-D4-02` | Chưa | Chỉ làm sau khi web live + hồ sơ nộp qua gate. |
+
+Chi tiết kết quả kiểm chứng: [docs/14-verification.md](14-verification.md) mục 0.
 
 ## 1. Prompt khởi động tiếp cho Developer B
 
