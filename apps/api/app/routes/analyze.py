@@ -57,7 +57,9 @@ async def analyze_product(
         if analyzer is None:
             # Kiem tra sau validate body: input sai luon la 422; khong fallback fixture.
             raise not_configured_error()
-        return await analyzer.analyze(payload, get_request_id(request))
+        # T-06: rate limit theo client + gioi han so luot AI dong thoi -> 429 RATE_LIMITED.
+        async with request.app.state.analysis_guard.slot(request):
+            return await analyzer.analyze(payload, get_request_id(request))
     except AnalyzerError as exc:
         raise ApiException(
             status_code=exc.status_code,

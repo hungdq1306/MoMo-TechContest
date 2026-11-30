@@ -1,5 +1,7 @@
 """Xu ly loi thong nhat, request_id va gioi han kich thuoc body HTTP."""
 
+import logging
+import time
 from uuid import uuid4
 
 from fastapi import FastAPI, Request
@@ -13,6 +15,8 @@ from app.schemas.common import ApiError, ApiErrorCode, ApiErrorDetail, FieldErro
 
 REQUEST_ID_HEADER = "X-Request-ID"
 
+access_logger = logging.getLogger("can_mua.access")
+
 
 class ApiException(Exception):
     """Ngoai le nghiep vu hoac trang thai API chuan hoa theo ApiError."""
@@ -25,6 +29,7 @@ class ApiException(Exception):
         message: str,
         field_errors: list[FieldError] | None = None,
         retryable: bool = False,
+        headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(message)
         self.status_code = status_code
@@ -32,6 +37,7 @@ class ApiException(Exception):
         self.message = message
         self.field_errors = field_errors or []
         self.retryable = retryable
+        self.headers = headers or {}
 
 
 def get_request_id(request: Request) -> str:
@@ -52,9 +58,11 @@ def build_error_response(
     message: str,
     field_errors: list[FieldError] | None = None,
     retryable: bool = False,
+    headers: dict[str, str] | None = None,
 ) -> JSONResponse:
     """Tao JSONResponse mang dung error envelope va header X-Request-ID."""
     req_id = get_request_id(request)
+    request.state.error_code = code.value
     payload = ApiError(
         request_id=req_id,
         error=ApiErrorDetail(
@@ -67,12 +75,16 @@ def build_error_response(
     return JSONResponse(
         status_code=status_code,
         content=payload.model_dump(mode="json"),
-        headers={REQUEST_ID_HEADER: req_id},
+        headers={**(headers or {}), REQUEST_ID_HEADER: req_id},
     )
 
 
 class RequestIdMiddleware(BaseHTTPMiddleware):
-    """Gan request_id cho moi request va phan hoi."""
+    """Gan request_id cho moi request va ghi access log toi thieu cho /api/*.
+
+    Chi log: request_id, method, path (khong query string), HTTP status, duration_ms, error.code.
+    Tuyet doi khong log body, header, anh base64 hay FinancialProfile.
+    """
 
     async def dispatch(self, request: Request, call_next):
         incoming = request.headers.get(REQUEST_ID_HEADER, "").strip()
@@ -80,8 +92,20 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
             request.state.request_id = incoming
         else:
             request.state.request_id = f"req_{uuid4().hex[:16]}"
+        started = time.monotonic()
         response = await call_next(request)
         response.headers[REQUEST_ID_HEADER] = request.state.request_id
+        path = request.url.path
+        if path.startswith("/api/"):
+            access_logger.info(
+                "request_id=%s method=%s path=%s status=%d duration_ms=%d error_code=%s",
+                request.state.request_id,
+                request.method,
+                path[:200],
+                response.status_code,
+                int((time.monotonic() - started) * 1000),
+                getattr(request.state, "error_code", "-"),
+            )
         return response
 
 
@@ -151,6 +175,9 @@ class BodySizeLimitMiddleware:
 
     @staticmethod
     async def _send_413(send, req_id: str, max_bytes: int) -> None:
+        access_logger.info(
+            "request_id=%s status=413 error_code=%s", req_id, ApiErrorCode.PAYLOAD_TOO_LARGE.value
+        )
         payload = ApiError(
             request_id=req_id,
             error=ApiErrorDetail(
@@ -185,6 +212,7 @@ def register_exception_handlers(app: FastAPI) -> None:
             message=exc.message,
             field_errors=exc.field_errors,
             retryable=exc.retryable,
+            headers=exc.headers,
         )
 
     @app.exception_handler(RequestValidationError)
@@ -224,7 +252,11 @@ def register_exception_handlers(app: FastAPI) -> None:
         )
 
     @app.exception_handler(Exception)
-    async def handle_unexpected_error(request: Request, _exc: Exception) -> JSONResponse:
+    async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+        # Chi log ten loai loi; message co the chua du lieu nguoi dung.
+        access_logger.error(
+            "request_id=%s unhandled_error=%s", get_request_id(request), type(exc).__name__
+        )
         return build_error_response(
             request=request,
             status_code=500,

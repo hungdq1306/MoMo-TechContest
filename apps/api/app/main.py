@@ -1,5 +1,6 @@
 """Diem khoi chay chinh cua FastAPI backend va static SPA fallback cho Can Mua."""
 
+import logging
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -14,6 +15,7 @@ from app.errors import (
 )
 from app.routes import analyze, health, simulate, what_if
 from app.schemas.common import ApiError, ApiErrorCode
+from app.services.limits import AnalysisGuard
 
 API_V1_PREFIX = "/api/v1"
 
@@ -21,6 +23,7 @@ API_V1_PREFIX = "/api/v1"
 def create_app() -> FastAPI:
     """Khoi tao ung dung FastAPI voi contract v0.1, error envelope va SPA fallback an toan."""
     settings = get_settings()
+    _configure_logging(settings.log_level)
 
     app = FastAPI(
         title="Can Mua API",
@@ -31,6 +34,13 @@ def create_app() -> FastAPI:
         docs_url="/api/docs",
         redoc_url="/api/redoc",
         openapi_url="/api/openapi.json",
+    )
+
+    # Trang thai gioi han rieng cho moi app instance (per-process, xem docs/10).
+    app.state.analysis_guard = AnalysisGuard(
+        max_concurrent=settings.max_concurrent_analyses,
+        max_per_minute=settings.max_analysis_requests_per_minute,
+        trust_proxy_headers=settings.trust_proxy_headers,
     )
 
     app.add_middleware(RequestIdMiddleware)
@@ -62,6 +72,19 @@ def create_app() -> FastAPI:
         _mount_spa_static(app, static_dir)
 
     return app
+
+
+def _configure_logging(level: str) -> None:
+    """Gan handler stdout cho logger "can_mua" (uvicorn khong cau hinh root logger)."""
+    log = logging.getLogger("can_mua")
+    log.setLevel(level)
+    if not log.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
+        log.addHandler(handler)
+    # SDK google-genai/httpx log moi request o muc INFO; giu WARNING de log gon.
+    for noisy in ("google_genai", "httpx", "httpx2"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
 
 
 def _mount_spa_static(app: FastAPI, static_dir: Path) -> None:
