@@ -1,0 +1,31 @@
+# Render Blueprint cho Can Mua (T-08): mot web service Docker, single origin (API + static SPA).
+# Secret GEMINI_API_KEY KHONG dat o day (sync: false) -> nhap tay tren Render Dashboard khi tao Blueprint.
+services:
+  - type: web
+    name: can-mua-staging
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: AI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: APP_ENV
+        value: staging
+      - key: STAGE
+        value: mvp
+      # Render dat reverse proxy phia truoc container -> lay IP client tu hop cuoi X-Forwarded-For.
+      - key: TRUST_PROXY_HEADERS
+        value: "true"
+      - key: LOG_LEVEL
+        value: INFO
+      # Render free = 1 instance nho; giu gioi han mac dinh de bao ve RAM/quota.
+      - key: MAX_CONCURRENT_ANALYSES
+        value: "4"
+      - key: MAX_ANALYSIS_REQUESTS_PER_MINUTE
+        value: "20"
