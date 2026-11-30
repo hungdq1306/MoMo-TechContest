@@ -1995,7 +1995,7 @@
   "paths": {
     "/api/v1/analyze": {
       "post": {
-        "description": "Validate dau vao theo contract; tra 501 NOT_IMPLEMENTED trong giai doan M0.",
+        "description": "Goi Gemini multimodal voi structured output va hau kiem source_id (T-04).",
         "operationId": "analyze_product",
         "requestBody": {
           "content": {
@@ -2089,7 +2089,7 @@
             "description": "Qua thoi gian cho phan hoi tu AI provider"
           }
         },
-        "summary": "Trich xuat thong tin san pham, bang chung va cau hoi nhu cau (stub 501 o M0)",
+        "summary": "Trich xuat thong tin san pham, bang chung va cau hoi nhu cau",
         "tags": [
           "analysis"
         ]

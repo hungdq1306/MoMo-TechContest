@@ -10,8 +10,8 @@
 | Bước pipeline | Trạng thái | Ghi chú |
 |---|---|---|
 | Schema đầu vào/ra & validate giới hạn ảnh/body | `implemented` | Đã chạy tại middleware & `ProductInput` |
-| Interface `MultimodalAnalyzer` & `PROMPT_VERSION` | `scaffolded` | [ai_adapter.py](../apps/api/app/services/ai_adapter.py) |
-| Gemini multimodal client, structured output & grounding | `planned` | Task MVP `T-04` (Developer B) |
+| Interface `MultimodalAnalyzer` & `PROMPT_VERSION` | `implemented` | [ai_adapter.py](../apps/api/app/services/ai_adapter.py) |
+| Gemini multimodal client, structured output & grounding | `implemented` | `GeminiAnalyzer` ([ai_adapter.py](../apps/api/app/services/ai_adapter.py)); test [test_ai_adapter.py](../apps/api/tests/test_ai_adapter.py). Đã gọi live `gemini-3.5-flash-lite` (~5s/lượt, 1 attempt), kiểm chứng prompt injection live. 400/404 từ provider không retry. |
 | What-if tiếng Việt (`POST /api/v1/what-if`) | `planned` | Hang mục Should ngày 4 (`T-D4-02`) |
 
 ## 1. Luồng xử lý chính của `POST /api/v1/analyze`
