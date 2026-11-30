@@ -144,7 +144,7 @@
         "status": "ready",
         "total_cost_vnd": 6000000,
         "total_fee_vnd": 0,
-        "min_balance_vnd": 6500000,
+        "min_balance_vnd": 7500000,
         "min_balance_date": "2027-04-05",
         "ending_balance_vnd": 12000000,
         "first_breach_date": null,
@@ -155,10 +155,10 @@
           { "installment_number": 3, "due_date": "2027-04-05", "principal_vnd": 2000000, "fee_vnd": 0, "total_due_vnd": 2000000, "label": "Ky 3/3" }
         ],
         "daily_series": [
-          { "date": "2027-04-05", "opening_balance_vnd": 8500000, "total_inflow_vnd": 0, "total_outflow_vnd": 2000000, "closing_balance_vnd": 6500000, "intraday_min_balance_vnd": 6500000, "breached_reserve": false, "below_zero": false }
+          { "date": "2027-04-05", "opening_balance_vnd": 9500000, "total_inflow_vnd": 0, "total_outflow_vnd": 2000000, "closing_balance_vnd": 7500000, "intraday_min_balance_vnd": 7500000, "breached_reserve": false, "below_zero": false }
         ],
         "month_summaries": [
-          { "month": "2027-04", "opening_balance_vnd": 7000000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 2000000, "closing_balance_vnd": 6500000, "min_balance_vnd": 6500000, "breached_reserve": false, "below_zero": false }
+          { "month": "2027-04", "opening_balance_vnd": 8000000, "total_inflow_vnd": 1500000, "total_outflow_vnd": 2000000, "closing_balance_vnd": 7500000, "min_balance_vnd": 7500000, "breached_reserve": false, "below_zero": false }
         ],
         "missing_fields": [],
         "assumptions": ["Phi 0 VND duoc xac nhan ro rang (khac voi thieu phi)."],

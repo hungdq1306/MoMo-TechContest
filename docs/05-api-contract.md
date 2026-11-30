@@ -14,7 +14,7 @@
 |---|---|---|---|
 | `GET /api/v1/health` | `implemented` (200 thật) | `implemented` | Không chứa secret; báo `stage` và `ai_status` |
 | `POST /api/v1/analyze` | `scaffolded` (Contract + 501) | `planned` (Task `T-04`) | Validate input 422/413 hoạt động từ M0 |
-| `POST /api/v1/simulate` | `scaffolded` (Contract + 501) | `planned` (Task `T-03`) | Validate hồ sơ/điều khoản 422 hoạt động từ M0 |
+| `POST /api/v1/simulate` | `scaffolded` (Contract + 501) | `implemented` (Task `T-03`, 200 thật) | Schema không đổi; chỉ cập nhật `summary`/`description` OpenAPI (bỏ chữ "stub 501") |
 | `POST /api/v1/what-if` | `scaffolded` (Contract + 501) | `planned` (Should `T-D4-02`) | Chỉ hoạt động sau khi Must đạt gate |
 | Catch-all `ALL /api/{path}` | `implemented` (404 JSON) | `implemented` | Đảm bảo không fallback ra `index.html` |
 

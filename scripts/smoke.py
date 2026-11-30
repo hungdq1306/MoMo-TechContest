@@ -3,7 +3,8 @@
 
 Kiem tra:
 - GET /api/v1/health -> 200 JSON (stage, capabilities, khong secret)
-- POST /api/v1/analyze, /simulate, /what-if voi payload hop le -> 501 ApiError NOT_IMPLEMENTED
+- POST /api/v1/simulate voi payload hop le -> 200 SimulationResult (5 phuong an, T-03)
+- POST /api/v1/analyze, /what-if voi payload hop le -> 501 ApiError NOT_IMPLEMENTED
 - GET /api/khong-ton-tai -> 404 JSON ApiError code NOT_FOUND (khong phai index.html)
 - Neu co build static (apps/web/dist) -> GET / tra 200 text/html va khong chua nhan mock
 """
@@ -63,9 +64,18 @@ def run_smoke_checks(base_url: str, check_static: bool) -> None:
     ready_fixture = json.loads(FIXTURE_READY.read_text(encoding="utf-8"))
     whatif_fixture = json.loads(FIXTURE_WHAT_IF.read_text(encoding="utf-8"))
 
+    # /simulate da trien khai that (T-03): phai tra 200 SimulationResult du 5 phuong an.
+    st_sim, _, sim_body = http_call("POST", f"{base_url}/api/v1/simulate", ready_fixture["simulate_request"])
+    assert st_sim == 200, f"POST /api/v1/simulate expected 200, got {st_sim}: {sim_body.decode('utf-8', errors='replace')[:500]}"
+    sim_json = json.loads(sim_body.decode("utf-8"))
+    assert sim_json["contract_version"] == "v0.1"
+    assert [p["plan_code"] for p in sim_json["plans"]] == [
+        "no_purchase", "cash_now", "pay_later_1", "installments_3", "installments_6"
+    ]
+    print(f"[SMOKE OK] POST /api/v1/simulate -> 200 (overall_status={sim_json['overall_status']}, end={sim_json['simulation_end_date']})")
+
     for ep, payload in [
         ("/api/v1/analyze", ready_fixture["analyze_request"]),
-        ("/api/v1/simulate", ready_fixture["simulate_request"]),
         ("/api/v1/what-if", whatif_fixture["what_if_request"]),
     ]:
         st, _, err_body = http_call("POST", f"{base_url}{ep}", payload)

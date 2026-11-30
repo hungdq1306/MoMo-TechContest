@@ -2119,7 +2119,7 @@
     },
     "/api/v1/simulate": {
       "post": {
-        "description": "Validate ho so va dieu khoan; tra 501 NOT_IMPLEMENTED trong giai doan M0.",
+        "description": "Validate ho so va dieu khoan roi chay financial engine so nguyen VND (T-03).",
         "operationId": "simulate_plans",
         "requestBody": {
           "content": {
@@ -2213,7 +2213,7 @@
             "description": "Qua thoi gian xu ly"
           }
         },
-        "summary": "Mo phong 5 phuong an dong tien tren du lieu da xac nhan (stub 501 o M0)",
+        "summary": "Mo phong 5 phuong an dong tien tren du lieu da xac nhan",
         "tags": [
           "simulation"
         ]

@@ -35,9 +35,9 @@ def test_business_endpoints_return_501_for_valid_requests() -> None:
     ready_fix = _load_fixture("scenario_ready_within_reserve.json")
     whatif_fix = _load_fixture("scenario_what_if_clarification.json")
 
+    # /simulate da trien khai that o T-03 (xem tests/test_finance_engine.py).
     for path, body in [
         ("/api/v1/analyze", ready_fix["analyze_request"]),
-        ("/api/v1/simulate", ready_fix["simulate_request"]),
         ("/api/v1/what-if", whatif_fix["what_if_request"]),
     ]:
         resp = client.post(path, json=body)
