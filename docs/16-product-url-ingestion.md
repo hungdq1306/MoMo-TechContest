@@ -124,3 +124,11 @@ Sau yêu cầu kiểm tra nhiều nền tảng, đã thử thêm hai URL công k
 Hai lần diagnostic không nhận được HTTP response; không kết luận website trả 403/CAPTCHA hoặc chặn request. Không tải bytes ảnh, không gửi ảnh vào model, không đưa các giá từ công cụ web vào fixture/gold hoặc giá xác nhận của người dùng. Giá hiển thị không phải tổng giá thanh toán, có thể thay đổi theo nhà bán/biến thể/địa chỉ/khuyến mại.
 
 Code ứng dụng vẫn chưa có adapter Shopee/Tiki và endpoint vẫn trả unsupported cho hai host đó. Kết quả web-reader không được dùng để đổi capability thành verified live. Để mở hỗ trợ cần thử từ runtime có DNS/egress, lấy HTML/API phù hợp, kiểm identity/giá/ảnh thật rồi thêm adapter và policy riêng. Không thay guard hoặc xử lý CAPTCHA để biến hai lần DNS failure thành success.
+
+## Cập nhật B — 2026-12-01: trang Nhã Nam thật + Pillow
+
+- **Nguyên nhân `NO_PRODUCT_DATA` trên URL thật:** trang Nhã Nam (Sapo/Bizweb) **không có JSON-LD Product** (chỉ `BreadcrumbList`); adapter cũ chỉ được kiểm bằng HTML tự tạo có JSON-LD. Trang thật có schema.org **microdata** Product (giá `208000` VND) và **Open Graph** (`og:price:amount = "208.000"`).
+- **Sửa:** thứ tự đọc JSON-LD → microdata → Open Graph (chỉ fallback khi không có JSON-LD Product). Giá có dấu nghìn `208.000` được chuẩn hóa thành 208.000 VND (không đọc thành 208). Bỏ qua giá gốc trong `Downpayment` và thẻ sản phẩm gợi ý khác URL; ảnh `http://` của CDN đổi sang `https://`, gộp `og:image`, loại trùng. Allowlist/SSRF guard không đổi.
+- **Test:** fixture lược từ markup thật [nhanam_live_trimmed.html](../fixtures/ingestion/nhanam_live_trimmed.html) + 12 test parser trong `test_product_url.py`.
+- **Pillow 13** đã thêm vào `apps/api/pyproject.toml` (khóa `uv.lock`) → ảnh được giải mã thật.
+- **Live (máy dev, có DNS):** `python scripts/probe_product_url.py https://nhanam.vn/michel-schogoff-nguoi-dua-thu-cua-sa-hoang` → `ready_for_confirmation`, tên "Người đưa thư của Sa hoàng", 208.000 VND, **2/2 ảnh `downloaded`**. Còn cần chạy lại từ IP Render sau khi deploy.

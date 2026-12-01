@@ -920,6 +920,14 @@ export function useCanMuaApp() {
     const seq = ++checkSeqRef.current;
     const submittedRevs = { ...ledgerState.revisions };
 
+    // Chỉ gửi tháng đang cân nhắc + tháng trước (đủ cho ước tính chi thiết yếu), tránh chạm cap 2.000 entry.
+    const prevMonthForCheck = shiftMonthIso(activeMonth, -1);
+    const entriesForCheck = ledgerState.entries.filter(
+      (e) =>
+        e.occurred_on.startsWith(activeMonth) ||
+        e.occurred_on.startsWith(prevMonthForCheck)
+    );
+
     const alreadyRecordedInEntries = ledgerState.entries.some(
       (e) =>
         e.source_review_id === purchaseDraft.reviewId ||
@@ -951,7 +959,7 @@ export function useCanMuaApp() {
             has_existing_alternative: purchaseDraft.hasExistingAlternative,
             urgency: purchaseDraft.urgency,
           },
-          entries: ledgerState.entries,
+          entries: entriesForCheck,
           budget: currentBudget,
           coverage: currentCoverage,
           revisions: submittedRevs,

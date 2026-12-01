@@ -118,3 +118,18 @@ def test_unknown_api_route_never_falls_back_to_spa_html(tmp_path: Path, monkeypa
         assert body["request_id"].startswith("req_")
     finally:
         get_settings.cache_clear()
+
+
+def test_health_never_claims_what_if_live_while_endpoint_is_501(monkeypatch) -> None:
+    """Runbook 2026-12-01 muc 2: bat AI khong duoc lam what_if_live=true khi /what-if van 501."""
+    from app.config import get_settings
+
+    monkeypatch.setenv("STAGE", "mvp")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("AI_MODEL", "gemini-test")
+    get_settings.cache_clear()
+    client = TestClient(create_app())
+    caps = client.get("/api/v1/health").json()["capabilities"]
+    assert caps["ai_configured"] is True and caps["analyze_live"] is True
+    assert caps["what_if_live"] is False
+    assert client.post("/api/v1/what-if", json={}).status_code in (422, 501)

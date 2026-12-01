@@ -59,12 +59,19 @@ def wait_until_ready(base_url: str, timeout_s: float = 15.0) -> None:
     raise RuntimeError(f"Server tai {base_url} khong san sang sau {timeout_s}s")
 
 
-def run_smoke_checks(base_url: str, check_static: bool) -> None:
+def run_smoke_checks(base_url: str, check_static: bool, require_ai: bool = False) -> None:
     status, headers, body = http_call("GET", f"{base_url}/api/v1/health")
     assert status == 200, f"GET /api/v1/health expected 200, got {status}"
     health_data = json.loads(body.decode("utf-8"))
     assert health_data["status"] == "ok"
     assert "GEMINI_API_KEY" not in body.decode("utf-8")
+    caps = health_data["capabilities"]
+    # /what-if van 501 -> health khong duoc quang cao what_if_live (runbook 2026-12-01 muc 2).
+    assert caps["what_if_live"] is False, "health bao what_if_live=true trong khi /what-if van 501"
+    if require_ai:
+        # Nghiem thu staging/production: thieu key/model hoac sai stage la FAIL, khong chap nhan 503.
+        assert health_data["stage"] == "mvp", f"--require-ai: stage phai la mvp, dang la {health_data['stage']}"
+        assert caps["ai_configured"], "--require-ai: chua cau hinh GEMINI_API_KEY/AI_MODEL"
     print(f"[SMOKE OK] GET /api/v1/health -> 200 (stage={health_data['stage']}, ai_status={health_data['capabilities']['ai_status']})")
 
     ready_fixture = json.loads(FIXTURE_READY.read_text(encoding="utf-8"))
@@ -98,6 +105,18 @@ def run_smoke_checks(base_url: str, check_static: bool) -> None:
     assert pc_json["category_remaining_after_vnd"] == -200_000
     print(f"[SMOKE OK] POST /api/v1/purchase-check -> 200 (after={pc_json['remaining_after_vnd']}, cat_after={pc_json['category_remaining_after_vnd']})")
 
+    # Can nhac theo thoi diem: cung request + timing co dinh -> so tinh tay.
+    timed = {**check_fixture["purchase_check_request"]}
+    month = timed["month"]
+    timed["timing"] = {"as_of_date": f"{month}-10", "cash_on_hand_vnd": 5_000_000,
+                       "next_payday": f"{month}-15", "essential_daily_vnd": 200_000}
+    st_t, _, t_body = http_call("POST", f"{base_url}/api/v1/purchase-check", timed)
+    assert st_t == 200, f"POST /api/v1/purchase-check (timing) expected 200, got {st_t}: {t_body[:300]!r}"
+    timing = json.loads(t_body.decode("utf-8"))["timing"]
+    assert timing["total_reserve_vnd"] == 1_000_000 and timing["available_after_vnd"] == 3_100_000
+    assert timing["status"] == "comfortable"
+    print(f"[SMOKE OK] POST /api/v1/purchase-check timing -> {timing['status']} (du that sau mua {timing['available_after_vnd']})")
+
     # Preset Vi Tra Sau (backend compatibility v0.2):
     st_pre, _, pre_body = http_call(
         "POST",
@@ -118,6 +137,7 @@ def run_smoke_checks(base_url: str, check_static: bool) -> None:
         assert an_json["model_id"] and an_json["model_id"] != "fixture-placeholder"
         print(f"[SMOKE OK] POST /api/v1/analyze -> 200 live (status={an_json['status']}, model={an_json['model_id']})")
     else:
+        assert not require_ai
         assert st_an == 503 and an_json["error"]["code"] == "PROVIDER_NOT_CONFIGURED", f"got {st_an}: {an_body[:300]!r}"
         print("[SMOKE OK] POST /api/v1/analyze -> 503 PROVIDER_NOT_CONFIGURED (khong co key, khong fallback)")
 
@@ -149,17 +169,44 @@ def run_smoke_checks(base_url: str, check_static: bool) -> None:
         print("[SMOKE OK] GET / -> 200 static index.html (production build without mock label)")
 
 
+def _port_in_use(port: int) -> bool:
+    import socket
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.settimeout(0.5)
+        return s.connect_ex(("127.0.0.1", port)) == 0
+
+
+def _stop_process_tree(proc: subprocess.Popen) -> None:
+    """Windows: terminate() chi dung `uv`, uvicorn con van giu cong -> lan smoke sau test nham server cu."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True, check=False)
+    else:
+        proc.terminate()
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Chay smoke test M0 cho FastAPI backend.")
     parser.add_argument("--base-url", default="", help="Dung URL server dang chay san thay vi tu khoi dong uvicorn")
     parser.add_argument("--port", type=int, default=8011, help="Cong tam khi script tu bat uvicorn")
+    parser.add_argument("--require-ai", action="store_true",
+                        help="Nghiem thu: bat buoc stage=mvp va AI live tra 200 (thieu key -> FAIL thay vi chap nhan 503)")
     args = parser.parse_args()
 
     static_exists = (REPO_ROOT / "apps" / "web" / "dist" / "index.html").is_file()
 
     if args.base_url:
-        run_smoke_checks(args.base_url.rstrip("/"), check_static=static_exists)
+        # Kiem tra trang public truc tiep tren URL deploy, khong phu thuoc apps/web/dist o may chay script.
+        run_smoke_checks(args.base_url.rstrip("/"), check_static=True, require_ai=args.require_ai)
         return 0
+
+    if _port_in_use(args.port):
+        print(f"[SMOKE FAIL] Cong {args.port} dang bi chiem (server cu?). Tat no hoac dung --port khac.")
+        return 1
 
     proc = subprocess.Popen(
         [
@@ -183,13 +230,9 @@ def main() -> int:
     try:
         base_url = f"http://127.0.0.1:{args.port}"
         wait_until_ready(base_url)
-        run_smoke_checks(base_url, check_static=static_exists)
+        run_smoke_checks(base_url, check_static=static_exists, require_ai=args.require_ai)
     finally:
-        proc.terminate()
-        try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            proc.kill()
+        _stop_process_tree(proc)
 
     return 0
 

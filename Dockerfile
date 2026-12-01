@@ -36,6 +36,7 @@ WORKDIR /app/apps/api
 ENV PATH="/app/apps/api/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     APP_ENV=production \
+    STAGE=mvp \
     STATIC_DIR=/app/static \
     PORT=8000
 

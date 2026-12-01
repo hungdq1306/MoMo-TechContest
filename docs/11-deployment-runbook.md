@@ -55,6 +55,14 @@ Tham khảo đã đối chiếu: [Render Docker](https://render.com/docs/docker)
 
 ---
 
+### Đã xử lý sau kiểm tra trên (B, 2026-12-01)
+
+- **Mục 2 (what-if capability):** `/health` luôn trả `what_if_live = false` khi `/what-if` còn 501; có regression test.
+- **Mục 6 (smoke):** thêm `python scripts/smoke.py --require-ai` cho nghiệm thu: bắt buộc `stage=mvp` + AI live 200, thiếu key → FAIL. Với `--base-url` luôn kiểm trang public `/` trực tiếp. Smoke tự bật uvicorn: báo lỗi nếu cổng đang bị chiếm và dọn cả cây tiến trình trên Windows (trước đây uvicorn con sót lại làm lần smoke sau kiểm nhầm server cũ).
+- **Dockerfile:** image runtime đặt sẵn `STAGE=mvp` (chạy image local không còn ra `m0_scaffold`).
+- **Mục 4 (URL ingestion):** parser đọc được trang Nhã Nam thật + Pillow, xem [docs/16](16-product-url-ingestion.md). Quy ước AGENTS.md về fetch URL **vẫn cần nhóm chốt và chủ repo sửa tay** (agent không tự sửa file quy tắc).
+- Số liệu sau cập nhật: backend **196 passed**; frontend **38 tests / 9 files**; `smoke.py --require-ai` (STAGE=mvp, key thật) 10/10 OK.
+
 ## Tham chiếu v0.1 còn phục vụ tương thích và vận hành
 
 > Nội dung dưới bảo toàn từ lúc khảo sát. Yêu cầu wizard hồ sơ/5 phương án không là hướng mặc định mới sau khi đề xuất được duyệt. Chứng cứ test giữ nguyên thời điểm cũ, không tự nghiệm thu BF-*.

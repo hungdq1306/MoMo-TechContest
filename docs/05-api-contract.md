@@ -39,6 +39,16 @@ Ràng buộc kỹ thuật đã triển khai ở [budget.py](../apps/api/app/sche
 - **Endpoint backend `POST /api/v1/credit-presets/vi-tra-sau`** (`operation_id = build_vi_tra_sau_terms`): `ViTraSauPresetRequest` -> `ViTraSauPresetResult`.
 - **Fixture tương thích mới:** [scenario_income_stops.json](../fixtures/api/scenario_income_stops.json), [scenario_vi_tra_sau_over_limit.json](../fixtures/api/scenario_vi_tra_sau_over_limit.json). 4 fixture `simulate_response` cũ mang `contract_version = "v0.2"`.
 
+## 1c. Cân nhắc theo thời điểm cho `purchase-check` + hồ sơ mẫu (2026-12-01)
+
+Thay đổi **additive, tương thích ngược**: không gửi `timing` thì response y hệt trước (`timing = null`). `contract_version` của budget endpoints giữ `"v0.1"`.
+
+- **Request** `PurchaseCheckRequest.timing` (tùy chọn, `PurchaseTimingInput`): `as_of_date` (null = hôm nay giờ VN; phải nằm trong `month`), `cash_on_hand_vnd`, `next_payday` (sau `as_of_date`, ≤ 62 ngày), `essential_daily_vnd`.
+- **Response** `PurchaseCheckResponse.timing` (`PurchaseTimingResult`, chỉ khi có `timing` và giá đã xác nhận): `status` ∈ `comfortable` / `tight` / `eats_into_essentials` / `insufficient_data`, `basis` (`cash_on_hand` / `budget` / `none`), `reserve_until`, `days_remaining`, `essential_daily_vnd` + `essential_daily_source`, `fixed_bills`, `total_reserve_vnd`, `available_before_vnd`, `available_after_vnd`, `cushion_days_after`, `headline`, `explanation`.
+- Quy tắc tính: [docs/04 mục 6](04-financial-rules.md). Frontend chỉ gửi entries của tháng đang cân nhắc + tháng trước.
+- **Hồ sơ mẫu cho giám khảo:** [apps/web/src/demo/personas.json](../apps/web/src/demo/personas.json) là dữ liệu đầu vào (không phải fixture/response); trạng thái mong đợi khóa bằng [test_demo_personas.py](../apps/api/tests/test_demo_personas.py) cho tháng 28/30/31 ngày.
+- `GET /health`: `capabilities.what_if_live` luôn `false` khi `/what-if` còn 501 (trước đây báo `true` khi có key).
+
 ## 2. Danh sách Endpoint & Mã trạng thái (OpenAPI)
 
 | Method & Path | Operation ID | Mục đích | Success (MVP) | Lỗi khai báo trong OpenAPI |

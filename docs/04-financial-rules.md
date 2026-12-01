@@ -69,6 +69,19 @@ Mọi trường mới đều tùy chọn; để mặc định thì kết quả s
 - **Cảnh báo trả tối thiểu (`pay_later_1`):** nếu ngày đến hạn có `below_zero = true` (số dư không đủ trả hết) -> thêm cảnh báo về việc chỉ trả tối thiểu và phí chuyển kỳ.
 - **Preset Ví Trả Sau** (`POST /api/v1/credit-presets/vi-tra-sau`): phí tháng $= \lceil P 	imes 300 / 10000 ceil$; `installments_3` có $F = 3 	imes$ phí tháng, `installments_6` có $F = 6 	imes$ phí tháng, `pay_later_1` có $F = 0$; tất cả `spread_even`, `is_assumed_terms = true`. Kỳ đầu = `due_day` của tháng kế tiếp sau ngày mua (sao kê chốt ngày 01), clamp cuối tháng. Thiếu `due_day` -> `first_due_date = null` -> `/simulate` trả `incomplete_terms`. $P < 100.000$ -> 2 phương án trả góp `not_applicable`.
 
+## 6. Cân nhắc theo thời điểm (`purchase-check.timing`, 2026-12-01)
+
+Mục tiêu: đầu tháng nhiều tiền nhưng còn cả tháng phải chi thiết yếu; sát ngày lương chỉ cần giữ vài ngày. Engine giữ lại tiền thiết yếu rồi mới tính **phần dư thật**. Mọi phép tính là số nguyên VND ([finance_engine.py](../apps/api/app/services/finance_engine.py) `evaluate_purchase_timing`).
+
+- **Mốc giữ tiền:** `reserve_until = next_payday` nếu có và sau `as_of`, ngược lại là ngày 1 tháng kế tiếp. `days_remaining = reserve_until − as_of` (tính cả hôm nay — thận trọng).
+- **Chi thiết yếu/ngày** (nhóm `food`, `transport`, `living`, `health`; bỏ khoản có `source_review_id` của Cân mua): người dùng nhập > sổ tháng này nếu quan sát ≥ 7 ngày (từ `max(đầu tháng, tracking_started_on)` tới `as_of`, `⌊tổng / số ngày⌋`) > sổ tháng trước (`⌊tổng / số ngày tháng trước⌋`) > **thiếu → `insufficient_data`, không tự đặt số mặc định**.
+- **Khoản cố định** (`housing`, `utilities`, `telecom`): tháng trước có trả mà tháng này chưa thấy ghi → giữ nguyên số tháng trước.
+- `total_reserve = daily × days_remaining + cố định`.
+- **Điểm xuất phát:** `cash_on_hand_vnd` nếu có (`basis = cash_on_hand`), không thì ngân sách còn lại `B − E` (`basis = budget`, không phải số dư thật), không có cả hai → `insufficient_data`.
+- `available_before = start − total_reserve`; `available_after = available_before − P` (P = 0 nếu món đã ghi sổ).
+- **Trạng thái:** `available_after < 0` → `eats_into_essentials`; `< 3 × daily` → `tight`; còn lại `comfortable`.
+- Ví dụ khóa bằng test (tháng 12/2026): Nam ngày 3 có 14.700.000 nhưng phải giữ ≈ 4,2tr tiền ăn 29 ngày + 4,7tr tiền nhà/điện/internet chưa trả → dư thật 2.650.000 sau khi mua tai nghe 3tr; Nam ngày 27 chỉ còn 6.300.000 nhưng chỉ giữ ≈ 740k cho 5 ngày → dư thật 2.559.260.
+
 ## 2. Quy tắc ngày, thứ tự sự kiện & Horizon chung
 
 - **Số dư đầu kỳ (`as_of_date`):** `initial_balance_vnd` là số dư đầu ngày `as_of_date` (trước mọi sự kiện của ngày này). Các giao dịch trước `as_of_date` (ví dụ kỳ lặp có `start_date < as_of_date`) **không** được trừ/cộng lại vào mô phỏng.

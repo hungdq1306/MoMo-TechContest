@@ -9,6 +9,9 @@ from app.schemas.health import CapabilityStatus, HealthResponse
 
 router = APIRouter(tags=["system"])
 
+# /what-if van tra 501 (T-D4-02 chua trien khai): capability phai phan anh dung, khong phu thuoc key.
+WHAT_IF_IMPLEMENTED = False
+
 
 @router.get(
     "/health",
@@ -30,7 +33,7 @@ async def get_health() -> HealthResponse:
         capabilities=CapabilityStatus(
             analyze_live=is_mvp and settings.ai_configured,
             simulate_live=is_mvp,
-            what_if_live=is_mvp and settings.ai_configured,
+            what_if_live=WHAT_IF_IMPLEMENTED and is_mvp and settings.ai_configured,
             ai_provider=settings.ai_provider,
             ai_configured=settings.ai_configured,
             ai_status="ready" if settings.ai_configured else "not_configured",
