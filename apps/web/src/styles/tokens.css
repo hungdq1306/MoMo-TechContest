@@ -1,0 +1,44 @@
+/* Cân Mua design tokens — copied from apps/web/branding/tokens.css handoff. */
+:root {
+  --cm-primary: #a50064;
+  --cm-primary-hover: #850050;
+  --cm-primary-soft: #ffeff4;
+  --cm-primary-tint: #fec8dc;
+  --cm-accent: #f95396;
+  --cm-on-primary: #ffffff;
+  --cm-canvas: #fcfafb;
+  --cm-surface: #ffffff;
+  --cm-text: #29232b;
+  --cm-text-muted: #665d68;
+  --cm-border: #e8dfe5;
+  --cm-control-border: #8a7b87;
+  --cm-success: #166534;
+  --cm-success-bg: #f0fdf4;
+  --cm-warning: #92400e;
+  --cm-warning-bg: #fffbeb;
+  --cm-danger: #b91c1c;
+  --cm-danger-bg: #fef2f2;
+  --cm-info: #1d4ed8;
+  --cm-info-bg: #eff6ff;
+  --cm-chart-no-purchase: #526071;
+  --cm-chart-cash-now: #a50064;
+  --cm-chart-pay-later: #1c66bb;
+  --cm-chart-installments-3: #6b46a1;
+  --cm-chart-installments-6: #007f6f;
+  --cm-space-1: 4px;
+  --cm-space-2: 8px;
+  --cm-space-3: 12px;
+  --cm-space-4: 16px;
+  --cm-space-6: 24px;
+  --cm-space-8: 32px;
+  --cm-shadow-card: 0 8px 32px rgb(41 35 43 / 5%);
+  --cm-motion-fast: 140ms;
+  --cm-motion-panel: 220ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --cm-motion-fast: 0ms;
+    --cm-motion-panel: 0ms;
+  }
+}

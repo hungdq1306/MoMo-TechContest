@@ -15,7 +15,21 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 
-from app.schemas.common import PlanStatus, SimulationOverallStatus
+from app.schemas.budget import (
+    BudgetSummaryRequest,
+    BudgetSummaryResponse,
+    BudgetSummaryStatus,
+    CategoryCheckStatus,
+    CategoryLedgerSummary,
+    DailyLedgerTotal,
+    LedgerEntry,
+    MonthCoverageInfo,
+    PurchaseAdvice,
+    PurchaseCheckRequest,
+    PurchaseCheckResponse,
+    PurchaseCheckStatus,
+)
+from app.schemas.common import MAX_SAFE_INT_JS, PlanStatus, SimulationOverallStatus
 from app.schemas.simulate import (
     CreditOptionTerms,
     DailyBalancePoint,
@@ -510,5 +524,560 @@ def simulate_cashflow(
         plans=plans,
         assumptions=assumptions,
         missing_fields=[m for code in CREDIT_PLANS for m in plan_missing[code]],
+        generated_at=generated_at or datetime.now(BUSINESS_TZ),
+    )
+
+
+# ---------------------------------------------------------------------------
+# P0 Sổ thu/chi đơn giản · Ngân sách tháng · Cân mua (dùng chung một nguồn tổng hợp)
+# ---------------------------------------------------------------------------
+
+CATEGORY_LABELS: dict[str, str] = {
+    "food": "Ăn uống",
+    "living": "Sinh hoạt",
+    "clothing": "Quần áo",
+    "health": "Sức khỏe",
+    "education": "Học tập",
+    "utilities": "Điện/nước",
+    "transport": "Đi lại",
+    "telecom": "Liên lạc",
+    "housing": "Nhà ở",
+    "other_expense": "Khác",
+    "salary": "Lương",
+    "bonus": "Thưởng",
+    "other_income": "Thu khác",
+}
+
+
+def _safe_add_vnd(a: int, b: int, field: str) -> int:
+    total = a + b
+    if total < -MAX_SAFE_INT_JS or total > MAX_SAFE_INT_JS:
+        raise SimulationLimitError(
+            field,
+            f"Tong so tien VND vuot gioi han so nguyen an toan ({MAX_SAFE_INT_JS}).",
+        )
+    return total
+
+
+def _safe_sub_vnd(a: int, b: int, field: str) -> int:
+    diff = a - b
+    if diff < -MAX_SAFE_INT_JS or diff > MAX_SAFE_INT_JS:
+        raise SimulationLimitError(
+            field,
+            f"Chech lech so tien VND vuot gioi han so nguyen an toan ({MAX_SAFE_INT_JS}).",
+        )
+    return diff
+
+
+@dataclass(frozen=True)
+class MonthlyLedgerAggregation:
+    """Ket qua tong hop dung chung cho bao cao, lich, ngan sach va Can mua."""
+
+    month: str
+    total_income_vnd: int
+    total_expense_vnd: int
+    recorded_net_vnd: int
+    entry_count_in_month: int
+    ignored_other_month_count: int
+    daily_totals: list[DailyLedgerTotal]
+    inflow_by_category: dict[str, int]
+    expense_by_category: dict[str, int]
+    category_counts: dict[tuple[str, str], int]
+
+
+def aggregate_monthly_ledger(
+    month: str, entries: list[LedgerEntry]
+) -> MonthlyLedgerAggregation:
+    """Tong hop giao dich da ghi dung thang YYYY-MM; tuyet doi khong tinh entry thang khac."""
+    target_year = int(month[:4])
+    target_month = int(month[5:7])
+
+    total_income = 0
+    total_expense = 0
+    in_month_count = 0
+    ignored_count = 0
+
+    daily_inflow: dict[date, int] = defaultdict(int)
+    daily_outflow: dict[date, int] = defaultdict(int)
+    daily_counts: dict[date, int] = defaultdict(int)
+
+    inflow_by_cat: dict[str, int] = defaultdict(int)
+    expense_by_cat: dict[str, int] = defaultdict(int)
+    cat_counts: dict[tuple[str, str], int] = defaultdict(int)
+
+    for entry in entries:
+        if entry.occurred_on.year != target_year or entry.occurred_on.month != target_month:
+            ignored_count += 1
+            continue
+
+        in_month_count += 1
+        d = entry.occurred_on
+        daily_counts[d] += 1
+        cat_counts[(entry.direction, entry.category_id)] += 1
+
+        if entry.direction == "inflow":
+            total_income = _safe_add_vnd(total_income, entry.amount_vnd, "entries")
+            daily_inflow[d] = _safe_add_vnd(daily_inflow[d], entry.amount_vnd, "entries")
+            inflow_by_cat[entry.category_id] = _safe_add_vnd(
+                inflow_by_cat[entry.category_id], entry.amount_vnd, "entries"
+            )
+        else:
+            total_expense = _safe_add_vnd(total_expense, entry.amount_vnd, "entries")
+            daily_outflow[d] = _safe_add_vnd(daily_outflow[d], entry.amount_vnd, "entries")
+            expense_by_cat[entry.category_id] = _safe_add_vnd(
+                expense_by_cat[entry.category_id], entry.amount_vnd, "entries"
+            )
+
+    recorded_net = _safe_sub_vnd(total_income, total_expense, "entries")
+
+    daily_totals = [
+        DailyLedgerTotal(
+            occurred_on=day,
+            inflow_vnd=daily_inflow[day],
+            outflow_vnd=daily_outflow[day],
+            net_vnd=_safe_sub_vnd(daily_inflow[day], daily_outflow[day], "entries"),
+            entry_count=daily_counts[day],
+        )
+        for day in sorted(daily_counts.keys())
+    ]
+
+    return MonthlyLedgerAggregation(
+        month=month,
+        total_income_vnd=total_income,
+        total_expense_vnd=total_expense,
+        recorded_net_vnd=recorded_net,
+        entry_count_in_month=in_month_count,
+        ignored_other_month_count=ignored_count,
+        daily_totals=daily_totals,
+        inflow_by_category=dict(inflow_by_cat),
+        expense_by_category=dict(expense_by_cat),
+        category_counts=dict(cat_counts),
+    )
+
+
+def _coverage_note(coverage: MonthCoverageInfo) -> str | None:
+    if coverage.status == "unknown":
+        return (
+            "Chưa rõ mức độ ghi chép đầy đủ của tháng này; số liệu phản ánh các khoản đã ghi "
+            "(không mặc định toàn tháng chưa chi gì nếu sổ trống)."
+        )
+    if coverage.status == "partial":
+        since = (
+            f" từ {coverage.tracking_started_on.strftime('%d/%m/%Y')}"
+            if coverage.tracking_started_on is not None
+            else ""
+        )
+        return (
+            f"Dữ liệu tháng mới ghi một phần{since}; số chi/ngân sách còn lại chưa bao gồm các khoản chưa ghi."
+        )
+    return None
+
+
+def summarize_monthly_budget(
+    payload: BudgetSummaryRequest,
+    request_id: str,
+    generated_at: datetime | None = None,
+) -> BudgetSummaryResponse:
+    """Tong hop thu, chi, chech lech va ngan sach con lai cua mot thang YYYY-MM."""
+    agg = aggregate_monthly_ledger(payload.month, payload.entries)
+    total_budget = payload.budget.total_limit_vnd if payload.budget is not None else None
+    cat_limit_map = (
+        {item.category_id: item.limit_vnd for item in payload.budget.category_limits}
+        if payload.budget is not None
+        else {}
+    )
+
+    if total_budget is None:
+        remaining_budget = None
+        budget_status = BudgetSummaryStatus.NOT_SET
+    else:
+        remaining_budget = _safe_sub_vnd(total_budget, agg.total_expense_vnd, "budget")
+        if remaining_budget < 0:
+            budget_status = BudgetSummaryStatus.OVER_BUDGET
+        elif remaining_budget == 0:
+            budget_status = BudgetSummaryStatus.AT_LIMIT
+        else:
+            budget_status = BudgetSummaryStatus.WITHIN_BUDGET
+
+    category_totals: list[CategoryLedgerSummary] = []
+
+    # Gom ca danh muc co chi thuc te va danh muc da dat han muc (du Ec=0) de UI/Ngan sach thay du.
+    expense_cats_to_emit = sorted(
+        set(agg.expense_by_category.keys()) | set(cat_limit_map.keys())
+    )
+    for cat_id in expense_cats_to_emit:
+        spent = agg.expense_by_category.get(cat_id, 0)
+        count = agg.category_counts.get(("outflow", cat_id), 0)
+        limit_val = cat_limit_map.get(cat_id)
+        if count == 0 and limit_val is None:
+            continue
+        rem = _safe_sub_vnd(limit_val, spent, "budget") if limit_val is not None else None
+        share = (
+            round((spent / agg.total_expense_vnd) * 100.0, 1)
+            if agg.total_expense_vnd > 0
+            else 0.0
+        )
+        category_totals.append(
+            CategoryLedgerSummary(
+                category_id=cat_id,  # type: ignore[arg-type]
+                direction="outflow",
+                total_vnd=spent,
+                share_percent=share,
+                entry_count=count,
+                limit_vnd=limit_val,
+                remaining_vnd=rem,
+                over_limit=rem is not None and rem < 0,
+            )
+        )
+
+    for cat_id in sorted(agg.inflow_by_category.keys()):
+        earned = agg.inflow_by_category[cat_id]
+        count = agg.category_counts.get(("inflow", cat_id), 0)
+        if count >= 1:
+            share = (
+                round((earned / agg.total_income_vnd) * 100.0, 1)
+                if agg.total_income_vnd > 0
+                else 0.0
+            )
+            category_totals.append(
+                CategoryLedgerSummary(
+                    category_id=cat_id,  # type: ignore[arg-type]
+                    direction="inflow",
+                    total_vnd=earned,
+                    share_percent=share,
+                    entry_count=count,
+                )
+            )
+
+    category_totals.sort(key=lambda item: (item.direction, -item.total_vnd, item.category_id))
+
+    notes: list[str] = [
+        "Chênh lệch thu–chi đã ghi (I - E) là tổng hợp trên sổ, không phải số dư tài khoản hay tiền mặt thực có.",
+        "Tổng thu nhập đã ghi không tự động cộng thành hạn mức chi tiêu.",
+    ]
+    cov_note = _coverage_note(payload.coverage)
+    if cov_note:
+        notes.append(cov_note)
+    if agg.ignored_other_month_count:
+        notes.append(
+            f"{agg.ignored_other_month_count} giao dịch thuộc tháng khác đã được tách riêng, không tính vào tổng tháng {payload.month}."
+        )
+
+    return BudgetSummaryResponse(
+        request_id=request_id,
+        month=payload.month,
+        revisions=payload.revisions,
+        coverage=payload.coverage,
+        total_income_vnd=agg.total_income_vnd,
+        total_expense_vnd=agg.total_expense_vnd,
+        recorded_net_vnd=agg.recorded_net_vnd,
+        entry_count_in_month=agg.entry_count_in_month,
+        ignored_other_month_count=agg.ignored_other_month_count,
+        total_budget_vnd=total_budget,
+        remaining_budget_vnd=remaining_budget,
+        budget_status=budget_status,
+        daily_totals=agg.daily_totals,
+        category_totals=category_totals,
+        notes=notes,
+        generated_at=generated_at or datetime.now(BUSINESS_TZ),
+    )
+
+
+def evaluate_purchase_check(
+    payload: PurchaseCheckRequest,
+    request_id: str,
+    generated_at: datetime | None = None,
+) -> PurchaseCheckResponse:
+    """Danh gia anh huong mot mon dinh mua len ngan sach thang va goi y theo rules/facts."""
+    agg = aggregate_monthly_ledger(payload.month, payload.entries)
+    already_recorded = payload.already_recorded or any(
+        e.source_review_id == payload.review_id for e in payload.entries
+    )
+
+    total_budget = payload.budget.total_limit_vnd if payload.budget is not None else None
+    cat_limit_map = (
+        {item.category_id: item.limit_vnd for item in payload.budget.category_limits}
+        if payload.budget is not None
+        else {}
+    )
+    cat_id = payload.category_id
+    cat_label = CATEGORY_LABELS.get(cat_id, cat_id) if cat_id else None
+    cat_limit = cat_limit_map.get(cat_id) if cat_id is not None else None
+    cat_spent = agg.expense_by_category.get(cat_id, 0) if cat_id is not None else None
+
+    is_partial_cov = payload.coverage.status in ("unknown", "partial")
+    price_confirmed = (
+        payload.confirmed_product.is_price_confirmed
+        and payload.confirmed_product.confirmed_price_vnd is not None
+    )
+
+    missing_data: list[str] = []
+    if not price_confirmed:
+        missing_data.append("Chưa xác nhận giá thực trả sản phẩm.")
+    if total_budget is None:
+        missing_data.append("Chưa đặt tổng ngân sách chi tiêu tháng.")
+    if cat_id is None:
+        missing_data.append("Chưa chọn danh mục cho món mua (mới kiểm tra ngân sách tổng nếu đã đặt).")
+    elif cat_limit is None:
+        missing_data.append(f"Chưa đặt hạn mức riêng cho danh mục {cat_label}.")
+    cov_note = _coverage_note(payload.coverage)
+    if cov_note:
+        missing_data.append(cov_note)
+    for item in payload.missing_product_info:
+        cleaned = item.strip()
+        if cleaned and cleaned not in missing_data:
+            missing_data.append(cleaned)
+
+    warnings: list[str] = []
+    remaining_before = (
+        _safe_sub_vnd(total_budget, agg.total_expense_vnd, "budget")
+        if total_budget is not None
+        else None
+    )
+    cat_rem_before = (
+        _safe_sub_vnd(cat_limit, cat_spent, "category_limit")
+        if (cat_limit is not None and cat_spent is not None)
+        else None
+    )
+
+    if already_recorded:
+        warnings.append(
+            "Món mua này đã được ghi vào sổ trước đó; phép tính giữ nguyên E hiện tại và không trừ giá lần thứ hai."
+        )
+
+    # Truong hop 1: Gia chua xac nhan -> tuyet doi khong tinh so con lai sau gia dinh.
+    if not price_confirmed:
+        cat_status = (
+            CategoryCheckStatus.NEEDS_PRICE_CONFIRMATION
+            if cat_id is not None
+            else CategoryCheckStatus.CATEGORY_NOT_SELECTED
+        )
+        next_steps = [
+            "Kiểm tra tên, biến thể, phí giao hàng/mã giảm đủ điều kiện và tích xác nhận giá thực trả."
+        ]
+        if total_budget is None:
+            next_steps.append("Đặt một mức tổng ngân sách chi tháng (ngay bên dưới nếu muốn đối chiếu).")
+        advice = PurchaseAdvice(
+            headline="Cần xác nhận giá thực trả trước khi tính tác động ngân sách",
+            recommendation_summary=(
+                "Hệ thống chưa trừ thử giá sản phẩm vì bạn chưa xác nhận giá thực trả. "
+                + (
+                    f"Theo sổ đã ghi, bạn đã chi {format_vnd(agg.total_expense_vnd)} ₫"
+                    + (
+                        f" / ngân sách {format_vnd(total_budget)} ₫ (còn {format_vnd(remaining_before)} ₫)."
+                        if total_budget is not None and remaining_before is not None
+                        else " (chưa đặt tổng ngân sách tháng)."
+                    )
+                )
+            ),
+            next_steps=next_steps,
+        )
+        return PurchaseCheckResponse(
+            request_id=request_id,
+            review_id=payload.review_id,
+            month=payload.month,
+            revisions=payload.revisions,
+            coverage=payload.coverage,
+            already_recorded=already_recorded,
+            status=PurchaseCheckStatus.NEEDS_PRICE_CONFIRMATION,
+            total_income_vnd=agg.total_income_vnd,
+            total_expense_vnd=agg.total_expense_vnd,
+            total_budget_vnd=total_budget,
+            confirmed_price_vnd=None,
+            remaining_before_vnd=remaining_before,
+            remaining_after_vnd=None,
+            category_id=cat_id,
+            category_limit_vnd=cat_limit,
+            category_spent_vnd=cat_spent,
+            category_remaining_before_vnd=cat_rem_before,
+            category_remaining_after_vnd=None,
+            category_status=cat_status,
+            missing_data=missing_data,
+            warnings=warnings,
+            advice=advice,
+            generated_at=generated_at or datetime.now(BUSINESS_TZ),
+        )
+
+    assert payload.confirmed_product.confirmed_price_vnd is not None
+    confirmed_price = payload.confirmed_product.confirmed_price_vnd
+    effective_delta = 0 if already_recorded else confirmed_price
+
+    # Danh gia han muc danh muc (neu co chon & co dat limit)
+    cat_rem_after: int | None = None
+    if cat_id is None:
+        cat_status = CategoryCheckStatus.CATEGORY_NOT_SELECTED
+    elif cat_limit is None or cat_rem_before is None:
+        cat_status = CategoryCheckStatus.LIMIT_NOT_SET
+    else:
+        cat_rem_after = _safe_sub_vnd(cat_rem_before, effective_delta, "category_limit")
+        if cat_rem_after < 0:
+            cat_status = CategoryCheckStatus.OVER_LIMIT
+        elif cat_rem_after == 0:
+            cat_status = CategoryCheckStatus.AT_LIMIT
+        else:
+            cat_status = CategoryCheckStatus.WITHIN_LIMIT
+
+    # Danh gia tong ngan sach
+    remaining_after: int | None = None
+    if total_budget is None or remaining_before is None:
+        status = PurchaseCheckStatus.BUDGET_NOT_SET
+    else:
+        remaining_after = _safe_sub_vnd(remaining_before, effective_delta, "budget")
+        if remaining_after < 0:
+            status = PurchaseCheckStatus.OVER_BUDGET
+        elif remaining_after == 0:
+            status = PurchaseCheckStatus.AT_LIMIT
+        else:
+            status = PurchaseCheckStatus.WITHIN_BUDGET
+
+    # Warnings ro rang, khong giau so am
+    if status == PurchaseCheckStatus.OVER_BUDGET and remaining_after is not None:
+        warnings.append(
+            f"Vượt tổng ngân sách tháng {format_vnd(abs(remaining_after))} ₫ (số còn lại sau giả định: {format_vnd(remaining_after)} ₫)."
+        )
+    if cat_status == CategoryCheckStatus.OVER_LIMIT and cat_rem_after is not None:
+        over_scope = (
+            "dù tổng ngân sách tháng vẫn còn"
+            if status in (PurchaseCheckStatus.WITHIN_BUDGET, PurchaseCheckStatus.AT_LIMIT)
+            else "kèm theo hạn mức nhóm này"
+        )
+        warnings.append(
+            f"Vượt hạn mức danh mục {cat_label} {format_vnd(abs(cat_rem_after))} ₫ ({over_scope})."
+        )
+    if is_partial_cov:
+        warnings.append(
+            "Dữ liệu chi tiêu trong tháng chưa xác nhận đủ; con số còn lại chỉ tính trên các khoản đã ghi."
+        )
+    warnings.append(
+        "Ngân sách là giới hạn chi do bạn đặt, không chứng minh số dư tiền mặt thực có hay khả năng trả nợ."
+    )
+
+    # Rules/Template advice co dieu kien
+    scope_phrase = (
+        "theo các khoản đã ghi (chưa gồm khoản chưa ghi)"
+        if is_partial_cov
+        else "trên sổ tháng bạn đã xác nhận"
+    )
+    has_alt = payload.needs_context.has_existing_alternative
+    urgency = payload.needs_context.urgency
+
+    next_steps: list[str] = []
+    if status == PurchaseCheckStatus.BUDGET_NOT_SET:
+        headline = f"Chưa đặt tổng ngân sách tháng — đã ghi chi {format_vnd(agg.total_expense_vnd)} ₫"
+        summary_parts = [
+            f"Giá xác nhận của món là {format_vnd(confirmed_price)} ₫. Vì bạn chưa đặt ngân sách tổng cho tháng {payload.month}, chưa có mốc để tính phần còn lại."
+        ]
+        if cat_status == CategoryCheckStatus.OVER_LIMIT and cat_rem_after is not None:
+            summary_parts.append(
+                f"Riêng danh mục {cat_label} sẽ vượt hạn mức {format_vnd(abs(cat_rem_after))} ₫."
+            )
+        next_steps.append("Nhập mức chi tối đa tháng ngay ở mục Ngân sách tại chỗ nếu muốn đối chiếu phần còn lại.")
+    elif status == PurchaseCheckStatus.OVER_BUDGET and remaining_after is not None:
+        over_vnd = format_vnd(abs(remaining_after))
+        if already_recorded:
+            headline = f"Đã ghi món mua ({format_vnd(confirmed_price)} ₫) — ngân sách hiện vượt {over_vnd} ₫"
+            summary_parts = [
+                f"Món này đã được ghi vào tổng chi {format_vnd(agg.total_expense_vnd)} ₫ nên không trừ lặp lại; ngân sách còn lại hiện là {format_vnd(remaining_after)} ₫ {scope_phrase}."
+            ]
+        else:
+            headline = f"Vượt tổng ngân sách tháng {over_vnd} ₫ nếu mua món {format_vnd(confirmed_price)} ₫"
+            summary_parts = [
+                f"Trước giả định còn {format_vnd(remaining_before)} ₫ {scope_phrase}; sau khi trừ món {format_vnd(confirmed_price)} ₫ sẽ thành {format_vnd(remaining_after)} ₫."
+            ]
+        if cat_status == CategoryCheckStatus.OVER_LIMIT and cat_rem_after is not None:
+            summary_parts.append(
+                f"Danh mục {cat_label} cũng vượt hạn mức {format_vnd(abs(cat_rem_after))} ₫."
+            )
+        if urgency == "urgent":
+            next_steps.append(
+                "Vì nhu cầu mang tính cấp bách, cân nhắc giải pháp tối thiểu đáp ứng nhu cầu, tìm mức giá thấp hơn, sửa đồ đang có hoặc mượn tạm."
+            )
+        else:
+            next_steps.append(
+                f"Cân nhắc hoãn sang tháng sau, giảm ngân sách món xuống ≤ {format_vnd(max(0, remaining_before or 0))} ₫, hoặc điều chỉnh mục chi khác."
+            )
+    elif status == PurchaseCheckStatus.AT_LIMIT:
+        headline = f"Dùng vừa hết ngân sách tháng đã đặt (còn 0 ₫)"
+        if already_recorded:
+            summary_parts = [
+                f"Món {format_vnd(confirmed_price)} ₫ đã nằm trong tổng chi {format_vnd(agg.total_expense_vnd)} ₫ (không trừ lặp lại); ngân sách tháng hiện vừa chạm 0 ₫ {scope_phrase}."
+            ]
+        else:
+            summary_parts = [
+                f"Sau món {format_vnd(confirmed_price)} ₫, tổng ngân sách tháng {format_vnd(total_budget)} ₫ sẽ vừa chạm 0 ₫ {scope_phrase}."
+            ]
+        if cat_status == CategoryCheckStatus.OVER_LIMIT and cat_rem_after is not None:
+            summary_parts.append(
+                f"Lưu ý: danh mục {cat_label} vẫn vượt hạn mức riêng {format_vnd(abs(cat_rem_after))} ₫."
+            )
+        next_steps.append(
+            "Không còn dư địa cho chi phát sinh thêm trong tháng này; rà lại các khoản thiết yếu sắp tới trước khi chốt."
+        )
+    else:
+        assert remaining_after is not None
+        headline = f"Còn {format_vnd(remaining_after)} ₫ trong ngân sách đã đặt ({scope_phrase})"
+        if already_recorded:
+            summary_parts = [
+                f"Món {format_vnd(confirmed_price)} ₫ đã nằm trong tổng chi {format_vnd(agg.total_expense_vnd)} ₫ (không trừ lặp lại); ngân sách còn lại hiện giữ nguyên {format_vnd(remaining_after)} ₫ {scope_phrase}."
+            ]
+        else:
+            summary_parts = [
+                f"Trước giả định còn {format_vnd(remaining_before)} ₫; sau khi trừ món {format_vnd(confirmed_price)} ₫ còn {format_vnd(remaining_after)} ₫ {scope_phrase}."
+            ]
+        if cat_status == CategoryCheckStatus.OVER_LIMIT and cat_rem_after is not None:
+            headline = (
+                f"Tổng ngân sách còn {format_vnd(remaining_after)} ₫ nhưng vượt hạn mức {cat_label} ({format_vnd(abs(cat_rem_after))} ₫)"
+            )
+            summary_parts.append(
+                f"Cảnh báo: Dù tổng tháng còn, danh mục {cat_label} vượt hạn mức {format_vnd(abs(cat_rem_after))} ₫. Việc dời hạn mức từ nhóm khác là quyết định chủ động của bạn."
+            )
+            next_steps.append(
+                "Rà lại liệu bạn có muốn giảm mức giá chọn mua hoặc điều chỉnh hạn mức danh mục trước khi chi."
+            )
+        elif is_partial_cov:
+            next_steps.append(
+                "Đối chiếu thêm các khoản đã chi từ đầu tháng nhưng chưa ghi vào sổ để chắc chắn không vượt mức dự kiến."
+            )
+        else:
+            next_steps.append(
+                "Nếu thực sự cần và đã chốt mua thật, dùng nút 'Đã mua — ghi khoản chi' để ghi vào sổ đúng một lần."
+            )
+
+    if has_alt == "yes":
+        summary_parts.append(
+            "Bạn khai báo đã có món thay thế dùng được — có thể cân nhắc chờ thêm hoặc tận dụng món hiện có trước khi mua mới."
+        )
+    elif has_alt == "unknown":
+        next_steps.append("Kiểm tra nhanh xem trong nhà có đồ thay thế tạm thời không trước khi chốt.")
+
+    advice = PurchaseAdvice(
+        headline=headline[:300],
+        recommendation_summary=" ".join(summary_parts)[:800],
+        next_steps=next_steps[:4],
+    )
+
+    return PurchaseCheckResponse(
+        request_id=request_id,
+        review_id=payload.review_id,
+        month=payload.month,
+        revisions=payload.revisions,
+        coverage=payload.coverage,
+        already_recorded=already_recorded,
+        status=status,
+        total_income_vnd=agg.total_income_vnd,
+        total_expense_vnd=agg.total_expense_vnd,
+        total_budget_vnd=total_budget,
+        confirmed_price_vnd=confirmed_price,
+        remaining_before_vnd=remaining_before,
+        remaining_after_vnd=remaining_after,
+        category_id=cat_id,
+        category_limit_vnd=cat_limit,
+        category_spent_vnd=cat_spent,
+        category_remaining_before_vnd=cat_rem_before,
+        category_remaining_after_vnd=cat_rem_after,
+        category_status=cat_status,
+        missing_data=missing_data,
+        warnings=warnings,
+        advice=advice,
         generated_at=generated_at or datetime.now(BUSINESS_TZ),
     )

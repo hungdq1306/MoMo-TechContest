@@ -1,4 +1,21 @@
-import { ApiClientError, type ApiClient, type ApiError, type AnalysisResult, type HealthResponse, type ProductInput, type SimulateRequest, type SimulationResult, type WhatIfRequest, type WhatIfResult } from "./types";
+import {
+  ApiClientError,
+  type ApiClient,
+  type ApiError,
+  type AnalysisResult,
+  type BudgetSummaryRequest,
+  type BudgetSummaryResponse,
+  type HealthResponse,
+  type ProductInput,
+  type ProductUrlRequest,
+  type ProductUrlResult,
+  type PurchaseCheckRequest,
+  type PurchaseCheckResponse,
+  type SimulateRequest,
+  type SimulationResult,
+  type WhatIfRequest,
+  type WhatIfResult,
+} from "./types";
 
 async function requestJson<T>(
   url: string,
@@ -45,6 +62,11 @@ export function createLiveClient(basePath: string): ApiClient {
 
   return {
     transportKind: "live",
+    acquireProductUrl(payload: ProductUrlRequest, signal) {
+      return requestJson<ProductUrlResult>(`${base}/product-url`, {
+        method: "POST", body: JSON.stringify(payload), signal,
+      });
+    },
     getHealth(signal) {
       return requestJson<HealthResponse>(`${base}/health`, { method: "GET", signal });
     },
@@ -57,6 +79,20 @@ export function createLiveClient(basePath: string): ApiClient {
     },
     simulate(payload: SimulateRequest, signal) {
       return requestJson<SimulationResult>(`${base}/simulate`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+        signal,
+      });
+    },
+    budgetSummary(payload: BudgetSummaryRequest, signal) {
+      return requestJson<BudgetSummaryResponse>(`${base}/budget-summary`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+        signal,
+      });
+    },
+    purchaseCheck(payload: PurchaseCheckRequest, signal) {
+      return requestJson<PurchaseCheckResponse>(`${base}/purchase-check`, {
         method: "POST",
         body: JSON.stringify(payload),
         signal,

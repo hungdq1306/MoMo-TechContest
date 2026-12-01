@@ -27,6 +27,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/budget-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tong hop thu/chi da ghi va ngan sach con lai cua thang
+         * @description Tong hop bang ham dung chung trong finance_engine (stateless, khong luu server).
+         */
+        post: operations["summarize_monthly_budget"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -41,6 +61,43 @@ export interface paths {
         get: operations["get_health"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/product-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Acquire Product Url */
+        post: operations["acquire_product_url"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Danh gia mot mon dinh mua theo ngan sach va so chi thang
+         * @description Tinh phan ngan sach con truoc/sau gia dinh va sinh goi y theo rules/facts.
+         */
+        post: operations["check_purchase_budget"];
         delete?: never;
         options?: never;
         head?: never;
@@ -91,6 +148,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcquiredImage */
+        AcquiredImage: {
+            /** Reason */
+            reason?: string | null;
+            /** Source Id */
+            source_id: string;
+            /** Source Url */
+            source_url: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "discovered" | "downloaded" | "unavailable";
+        };
         /**
          * AnalysisResult
          * @description Ket qua phan tich dau ra cua POST /api/v1/analyze.
@@ -167,6 +238,75 @@ export interface components {
             retryable: boolean;
         };
         /**
+         * BudgetSummaryRequest
+         * @description Dau vao cho POST /api/v1/budget-summary.
+         */
+        BudgetSummaryRequest: {
+            budget?: components["schemas"]["MonthlyBudgetConfig"] | null;
+            coverage?: components["schemas"]["MonthCoverageInfo"];
+            /** Entries */
+            entries?: components["schemas"]["LedgerEntry"][];
+            /** Month */
+            month: string;
+            revisions?: components["schemas"]["SnapshotRevisions"];
+        };
+        /**
+         * BudgetSummaryResponse
+         * @description Ket qua tong hop thang cho man Thu/chi, Lich, Bao cao va Ngan sach.
+         */
+        BudgetSummaryResponse: {
+            budget_status: components["schemas"]["BudgetSummaryStatus"];
+            /** Category Totals */
+            category_totals?: components["schemas"]["CategoryLedgerSummary"][];
+            /**
+             * Contract Version
+             * @default v0.1
+             * @constant
+             */
+            contract_version: "v0.1";
+            coverage: components["schemas"]["MonthCoverageInfo"];
+            /**
+             * Currency
+             * @default VND
+             * @constant
+             */
+            currency: "VND";
+            /** Daily Totals */
+            daily_totals?: components["schemas"]["DailyLedgerTotal"][];
+            /** Entry Count In Month */
+            entry_count_in_month: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Ignored Other Month Count */
+            ignored_other_month_count: number;
+            /** Month */
+            month: string;
+            /** Notes */
+            notes?: string[];
+            /** Recorded Net Vnd */
+            recorded_net_vnd: number;
+            /** Remaining Budget Vnd */
+            remaining_budget_vnd?: number | null;
+            /** Request Id */
+            request_id: string;
+            revisions: components["schemas"]["SnapshotRevisions"];
+            /** Total Budget Vnd */
+            total_budget_vnd?: number | null;
+            /** Total Expense Vnd */
+            total_expense_vnd: number;
+            /** Total Income Vnd */
+            total_income_vnd: number;
+        };
+        /**
+         * BudgetSummaryStatus
+         * @description Trang thai tong ngan sach chi tieu thang so voi chi da ghi.
+         * @enum {string}
+         */
+        BudgetSummaryStatus: "not_set" | "within_budget" | "at_limit" | "over_budget";
+        /**
          * CapabilityStatus
          * @description Trang thai san sang cua tung nhom nang luc he thong (khong chua secret).
          */
@@ -214,6 +354,56 @@ export interface components {
             event_id: string;
             /** Label */
             label: string;
+        };
+        /**
+         * CategoryBudgetLimit
+         * @description Han muc chi tuy chon cho mot danh muc trong thang.
+         */
+        CategoryBudgetLimit: {
+            /**
+             * Category Id
+             * @enum {string}
+             */
+            category_id: "food" | "living" | "clothing" | "health" | "education" | "utilities" | "transport" | "telecom" | "housing" | "other_expense";
+            /** Limit Vnd */
+            limit_vnd: number;
+        };
+        /**
+         * CategoryCheckStatus
+         * @description Trang thai rieng cua han muc danh muc khi Can mua.
+         * @enum {string}
+         */
+        CategoryCheckStatus: "category_not_selected" | "limit_not_set" | "needs_price_confirmation" | "within_limit" | "at_limit" | "over_limit";
+        /**
+         * CategoryLedgerSummary
+         * @description Tong hop thu/chi theo danh muc, ty le trinh bay va han muc neu co.
+         */
+        CategoryLedgerSummary: {
+            /**
+             * Category Id
+             * @enum {string}
+             */
+            category_id: "food" | "living" | "clothing" | "health" | "education" | "utilities" | "transport" | "telecom" | "housing" | "other_expense" | "salary" | "bonus" | "other_income";
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "inflow" | "outflow";
+            /** Entry Count */
+            entry_count: number;
+            /** Limit Vnd */
+            limit_vnd?: number | null;
+            /**
+             * Over Limit
+             * @default false
+             */
+            over_limit: boolean;
+            /** Remaining Vnd */
+            remaining_vnd?: number | null;
+            /** Share Percent */
+            share_percent: number;
+            /** Total Vnd */
+            total_vnd: number;
         };
         /**
          * ConfirmedProduct
@@ -314,6 +504,25 @@ export interface components {
             total_inflow_vnd: number;
             /** Total Outflow Vnd */
             total_outflow_vnd: number;
+        };
+        /**
+         * DailyLedgerTotal
+         * @description Tong thu va chi da ghi trong mot ngay thuoc thang dang xem.
+         */
+        DailyLedgerTotal: {
+            /** Entry Count */
+            entry_count: number;
+            /** Inflow Vnd */
+            inflow_vnd: number;
+            /** Net Vnd */
+            net_vnd: number;
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on: string;
+            /** Outflow Vnd */
+            outflow_vnd: number;
         };
         /**
          * EvidenceItem
@@ -525,6 +734,61 @@ export interface components {
             mime_type: "image/jpeg" | "image/png" | "image/webp";
         };
         /**
+         * LedgerEntry
+         * @description Mot khoan thu hoac chi da xac nhan luu trong so.
+         */
+        LedgerEntry: {
+            /** Amount Vnd */
+            amount_vnd: number;
+            /**
+             * Category Id
+             * @enum {string}
+             */
+            category_id: "food" | "living" | "clothing" | "health" | "education" | "utilities" | "transport" | "telecom" | "housing" | "other_expense" | "salary" | "bonus" | "other_income";
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "inflow" | "outflow";
+            /** Entry Id */
+            entry_id: string;
+            /** Note */
+            note?: string | null;
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on: string;
+            /** Source Review Id */
+            source_review_id?: string | null;
+        };
+        /**
+         * MonthCoverageInfo
+         * @description Muc do day du cua du lieu so trong thang va ngay bat dau ghi.
+         */
+        MonthCoverageInfo: {
+            /**
+             * Status
+             * @default unknown
+             * @enum {string}
+             */
+            status: "unknown" | "partial" | "user_confirmed_complete";
+            /** Tracking Started On */
+            tracking_started_on?: string | null;
+        };
+        /**
+         * MonthlyBudgetConfig
+         * @description Cau hinh ngan sach chi tieu theo thang (khong tu suy tu thu nhap).
+         */
+        MonthlyBudgetConfig: {
+            /** Category Limits */
+            category_limits?: components["schemas"]["CategoryBudgetLimit"][];
+            /** Month */
+            month: string;
+            /** Total Limit Vnd */
+            total_limit_vnd?: number | null;
+        };
+        /**
          * MonthlyCashSummary
          * @description Tong hop dong tien theo thang YYYY-MM.
          */
@@ -670,12 +934,260 @@ export interface components {
             /** Text */
             text?: string | null;
         };
+        /** ProductUrlRequest */
+        ProductUrlRequest: {
+            /**
+             * Input Revision
+             * @default 1
+             */
+            input_revision: number;
+            /** Url */
+            url: string;
+        };
+        /** ProductUrlResult */
+        ProductUrlResult: {
+            /**
+             * Acquisition Source
+             * @default live
+             * @constant
+             */
+            acquisition_source: "live";
+            /**
+             * Adapter Version
+             * @default nhanam-jsonld.v1
+             */
+            adapter_version: string;
+            analysis_input?: components["schemas"]["ProductInput"] | null;
+            /**
+             * Captured At
+             * Format: date-time
+             */
+            captured_at: string;
+            /**
+             * Contract Version
+             * @default v0.1
+             * @constant
+             */
+            contract_version: "v0.1";
+            /** Currency */
+            currency?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Field Evidence */
+            field_evidence?: {
+                [key: string]: components["schemas"]["EvidenceRef"][];
+            };
+            /** Http Status */
+            http_status?: number | null;
+            /** Images */
+            images?: components["schemas"]["AcquiredImage"][];
+            /**
+             * Images Sent To Model
+             * @default 0
+             * @constant
+             */
+            images_sent_to_model: 0;
+            /** Input Revision */
+            input_revision: number;
+            /** Listed Price Vnd */
+            listed_price_vnd?: number | null;
+            /**
+             * Method
+             * @default public_jsonld
+             * @constant
+             */
+            method: "public_jsonld";
+            /** Missing Information */
+            missing_information?: string[];
+            /** Original Url */
+            original_url: string;
+            /** Platform */
+            platform?: string | null;
+            /**
+             * Price Kind
+             * @default unknown
+             * @enum {string}
+             */
+            price_kind: "exact" | "list" | "range" | "deposit" | "per_installment" | "conditional" | "unknown";
+            /** Product Name */
+            product_name?: string | null;
+            /** Raw Price */
+            raw_price?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Request Id */
+            request_id: string;
+            /**
+             * Requires User Confirmation
+             * @default true
+             * @constant
+             */
+            requires_user_confirmation: true;
+            /** Resolved Url */
+            resolved_url?: string | null;
+            /** Sku */
+            sku?: string | null;
+            /** Sources */
+            sources?: components["schemas"]["EvidenceSource"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready_for_confirmation" | "partial" | "unsupported" | "blocked" | "not_found" | "error";
+            /** Variant */
+            variant?: string | null;
+            /** Variants */
+            variants?: components["schemas"]["ProductUrlVariant"][];
+            /** Warnings */
+            warnings?: string[];
+        };
+        /** ProductUrlVariant */
+        ProductUrlVariant: {
+            /** Label */
+            label: string;
+            /** Listed Price Vnd */
+            listed_price_vnd?: number | null;
+            /** Sku */
+            sku?: string | null;
+        };
         /**
          * ProvenanceKind
          * @description Nguon goc cua du lieu hoac nhan dinh.
          * @enum {string}
          */
         ProvenanceKind: "observed" | "user_confirmed" | "assumed" | "missing";
+        /**
+         * PurchaseAdvice
+         * @description Goi y hanh dong co dieu kien sinh tu rules/template xac dinh.
+         */
+        PurchaseAdvice: {
+            /** Headline */
+            headline: string;
+            /** Next Steps */
+            next_steps?: string[];
+            /**
+             * Provenance
+             * @default deterministic_rules
+             * @constant
+             */
+            provenance: "deterministic_rules";
+            /** Recommendation Summary */
+            recommendation_summary: string;
+        };
+        /**
+         * PurchaseCheckNeedsContext
+         * @description Ngu canh nhu cau rut gon cho man Can mua (toi da 2 cau ngan + muc dich).
+         */
+        PurchaseCheckNeedsContext: {
+            /**
+             * Has Existing Alternative
+             * @default unknown
+             * @enum {string}
+             */
+            has_existing_alternative: "yes" | "no" | "unknown";
+            /**
+             * Urgency
+             * @default unknown
+             * @enum {string}
+             */
+            urgency: "urgent" | "can_wait" | "unknown";
+            /** Usage Purpose */
+            usage_purpose?: string | null;
+        };
+        /**
+         * PurchaseCheckRequest
+         * @description Dau vao cho POST /api/v1/purchase-check.
+         */
+        PurchaseCheckRequest: {
+            /**
+             * Already Recorded
+             * @default false
+             */
+            already_recorded: boolean;
+            budget?: components["schemas"]["MonthlyBudgetConfig"] | null;
+            /** Category Id */
+            category_id?: ("food" | "living" | "clothing" | "health" | "education" | "utilities" | "transport" | "telecom" | "housing" | "other_expense") | null;
+            confirmed_product: components["schemas"]["ConfirmedProduct"];
+            coverage?: components["schemas"]["MonthCoverageInfo"];
+            /** Entries */
+            entries?: components["schemas"]["LedgerEntry"][];
+            /** Missing Product Info */
+            missing_product_info?: string[];
+            /** Month */
+            month: string;
+            needs_context?: components["schemas"]["PurchaseCheckNeedsContext"];
+            /** Review Id */
+            review_id: string;
+            revisions?: components["schemas"]["SnapshotRevisions"];
+        };
+        /**
+         * PurchaseCheckResponse
+         * @description Ket qua Can mua so sanh gia da xac nhan voi ngan sach & so chi thang.
+         */
+        PurchaseCheckResponse: {
+            advice: components["schemas"]["PurchaseAdvice"];
+            /** Already Recorded */
+            already_recorded: boolean;
+            /** Category Id */
+            category_id?: ("food" | "living" | "clothing" | "health" | "education" | "utilities" | "transport" | "telecom" | "housing" | "other_expense") | null;
+            /** Category Limit Vnd */
+            category_limit_vnd?: number | null;
+            /** Category Remaining After Vnd */
+            category_remaining_after_vnd?: number | null;
+            /** Category Remaining Before Vnd */
+            category_remaining_before_vnd?: number | null;
+            /** Category Spent Vnd */
+            category_spent_vnd?: number | null;
+            category_status: components["schemas"]["CategoryCheckStatus"];
+            /** Confirmed Price Vnd */
+            confirmed_price_vnd?: number | null;
+            /**
+             * Contract Version
+             * @default v0.1
+             * @constant
+             */
+            contract_version: "v0.1";
+            coverage: components["schemas"]["MonthCoverageInfo"];
+            /**
+             * Currency
+             * @default VND
+             * @constant
+             */
+            currency: "VND";
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Missing Data */
+            missing_data?: string[];
+            /** Month */
+            month: string;
+            /** Remaining After Vnd */
+            remaining_after_vnd?: number | null;
+            /** Remaining Before Vnd */
+            remaining_before_vnd?: number | null;
+            /** Request Id */
+            request_id: string;
+            /** Review Id */
+            review_id: string;
+            revisions: components["schemas"]["SnapshotRevisions"];
+            status: components["schemas"]["PurchaseCheckStatus"];
+            /** Total Budget Vnd */
+            total_budget_vnd?: number | null;
+            /** Total Expense Vnd */
+            total_expense_vnd: number;
+            /** Total Income Vnd */
+            total_income_vnd: number;
+            /** Warnings */
+            warnings?: string[];
+        };
+        /**
+         * PurchaseCheckStatus
+         * @description Trang thai danh gia mot mon dinh mua so voi ngan sach thang.
+         * @enum {string}
+         */
+        PurchaseCheckStatus: "needs_price_confirmation" | "budget_not_set" | "within_budget" | "at_limit" | "over_budget";
         /**
          * RecurringFlow
          * @description Dong tien lap lai hang thang theo ngay neo (1..31).
@@ -831,6 +1343,27 @@ export interface components {
             simulation_start_date: string;
         };
         /**
+         * SnapshotRevisions
+         * @description Bo phien ban trang thai de frontend/backend phat hien ket qua stale.
+         */
+        SnapshotRevisions: {
+            /**
+             * Budget Revision
+             * @default 1
+             */
+            budget_revision: number;
+            /**
+             * Ledger Revision
+             * @default 1
+             */
+            ledger_revision: number;
+            /**
+             * Product Revision
+             * @default 1
+             */
+            product_revision: number;
+        };
+        /**
          * WhatIfRequest
          * @description Yeu cau dien giai cau hoi what-if bang tieng Viet.
          */
@@ -980,6 +1513,57 @@ export interface operations {
             };
         };
     };
+    summarize_monthly_budget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetSummaryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetSummaryResponse"];
+                };
+            };
+            /** @description Khong tim thay tai nguyen */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload vuot gioi han 10 MiB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Loi validate du lieu so, ngay hoac ngan sach */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     get_health: {
         parameters: {
             query?: never;
@@ -996,6 +1580,108 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    acquire_product_url: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductUrlRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductUrlResult"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    check_purchase_budget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseCheckResponse"];
+                };
+            };
+            /** @description Khong tim thay tai nguyen */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload vuot gioi han 10 MiB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Loi validate du lieu so, ngay hoac ngan sach */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };

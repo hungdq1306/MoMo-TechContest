@@ -96,7 +96,7 @@ class ProductInput(BaseModel):
         if not has_text and not has_images:
             if self.reference_url:
                 raise ValueError(
-                    "Phien ban dau chua tu dong doc URL; vui long dan mo ta san pham hoac tai len toi da 3 anh chup."
+                    "Analyze can van ban/anh; dung /api/v1/product-url de thu lay link duoc ho tro, hoac dan mo ta/tai anh."
                 )
             raise ValueError("Can it nhat van ban mo ta san pham hoac 1 anh chup man hinh.")
 

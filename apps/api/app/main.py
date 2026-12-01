@@ -1,6 +1,7 @@
 """Diem khoi chay chinh cua FastAPI backend va static SPA fallback cho Can Mua."""
 
 import logging
+import asyncio
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -13,7 +14,7 @@ from app.errors import (
     RequestIdMiddleware,
     register_exception_handlers,
 )
-from app.routes import analyze, health, simulate, what_if
+from app.routes import analyze, budget, health, product_url, simulate, what_if
 from app.schemas.common import ApiError, ApiErrorCode
 from app.services.limits import AnalysisGuard
 
@@ -35,6 +36,7 @@ def create_app() -> FastAPI:
         redoc_url="/api/redoc",
         openapi_url="/api/openapi.json",
     )
+    app.state.url_acquisition_slots = asyncio.Semaphore(2)
 
     # Trang thai gioi han rieng cho moi app instance (per-process, xem docs/10).
     app.state.analysis_guard = AnalysisGuard(
@@ -50,6 +52,8 @@ def create_app() -> FastAPI:
     # Dang ky cac route API truoc moi handler static/SPA
     app.include_router(health.router, prefix=API_V1_PREFIX)
     app.include_router(analyze.router, prefix=API_V1_PREFIX)
+    app.include_router(budget.router, prefix=API_V1_PREFIX)
+    app.include_router(product_url.router, prefix=API_V1_PREFIX)
     app.include_router(simulate.router, prefix=API_V1_PREFIX)
     app.include_router(what_if.router, prefix=API_V1_PREFIX)
 

@@ -1,6 +1,45 @@
 {
   "components": {
     "schemas": {
+      "AcquiredImage": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          },
+          "source_url": {
+            "title": "Source Url",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "discovered",
+              "downloaded",
+              "unavailable"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_url",
+          "source_id",
+          "state"
+        ],
+        "title": "AcquiredImage",
+        "type": "object"
+      },
       "AnalysisResult": {
         "description": "Ket qua phan tich dau ra cua POST /api/v1/analyze.",
         "properties": {
@@ -172,6 +211,186 @@
         "title": "ApiErrorDetail",
         "type": "object"
       },
+      "BudgetSummaryRequest": {
+        "description": "Dau vao cho POST /api/v1/budget-summary.",
+        "properties": {
+          "budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MonthlyBudgetConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/MonthCoverageInfo"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerEntry"
+            },
+            "maxItems": 2000,
+            "title": "Entries",
+            "type": "array"
+          },
+          "month": {
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "title": "Month",
+            "type": "string"
+          },
+          "revisions": {
+            "$ref": "#/components/schemas/SnapshotRevisions"
+          }
+        },
+        "required": [
+          "month"
+        ],
+        "title": "BudgetSummaryRequest",
+        "type": "object"
+      },
+      "BudgetSummaryResponse": {
+        "description": "Ket qua tong hop thang cho man Thu/chi, Lich, Bao cao va Ngan sach.",
+        "properties": {
+          "budget_status": {
+            "$ref": "#/components/schemas/BudgetSummaryStatus"
+          },
+          "category_totals": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryLedgerSummary"
+            },
+            "title": "Category Totals",
+            "type": "array"
+          },
+          "contract_version": {
+            "const": "v0.1",
+            "default": "v0.1",
+            "title": "Contract Version",
+            "type": "string"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/MonthCoverageInfo"
+          },
+          "currency": {
+            "const": "VND",
+            "default": "VND",
+            "title": "Currency",
+            "type": "string"
+          },
+          "daily_totals": {
+            "items": {
+              "$ref": "#/components/schemas/DailyLedgerTotal"
+            },
+            "title": "Daily Totals",
+            "type": "array"
+          },
+          "entry_count_in_month": {
+            "minimum": 0.0,
+            "title": "Entry Count In Month",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "ignored_other_month_count": {
+            "minimum": 0.0,
+            "title": "Ignored Other Month Count",
+            "type": "integer"
+          },
+          "month": {
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "title": "Month",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "recorded_net_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": -9007199254740991.0,
+            "title": "Recorded Net Vnd",
+            "type": "integer"
+          },
+          "remaining_budget_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": -9007199254740991.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Budget Vnd"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "revisions": {
+            "$ref": "#/components/schemas/SnapshotRevisions"
+          },
+          "total_budget_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Budget Vnd"
+          },
+          "total_expense_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Total Expense Vnd",
+            "type": "integer"
+          },
+          "total_income_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Total Income Vnd",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "request_id",
+          "month",
+          "revisions",
+          "coverage",
+          "total_income_vnd",
+          "total_expense_vnd",
+          "recorded_net_vnd",
+          "entry_count_in_month",
+          "ignored_other_month_count",
+          "budget_status",
+          "generated_at"
+        ],
+        "title": "BudgetSummaryResponse",
+        "type": "object"
+      },
+      "BudgetSummaryStatus": {
+        "description": "Trang thai tong ngan sach chi tieu thang so voi chi da ghi.",
+        "enum": [
+          "not_set",
+          "within_budget",
+          "at_limit",
+          "over_budget"
+        ],
+        "title": "BudgetSummaryStatus",
+        "type": "string"
+      },
       "CapabilityStatus": {
         "description": "Trang thai san sang cua tung nhom nang luc he thong (khong chua secret).",
         "properties": {
@@ -270,6 +489,141 @@
           "event_date"
         ],
         "title": "CashEvent",
+        "type": "object"
+      },
+      "CategoryBudgetLimit": {
+        "description": "Han muc chi tuy chon cho mot danh muc trong thang.",
+        "properties": {
+          "category_id": {
+            "enum": [
+              "food",
+              "living",
+              "clothing",
+              "health",
+              "education",
+              "utilities",
+              "transport",
+              "telecom",
+              "housing",
+              "other_expense"
+            ],
+            "title": "Category Id",
+            "type": "string"
+          },
+          "limit_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Limit Vnd",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "category_id",
+          "limit_vnd"
+        ],
+        "title": "CategoryBudgetLimit",
+        "type": "object"
+      },
+      "CategoryCheckStatus": {
+        "description": "Trang thai rieng cua han muc danh muc khi Can mua.",
+        "enum": [
+          "category_not_selected",
+          "limit_not_set",
+          "needs_price_confirmation",
+          "within_limit",
+          "at_limit",
+          "over_limit"
+        ],
+        "title": "CategoryCheckStatus",
+        "type": "string"
+      },
+      "CategoryLedgerSummary": {
+        "description": "Tong hop thu/chi theo danh muc, ty le trinh bay va han muc neu co.",
+        "properties": {
+          "category_id": {
+            "enum": [
+              "food",
+              "living",
+              "clothing",
+              "health",
+              "education",
+              "utilities",
+              "transport",
+              "telecom",
+              "housing",
+              "other_expense",
+              "salary",
+              "bonus",
+              "other_income"
+            ],
+            "title": "Category Id",
+            "type": "string"
+          },
+          "direction": {
+            "enum": [
+              "inflow",
+              "outflow"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "entry_count": {
+            "minimum": 0.0,
+            "title": "Entry Count",
+            "type": "integer"
+          },
+          "limit_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Vnd"
+          },
+          "over_limit": {
+            "default": false,
+            "title": "Over Limit",
+            "type": "boolean"
+          },
+          "remaining_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": -9007199254740991.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Vnd"
+          },
+          "share_percent": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Share Percent",
+            "type": "number"
+          },
+          "total_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Total Vnd",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "category_id",
+          "direction",
+          "total_vnd",
+          "share_percent",
+          "entry_count"
+        ],
+        "title": "CategoryLedgerSummary",
         "type": "object"
       },
       "ConfirmedProduct": {
@@ -526,6 +880,48 @@
           "below_zero"
         ],
         "title": "DailyBalancePoint",
+        "type": "object"
+      },
+      "DailyLedgerTotal": {
+        "description": "Tong thu va chi da ghi trong mot ngay thuoc thang dang xem.",
+        "properties": {
+          "entry_count": {
+            "minimum": 1.0,
+            "title": "Entry Count",
+            "type": "integer"
+          },
+          "inflow_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Inflow Vnd",
+            "type": "integer"
+          },
+          "net_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": -9007199254740991.0,
+            "title": "Net Vnd",
+            "type": "integer"
+          },
+          "occurred_on": {
+            "format": "date",
+            "title": "Occurred On",
+            "type": "string"
+          },
+          "outflow_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Outflow Vnd",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "occurred_on",
+          "inflow_vnd",
+          "outflow_vnd",
+          "net_vnd",
+          "entry_count"
+        ],
+        "title": "DailyLedgerTotal",
         "type": "object"
       },
       "EvidenceItem": {
@@ -1061,6 +1457,153 @@
         "title": "ImageAttachment",
         "type": "object"
       },
+      "LedgerEntry": {
+        "description": "Mot khoan thu hoac chi da xac nhan luu trong so.",
+        "properties": {
+          "amount_vnd": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 9007199254740991.0,
+            "title": "Amount Vnd",
+            "type": "integer"
+          },
+          "category_id": {
+            "enum": [
+              "food",
+              "living",
+              "clothing",
+              "health",
+              "education",
+              "utilities",
+              "transport",
+              "telecom",
+              "housing",
+              "other_expense",
+              "salary",
+              "bonus",
+              "other_income"
+            ],
+            "title": "Category Id",
+            "type": "string"
+          },
+          "direction": {
+            "enum": [
+              "inflow",
+              "outflow"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "entry_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Entry Id",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "occurred_on": {
+            "format": "date",
+            "title": "Occurred On",
+            "type": "string"
+          },
+          "source_review_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Review Id"
+          }
+        },
+        "required": [
+          "entry_id",
+          "direction",
+          "amount_vnd",
+          "occurred_on",
+          "category_id"
+        ],
+        "title": "LedgerEntry",
+        "type": "object"
+      },
+      "MonthCoverageInfo": {
+        "description": "Muc do day du cua du lieu so trong thang va ngay bat dau ghi.",
+        "properties": {
+          "status": {
+            "default": "unknown",
+            "enum": [
+              "unknown",
+              "partial",
+              "user_confirmed_complete"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tracking_started_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking Started On"
+          }
+        },
+        "title": "MonthCoverageInfo",
+        "type": "object"
+      },
+      "MonthlyBudgetConfig": {
+        "description": "Cau hinh ngan sach chi tieu theo thang (khong tu suy tu thu nhap).",
+        "properties": {
+          "category_limits": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryBudgetLimit"
+            },
+            "maxItems": 10,
+            "title": "Category Limits",
+            "type": "array"
+          },
+          "month": {
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "title": "Month",
+            "type": "string"
+          },
+          "total_limit_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Limit Vnd"
+          }
+        },
+        "required": [
+          "month"
+        ],
+        "title": "MonthlyBudgetConfig",
+        "type": "object"
+      },
       "MonthlyCashSummary": {
         "description": "Tong hop dong tien theo thang YYYY-MM.",
         "properties": {
@@ -1523,6 +2066,336 @@
         "title": "ProductInput",
         "type": "object"
       },
+      "ProductUrlRequest": {
+        "properties": {
+          "input_revision": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Input Revision",
+            "type": "integer"
+          },
+          "url": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "ProductUrlRequest",
+        "type": "object"
+      },
+      "ProductUrlResult": {
+        "properties": {
+          "acquisition_source": {
+            "const": "live",
+            "default": "live",
+            "title": "Acquisition Source",
+            "type": "string"
+          },
+          "adapter_version": {
+            "default": "nhanam-jsonld.v1",
+            "title": "Adapter Version",
+            "type": "string"
+          },
+          "analysis_input": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "captured_at": {
+            "format": "date-time",
+            "title": "Captured At",
+            "type": "string"
+          },
+          "contract_version": {
+            "const": "v0.1",
+            "default": "v0.1",
+            "title": "Contract Version",
+            "type": "string"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "field_evidence": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/EvidenceRef"
+              },
+              "type": "array"
+            },
+            "title": "Field Evidence",
+            "type": "object"
+          },
+          "http_status": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Http Status"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/AcquiredImage"
+            },
+            "maxItems": 3,
+            "title": "Images",
+            "type": "array"
+          },
+          "images_sent_to_model": {
+            "const": 0,
+            "default": 0,
+            "title": "Images Sent To Model",
+            "type": "integer"
+          },
+          "input_revision": {
+            "title": "Input Revision",
+            "type": "integer"
+          },
+          "listed_price_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listed Price Vnd"
+          },
+          "method": {
+            "const": "public_jsonld",
+            "default": "public_jsonld",
+            "title": "Method",
+            "type": "string"
+          },
+          "missing_information": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Information",
+            "type": "array"
+          },
+          "original_url": {
+            "title": "Original Url",
+            "type": "string"
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform"
+          },
+          "price_kind": {
+            "default": "unknown",
+            "enum": [
+              "exact",
+              "list",
+              "range",
+              "deposit",
+              "per_installment",
+              "conditional",
+              "unknown"
+            ],
+            "title": "Price Kind",
+            "type": "string"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "raw_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Price"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "requires_user_confirmation": {
+            "const": true,
+            "default": true,
+            "title": "Requires User Confirmation",
+            "type": "boolean"
+          },
+          "resolved_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved Url"
+          },
+          "sku": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceSource"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "ready_for_confirmation",
+              "partial",
+              "unsupported",
+              "blocked",
+              "not_found",
+              "error"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "variant": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variant"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/ProductUrlVariant"
+            },
+            "maxItems": 20,
+            "title": "Variants",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "request_id",
+          "input_revision",
+          "status",
+          "original_url",
+          "captured_at"
+        ],
+        "title": "ProductUrlResult",
+        "type": "object"
+      },
+      "ProductUrlVariant": {
+        "properties": {
+          "label": {
+            "maxLength": 300,
+            "title": "Label",
+            "type": "string"
+          },
+          "listed_price_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listed Price Vnd"
+          },
+          "sku": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "title": "ProductUrlVariant",
+        "type": "object"
+      },
       "ProvenanceKind": {
         "description": "Nguon goc cua du lieu hoac nhan dinh.",
         "enum": [
@@ -1532,6 +2405,405 @@
           "missing"
         ],
         "title": "ProvenanceKind",
+        "type": "string"
+      },
+      "PurchaseAdvice": {
+        "description": "Goi y hanh dong co dieu kien sinh tu rules/template xac dinh.",
+        "properties": {
+          "headline": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Headline",
+            "type": "string"
+          },
+          "next_steps": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Next Steps",
+            "type": "array"
+          },
+          "provenance": {
+            "const": "deterministic_rules",
+            "default": "deterministic_rules",
+            "title": "Provenance",
+            "type": "string"
+          },
+          "recommendation_summary": {
+            "maxLength": 800,
+            "minLength": 1,
+            "title": "Recommendation Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "headline",
+          "recommendation_summary"
+        ],
+        "title": "PurchaseAdvice",
+        "type": "object"
+      },
+      "PurchaseCheckNeedsContext": {
+        "description": "Ngu canh nhu cau rut gon cho man Can mua (toi da 2 cau ngan + muc dich).",
+        "properties": {
+          "has_existing_alternative": {
+            "default": "unknown",
+            "enum": [
+              "yes",
+              "no",
+              "unknown"
+            ],
+            "title": "Has Existing Alternative",
+            "type": "string"
+          },
+          "urgency": {
+            "default": "unknown",
+            "enum": [
+              "urgent",
+              "can_wait",
+              "unknown"
+            ],
+            "title": "Urgency",
+            "type": "string"
+          },
+          "usage_purpose": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage Purpose"
+          }
+        },
+        "title": "PurchaseCheckNeedsContext",
+        "type": "object"
+      },
+      "PurchaseCheckRequest": {
+        "description": "Dau vao cho POST /api/v1/purchase-check.",
+        "properties": {
+          "already_recorded": {
+            "default": false,
+            "title": "Already Recorded",
+            "type": "boolean"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MonthlyBudgetConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "enum": [
+                  "food",
+                  "living",
+                  "clothing",
+                  "health",
+                  "education",
+                  "utilities",
+                  "transport",
+                  "telecom",
+                  "housing",
+                  "other_expense"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "confirmed_product": {
+            "$ref": "#/components/schemas/ConfirmedProduct"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/MonthCoverageInfo"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerEntry"
+            },
+            "maxItems": 2000,
+            "title": "Entries",
+            "type": "array"
+          },
+          "missing_product_info": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Missing Product Info",
+            "type": "array"
+          },
+          "month": {
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "title": "Month",
+            "type": "string"
+          },
+          "needs_context": {
+            "$ref": "#/components/schemas/PurchaseCheckNeedsContext"
+          },
+          "review_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Review Id",
+            "type": "string"
+          },
+          "revisions": {
+            "$ref": "#/components/schemas/SnapshotRevisions"
+          }
+        },
+        "required": [
+          "review_id",
+          "month",
+          "confirmed_product"
+        ],
+        "title": "PurchaseCheckRequest",
+        "type": "object"
+      },
+      "PurchaseCheckResponse": {
+        "description": "Ket qua Can mua so sanh gia da xac nhan voi ngan sach & so chi thang.",
+        "properties": {
+          "advice": {
+            "$ref": "#/components/schemas/PurchaseAdvice"
+          },
+          "already_recorded": {
+            "title": "Already Recorded",
+            "type": "boolean"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "enum": [
+                  "food",
+                  "living",
+                  "clothing",
+                  "health",
+                  "education",
+                  "utilities",
+                  "transport",
+                  "telecom",
+                  "housing",
+                  "other_expense"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "category_limit_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Limit Vnd"
+          },
+          "category_remaining_after_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": -9007199254740991.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Remaining After Vnd"
+          },
+          "category_remaining_before_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": -9007199254740991.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Remaining Before Vnd"
+          },
+          "category_spent_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Spent Vnd"
+          },
+          "category_status": {
+            "$ref": "#/components/schemas/CategoryCheckStatus"
+          },
+          "confirmed_price_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed Price Vnd"
+          },
+          "contract_version": {
+            "const": "v0.1",
+            "default": "v0.1",
+            "title": "Contract Version",
+            "type": "string"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/MonthCoverageInfo"
+          },
+          "currency": {
+            "const": "VND",
+            "default": "VND",
+            "title": "Currency",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "missing_data": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Data",
+            "type": "array"
+          },
+          "month": {
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "title": "Month",
+            "type": "string"
+          },
+          "remaining_after_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": -9007199254740991.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining After Vnd"
+          },
+          "remaining_before_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": -9007199254740991.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Before Vnd"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "review_id": {
+            "title": "Review Id",
+            "type": "string"
+          },
+          "revisions": {
+            "$ref": "#/components/schemas/SnapshotRevisions"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PurchaseCheckStatus"
+          },
+          "total_budget_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Budget Vnd"
+          },
+          "total_expense_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Total Expense Vnd",
+            "type": "integer"
+          },
+          "total_income_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Total Income Vnd",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "request_id",
+          "review_id",
+          "month",
+          "revisions",
+          "coverage",
+          "already_recorded",
+          "status",
+          "total_income_vnd",
+          "total_expense_vnd",
+          "category_status",
+          "advice",
+          "generated_at"
+        ],
+        "title": "PurchaseCheckResponse",
+        "type": "object"
+      },
+      "PurchaseCheckStatus": {
+        "description": "Trang thai danh gia mot mon dinh mua so voi ngan sach thang.",
+        "enum": [
+          "needs_price_confirmation",
+          "budget_not_set",
+          "within_budget",
+          "at_limit",
+          "over_budget"
+        ],
+        "title": "PurchaseCheckStatus",
         "type": "string"
       },
       "RecurringFlow": {
@@ -1863,6 +3135,31 @@
         "title": "SimulationResult",
         "type": "object"
       },
+      "SnapshotRevisions": {
+        "description": "Bo phien ban trang thai de frontend/backend phat hien ket qua stale.",
+        "properties": {
+          "budget_revision": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Budget Revision",
+            "type": "integer"
+          },
+          "ledger_revision": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Ledger Revision",
+            "type": "integer"
+          },
+          "product_revision": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Product Revision",
+            "type": "integer"
+          }
+        },
+        "title": "SnapshotRevisions",
+        "type": "object"
+      },
       "WhatIfRequest": {
         "description": "Yeu cau dien giai cau hoi what-if bang tieng Viet.",
         "properties": {
@@ -2095,6 +3392,68 @@
         ]
       }
     },
+    "/api/v1/budget-summary": {
+      "post": {
+        "description": "Tong hop bang ham dung chung trong finance_engine (stateless, khong luu server).",
+        "operationId": "summarize_monthly_budget",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BudgetSummaryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetSummaryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Khong tim thay tai nguyen"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Payload vuot gioi han 10 MiB"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Loi validate du lieu so, ngay hoac ngan sach"
+          }
+        },
+        "summary": "Tong hop thu/chi da ghi va ngan sach con lai cua thang",
+        "tags": [
+          "budget"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "description": "Tra ve trang thai liveness va capability (tuyet doi khong chua secret).",
@@ -2114,6 +3473,129 @@
         "summary": "Kiem tra liveness va trang thai capability cua he thong",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/api/v1/product-url": {
+      "post": {
+        "operationId": "acquire_product_url",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductUrlRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductUrlResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Gateway Timeout"
+          }
+        },
+        "summary": "Acquire Product Url",
+        "tags": [
+          "product acquisition"
+        ]
+      }
+    },
+    "/api/v1/purchase-check": {
+      "post": {
+        "description": "Tinh phan ngan sach con truoc/sau gia dinh va sinh goi y theo rules/facts.",
+        "operationId": "check_purchase_budget",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseCheckResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Khong tim thay tai nguyen"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Payload vuot gioi han 10 MiB"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Loi validate du lieu so, ngay hoac ngan sach"
+          }
+        },
+        "summary": "Danh gia mot mon dinh mua theo ngan sach va so chi thang",
+        "tags": [
+          "budget"
         ]
       }
     },

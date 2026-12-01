@@ -1,3 +1,28 @@
+# Quy tắc ngân sách & số học P0 — Không đồng nhất ngân sách và số dư
+
+> **2026-12-01 · budget-first.v1 · ĐÃ PHÊ DUYỆT & TRIỂN KHAI P0.**
+
+[Đặc tả đầy đủ](15-product-realignment.md)
+
+Logic xác định tập trung tại [apps/api/app/services/finance_engine.py](../apps/api/app/services/finance_engine.py) (`aggregate_monthly_ledger`, `summarize_monthly_budget`, `evaluate_purchase_check`); đồng thời giữ nguyên `simulate_cashflow` và toàn bộ Golden Case / 14 edge cases `v0.1` để bảo toàn tương thích ngược.
+
+| Đại lượng | Nguồn / công thức | Ranh giới triển khai |
+| --- | --- | --- |
+| `I` / `E` | Thu / chi đã ghi đúng `YYYY-MM` | Bỏ qua khoản ngoài tháng (`ignored_other_month_count`), không gồm draft hay món đang cân nhắc |
+| `recorded_net_vnd` | `I - E` | Chỉ là hiệu số thu − chi đã ghi; UI ghi rõ không phải số dư ví hay ngân sách |
+| `B` (`total_limit_vnd`) | Tổng ngân sách chi tháng (nullable `>= 0`) | `null` (`not_set` / `budget_not_set`) tách biệt hẳn `0 đ`; không suy từ `I` |
+| `P` (`confirmed_price_vnd`) | Giá thực trả đã tích xác nhận | Nếu `is_price_confirmed = false` hoặc `null` -> `needs_price_confirmation`, không trừ giả định |
+| `remaining_before` / `after` | `B - E` và `B - E - P` (chỉ còn trước và sau) | Giữ nguyên số âm khi vượt trần (`< 0` -> `over_budget`, `0` -> `at_limit`); không clamp về 0 |
+| Hạn mức danh mục `L` | `L - Ec - P` (tùy chọn, độc lập) | Không cộng dồn vào `B`; nếu `already_recorded = true` thì không trừ `P` lần thứ hai |
+
+Golden Case P0 (`B = 5.000.000`, `E = 3.200.000`, `I = 8.000.000`, `L_education = 1.000.000`, `Ec = 300.000`, `P = 900.000`): trước mua `+1.800.000 đ`, sau mua `+900.000 đ` (`within_budget`), danh mục Học tập còn `-200.000 đ` (`over_limit`). Coverage `unknown` / `partial` luôn kèm lưu ý chỉ tính theo sổ đã ghi. Mọi phép tính dùng số nguyên VND và kiểm tra vượt ngưỡng `MAX_SAFE_INT_JS` (`9_007_199_254_740_991`).
+
+---
+
+## Tham chiếu v0.1 còn phục vụ tương thích và vận hành
+
+> Nội dung dưới bảo toàn từ lúc khảo sát. Yêu cầu wizard hồ sơ/5 phương án không là hướng mặc định mới sau khi đề xuất được duyệt. Chứng cứ test giữ nguyên thời điểm cũ, không tự nghiệm thu BF-*.
+
 # Quy tắc tài chính & Golden Case — Cân Mua
 
 - **Owner:** Developer B

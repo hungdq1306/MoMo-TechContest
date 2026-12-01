@@ -1,3 +1,17 @@
+# Hướng dẫn môi trường & phát triển P0
+
+> **2026-12-01 · budget-first.v1 · ĐÃ PHÊ DUYỆT & TRIỂN KHAI P0.**
+
+[Đặc tả đầy đủ](15-product-realignment.md)
+
+Giữ nguyên runtime/lockfile/bootstrap/env paths và guard mock/live hiện có (`uv` Python 3.11.6 + `pnpm` Node 26). Nhập tay trên toàn bộ 5 tab **Thu/chi · Lịch · Cân mua · Báo cáo · Ngân sách** chạy thật ngay cả khi chưa đặt `GEMINI_API_KEY`; trích xuất AI tùy chọn vẫn dùng `GEMINI_API_KEY` + `AI_MODEL` trong `apps/api/.env`. Ghi chú: `scripts/evaluate.py` và `fixtures/eval/` không tồn tại trong repository này.
+
+---
+
+## Tham chiếu v0.1 còn phục vụ tương thích và vận hành
+
+> Nội dung dưới bảo toàn từ lúc khảo sát. Yêu cầu wizard hồ sơ/5 phương án không là hướng mặc định mới sau khi đề xuất được duyệt. Chứng cứ test giữ nguyên thời điểm cũ, không tự nghiệm thu BF-*.
+
 # Hướng dẫn phát triển cục bộ — Cân Mua
 
 - **Owner:** Developer B

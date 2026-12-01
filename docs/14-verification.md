@@ -1,3 +1,55 @@
+# Kiểm chứng và bảo trì tài liệu — Cân Mua
+
+## Dọn tệp sau triển khai P0 — 2026-12-01
+
+Đã rà import frontend, test và tham chiếu tài liệu. Giữ wizard v0.1 vì LegacyPurchaseWizard còn được regression tests sử dụng; draftDefaults/storage còn phục vụ chuyển đổi dữ liệu. Giữ API, generated contracts, golden/edge fixtures, tests và tài liệu brand.
+
+Gỡ master prompt chuyển hướng đã dùng xong, các script/snapshot tài liệu tạm và report eval thử trong tmp. Bỏ các bản tài liệu v0.1 bị chép lặp, nhưng giữ công thức engine tương thích, hướng dẫn môi trường/deploy và chứng cứ kiểm thử lịch sử. Giữ bộ PDF/ZIP hồ sơ nộp vì đây là deliverable, không tự xem là rác.
+
+Đây là thay đổi dọn tài liệu/tệp tạm, không sửa logic ứng dụng. Kiểm import và liên kết sau dọn riêng; các số test lịch sử bên dưới không phải lần chạy mới.
+
+---
+
+# Báo cáo kiểm chứng P0 (2026-12-01 — Sổ thu/chi & Cân mua)
+
+> **2026-12-01 · budget-first.v1 · ĐÃ TRIỂN KHAI & KIỂM CHỨNG P0 (CỤC BỘ).**
+
+[Đặc tả đầy đủ](15-product-realignment.md) · [Kế hoạch chất lượng](09-quality-plan.md) · [Traceability](traceability.json)
+
+Môi trường kiểm thử thực tế: Windows (`win32`), Python `3.11.6` (`uv`), Node `v26.13.1`, `pnpm 10.34.9`; `GEMINI_API_KEY` và `AI_MODEL` tại `apps/api/.env` hiện để trống (`NOT_CONFIGURED`) nên `/api/v1/analyze` trả `503 PROVIDER_NOT_CONFIGURED`, trong khi toàn bộ luồng sổ thu/chi và Cân mua nhập tay chạy thật end-to-end.
+
+## 1. Kết quả kiểm chứng tự động P0 & hồi quy (sau lần sửa code cuối)
+
+| Hạng mục | Lệnh thực chạy | Exit | Trạng thái | Kết quả quan sát thực tế |
+| --- | --- | ---: | --- | --- |
+| Contract drift | `python scripts/check_contracts.py` | `0` | `VERIFIED` | `contracts/openapi.json` & `apps/web/src/generated/api.ts` khớp 100% FastAPI (`POST /api/v1/budget-summary`, `POST /api/v1/purchase-check`, các route `v0.1` giữ nguyên). |
+| Fixtures validation | `python scripts/validate_fixtures.py` | `0` | `VERIFIED` | 11 fixture API (`scenario_budget_summary_golden.json`, `scenario_purchase_check_golden.json` + 9 file v0.1) + `golden_case.json` + `edge_cases.json` (14 cases) hợp lệ. |
+| Backend `pytest` | `uv run --directory apps/api pytest -q` | `0` | `VERIFIED` | **`65 passed in 4.28s`**: số học nguyên VND Golden (`5M − 3.2M − 0.9M = 900k`, nhóm `-200k`), `null` vs `0`, `0` vs `-1`, `needs_price_confirmation`, `already_recorded` không trừ lặp, duplicate/overflow `MAX_SAFE_INT_JS`, cộng toàn bộ hồi quy `v0.1`. |
+| Frontend `typecheck` | `pnpm typecheck` | `0` | `VERIFIED` | `tsc --noEmit` pass hoàn toàn với generated types từ OpenAPI. |
+| Frontend `vitest` | `pnpm --filter @can-mua/web test` | `0` | `VERIFIED` | **`7 files, 28 passed in 13.99s`**: P0 CRUD (`Thu/chi`), `Lịch`, `Báo cáo`, `Ngân sách`, `Cân mua` Golden + `Để sau` + `Đã mua — ghi khoản chi` idempotent/disabled, chống vòng lặp vô hạn, `AbortController`, cross-tab `StorageEvent`, opt-in `can_mua_ledger_v1`, migration chọn lọc giữ `can_mua_saved_profile_v1`, cộng regression `LegacyPurchaseWizard`. |
+| Production build & purity | `pnpm build` + quét `dist/assets/*.js` | `0` | `VERIFIED` | Build sạch (`dist/assets/index-BUwWSKk_.js` `755.42 kB`, CSS `40.03 kB`); quét bundle xác nhận **0** chuỗi mock/fixture (`PROD_BUNDLE_PURE_OK`). Lệnh `vite build --mode mock` bị chặn (exit `1`). |
+| Server HTTP smoke | `python scripts/smoke.py` | `0` | `VERIFIED` | `/health` `200`, `/simulate` `200`, `/budget-summary` `200` (`E=3200000, remaining=1800000`), `/purchase-check` `200` (`after=900000, cat_after=-200000`), `/analyze` `503 PROVIDER_NOT_CONFIGURED` (không fallback), `/what-if` `501`, `/api/khong-ton-tai` `404` JSON, `/` `200` static không nhãn mock. |
+
+## 2. Kết quả QA trình duyệt Chrome DevTools MCP (`http://127.0.0.1:8000`)
+
+- **Phạm vi:** Thực chạy trên bản build production live (`STAGE=mvp`, build trước tinh chỉnh 1 nhãn copy *"Ngân sách còn hiện tại"* / giải thích `already_recorded`, mã nguồn sau đó đã kiểm tra lại toàn bộ qua chuỗi tự động ở Mục 1).
+- **Mobile `390x844`:** Zero console errors; không có nhãn mock; logo `Cân Mua` hiển thị cân trắng trên nền `#A50064`; nút `Lưu khoản chi` nằm gọn trên thanh điều hướng đáy; không lỗi tràn ngang; nhập 3 giao dịch (`2.900.000`, `300.000`, `8.000.000`) ghi đúng **4** request `POST /api/v1/budget-summary` đều HTTP `200` (**0** vòng lặp).
+- **Desktop `1280x800`:** `Báo cáo` render đúng `8.000.000 ₫` / `3.200.000 ₫` / `4.800.000 ₫` cùng chú thích không phải số dư ví & cột biểu đồ `Ăn uống` / `Học tập` đúng tỉ lệ; `Lịch` hiện KPI + badge `+8tr` / `-3.2tr` tại ô ngày; `Ngân sách` lưu trần `5.000.000 ₫` + nhóm `Học tập` `1.000.000 ₫`; `Cân mua` cho kết quả `900.000 ₫` / `-200.000 ₫` và sau khi bấm `Đã mua — ghi khoản chi` -> `Xác nhận lưu khoản chi` giữ bảng kết quả với nút `Đã ghi khoản chi cho món này` ở trạng thái disabled (`already_recorded=true`). Điều hướng bàn phím `Tab` đi đúng qua 5 tab & form.
+
+## 3. Hạng mục chưa chạy / phụ thuộc môi trường ngoài
+
+| Hạng mục | Trạng thái | Ghi chú thực tế |
+| --- | --- | --- |
+| Trích xuất ảnh/text AI live qua Gemini (`/analyze`) | `NOT_RUN` (trong đợt P0) | `GEMINI_API_KEY` cục bộ đang trống (`/analyze` trả `503` trung thực); luồng Cân mua nhập tay hoạt động đầy đủ không cần key. |
+| Docker local build & Deploy Render / URL công khai | `NOT_RUN` | Chưa thực hiện commit/push/deploy trong lượt triển khai cục bộ này. |
+| Tài liệu/video/slide nộp bài cuối cùng | `PENDING` | Chờ deploy URL live & key nếu muốn quay bản AI live. |
+
+---
+
+## Tham chiếu v0.1 còn phục vụ tương thích và vận hành
+
+> Nội dung dưới bảo toàn từ lúc khảo sát. Yêu cầu wizard hồ sơ/5 phương án không là hướng mặc định mới sau khi đề xuất được duyệt. Chứng cứ test giữ nguyên thời điểm cũ, không tự nghiệm thu BF-*.
+
 # Báo cáo kiểm chứng thực tế — Cân Mua
 
 - **Owner:** Developer B (nhận kết quả frontend từ Developer A khi vào MVP)
@@ -69,3 +121,7 @@ Môi trường: Windows, Python `3.11.6` (uv `0.12.21`), Node `v26.13.1` + pnpm 
 2. **Cung cấp tài khoản hosting container** cho Developer B triển khai bản staging sớm cuối Ngày 1 (`T-08`).
 3. **Bật Docker Desktop** nếu muốn chạy `docker build` và kiểm tra container cục bộ trước khi đẩy lên hosting.
 4. **Lưu ý cổng `8000` cục bộ:** Trên máy hiện tại cổng `127.0.0.1:8000` đang có tiến trình khác lắng nghe; khi Developer B chạy `uvicorn`, cần dừng tiến trình chiếm cổng 8000 hoặc truyền `--port` khác (cập nhật `VITE_DEV_PROXY_TARGET` nếu đổi cổng dev).
+
+## Product URL ingestion — kiểm chứng 2026-12-01
+
+67 backend tests PASS, 6 HTTP cases deselected; 32 frontend tests PASS / 8 files. Typecheck/build/contract drift và fixture validator PASS; xem [16-product-url-ingestion.md](16-product-url-ingestion.md) để phân biệt parser, runtime acquisition, AI thật và browser. Một URL sản phẩm thật được thử DNS hai lần, không có HTTP response: `DNS_UNAVAILABLE`. Escalation bị automatic approval review từ chối (sandbox_approval disabled). Pillow chưa cài; ASGI probe bị treo rồi dừng, chưa xác định nguyên nhân; browser native pipe unavailable. Không kết luận P0 live hoàn tất, không commit/push/deploy.

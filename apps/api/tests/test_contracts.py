@@ -25,12 +25,19 @@ def test_openapi_declares_required_endpoints_statuses_and_errors() -> None:
     paths = spec["paths"]
     assert "/api/v1/health" in paths
     assert "/api/v1/analyze" in paths
+    assert "/api/v1/budget-summary" in paths
+    assert "/api/v1/purchase-check" in paths
     assert "/api/v1/simulate" in paths
     assert "/api/v1/what-if" in paths
 
     for endpoint in ("/api/v1/analyze", "/api/v1/simulate", "/api/v1/what-if"):
         responses = paths[endpoint]["post"]["responses"]
         for code in ("200", "404", "413", "422", "429", "501", "503", "504"):
+            assert code in responses, f"{endpoint} thieu response status {code} trong OpenAPI"
+
+    for endpoint in ("/api/v1/budget-summary", "/api/v1/purchase-check"):
+        responses = paths[endpoint]["post"]["responses"]
+        for code in ("200", "404", "413", "422"):
             assert code in responses, f"{endpoint} thieu response status {code} trong OpenAPI"
 
     schemas = spec["components"]["schemas"]
@@ -47,5 +54,11 @@ def test_openapi_declares_required_endpoints_statuses_and_errors() -> None:
         "SimulationResult",
         "ScenarioPatch",
         "ApiError",
+        "LedgerEntry",
+        "MonthlyBudgetConfig",
+        "BudgetSummaryRequest",
+        "BudgetSummaryResponse",
+        "PurchaseCheckRequest",
+        "PurchaseCheckResponse",
     ):
         assert required_dto in schemas, f"Thieu DTO {required_dto} trong OpenAPI schemas"

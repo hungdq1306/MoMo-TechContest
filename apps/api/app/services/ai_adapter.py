@@ -424,7 +424,7 @@ def postprocess(
             f"Da loai {len(dropped)} tham chieu khong khop nguon dau vao (hau kiem source_id)."
         )
     if payload.reference_url:
-        warnings.append("URL tham chieu khong duoc tai tu dong; chi dung thong tin ban dan hoac anh chup.")
+        warnings.append("Bo phan tich AI khong tu mo URL; chi doc van ban/anh duoc gui kem, ke ca du lieu da thu thap tu nguon.")
     warnings.append("Thong tin do AI trich xuat; vui long kiem tra va xac nhan gia, bien the truoc khi mo phong.")
 
     has_price = product.estimated_total_price_vnd is not None or product.listed_price_vnd is not None

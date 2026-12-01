@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field
 
 API_ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = API_ROOT.parent.parent
@@ -38,6 +39,14 @@ class Settings(BaseSettings):
     max_image_bytes: int = 2 * 1024 * 1024
     max_request_bytes: int = 10 * 1024 * 1024
     max_text_chars: int = 20_000
+
+    # Public product preview: fixed source allowlist lives in product_url.py.
+    url_acquisition_budget_seconds: int = Field(default=25, ge=1, le=25)
+    url_fetch_timeout_seconds: int = Field(default=8, ge=1, le=8)
+    url_max_redirects: int = Field(default=3, ge=0, le=3)
+    url_html_max_bytes: int = Field(default=2 * 1024 * 1024, ge=1, le=2 * 1024 * 1024)
+    url_image_max_bytes: int = Field(default=2 * 1024 * 1024, ge=1, le=2 * 1024 * 1024)
+    url_image_max_pixels: int = Field(default=20_000_000, ge=10000, le=20_000_000)
 
     # Process-local concurrency & rate limit (T-06)
     max_concurrent_analyses: int = 4

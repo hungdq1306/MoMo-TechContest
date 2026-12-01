@@ -1,0 +1,63 @@
+/* Cân Mua concept v1.0 — 2026-11-28.
+   Design handoff only. Not imported into the running app.
+   MoMo pink palette: source S2 in BRANDING-DNA.md.
+   Remaining semantic values are Cân Mua proposals, not MoMo specifications. */
+:root {
+  --cm-primary: #A50064;
+  --cm-primary-hover: #850050;
+  --cm-primary-soft: #FFEFF4;
+  --cm-primary-tint: #FEC8DC;
+  --cm-accent: #F95396;
+  --cm-on-primary: #FFFFFF;
+  --cm-canvas: #FCFAFB;
+  --cm-surface: #FFFFFF;
+  --cm-text: #29232B;
+  --cm-text-muted: #665D68;
+  --cm-border: #E8DFE5;
+  --cm-control-border: #8A7B87;
+  --cm-success: #166534;
+  --cm-success-bg: #F0FDF4;
+  --cm-warning: #92400E;
+  --cm-warning-bg: #FFFBEB;
+  --cm-danger: #B91C1C;
+  --cm-danger-bg: #FEF2F2;
+  --cm-info: #1D4ED8;
+  --cm-info-bg: #EFF6FF;
+  --cm-chart-no-purchase: #526071;
+  --cm-chart-cash-now: #A50064;
+  --cm-chart-pay-later: #1C66BB;
+  --cm-chart-installments-3: #6B46A1;
+  --cm-chart-installments-6: #007F6F;
+  --cm-font: "Segoe UI", system-ui, sans-serif;
+  --cm-space-1: 4px;
+  --cm-space-2: 8px;
+  --cm-space-3: 12px;
+  --cm-space-4: 16px;
+  --cm-space-6: 24px;
+  --cm-space-8: 32px;
+  --cm-space-12: 48px;
+  --cm-space-16: 64px;
+  --cm-radius-control: 12px;
+  --cm-radius-card: 20px;
+  --cm-radius-hero: 28px;
+  --cm-shadow-card: 0 8px 32px rgb(41 35 43 / 5%);
+  --cm-motion-fast: 140ms;
+  --cm-motion-panel: 220ms;
+}
+
+/* Alternative for a future merchant Mini App; not an approval/compliance claim. */
+[data-cm-theme="merchant"] {
+  --cm-primary: #0F766E;
+  --cm-primary-hover: #115E59;
+  --cm-primary-soft: #E5F9F2;
+  --cm-primary-tint: #A2E6CE;
+  --cm-accent: #007F6F;
+  --cm-chart-cash-now: #783C62;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --cm-motion-fast: 0ms;
+    --cm-motion-panel: 0ms;
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "fixture_id": "scenario_product_url_partial",
+  "provenance": "test_fixture",
+  "source": "Agent-authored synthetic JSON-LD parser case; no live acquisition evidence",
+  "product_url_request": {
+    "url": "https://nhanam.vn/test-book",
+    "input_revision": 7
+  },
+  "product_url_response": {
+    "request_id": "req_fix_url",
+    "contract_version": "v0.1",
+    "input_revision": 7,
+    "status": "partial",
+    "reason": null,
+    "original_url": "https://nhanam.vn/test-book",
+    "resolved_url": "https://nhanam.vn/test-book",
+    "platform": "nhanam",
+    "method": "public_jsonld",
+    "adapter_version": "nhanam-jsonld.v1",
+    "captured_at": "2026-12-01T00:00:00Z",
+    "acquisition_source": "live",
+    "http_status": 200,
+    "product_name": "Sách học tập tổng hợp",
+    "description": "Mô tả tổng hợp dùng kiểm thử, không phải dữ liệu thị trường.",
+    "sku": "SYNTHETIC-001",
+    "variant": null,
+    "variants": [],
+    "raw_price": "90000",
+    "currency": "VND",
+    "price_kind": "list",
+    "listed_price_vnd": 90000,
+    "images": [
+      {
+        "source_url": "https://bizweb.dktcdn.net/test-book.png",
+        "source_id": "url_img_1",
+        "state": "unavailable",
+        "reason": "IMAGE_HTTP_403"
+      }
+    ],
+    "images_sent_to_model": 0,
+    "sources": [
+      {
+        "source_id": "url_product_page",
+        "source_type": "reference_url",
+        "label": "Trang sản phẩm đã tải (JSON-LD)",
+        "image_id": null,
+        "reference_url": "https://nhanam.vn/test-book",
+        "excerpt": null
+      },
+      {
+        "source_id": "url_img_1",
+        "source_type": "reference_url",
+        "label": "URL ảnh trong JSON-LD, chưa tải ảnh",
+        "reference_url": "https://bizweb.dktcdn.net/test-book.png",
+        "image_id": null,
+        "excerpt": null
+      }
+    ],
+    "field_evidence": {
+      "product_name": [
+        {
+          "source_id": "url_product_page",
+          "provenance": "observed",
+          "excerpt": null,
+          "note": "JSON-LD do trang cung cấp; chưa được người dùng xác nhận."
+        }
+      ],
+      "description": [
+        {
+          "source_id": "url_product_page",
+          "provenance": "observed",
+          "excerpt": null,
+          "note": "JSON-LD do trang cung cấp; chưa được người dùng xác nhận."
+        }
+      ],
+      "sku": [
+        {
+          "source_id": "url_product_page",
+          "provenance": "observed",
+          "excerpt": null,
+          "note": "JSON-LD do trang cung cấp; chưa được người dùng xác nhận."
+        }
+      ],
+      "listed_price_vnd": [
+        {
+          "source_id": "url_product_page",
+          "provenance": "observed",
+          "excerpt": null,
+          "note": "JSON-LD do trang cung cấp; chưa được người dùng xác nhận."
+        }
+      ]
+    },
+    "missing_information": [
+      "Phí vận chuyển và giảm giá có điều kiện chưa được xác nhận.",
+      "Chưa thu thập đánh giá hoặc xác minh người bán."
+    ],
+    "warnings": [
+      "Giá trang là giá niêm yết/offer, không phải tổng thanh toán. Hãy kiểm tra và xác nhận trước khi tính."
+    ],
+    "analysis_input": {
+      "input_revision": 7,
+      "text": "{\"name\": \"Sách học tập tổng hợp\", \"description\": \"Mô tả tổng hợp dùng kiểm thử, không phải dữ liệu thị trường.\", \"variant\": null, \"sku\": \"SYNTHETIC-001\", \"raw_price\": \"90000\", \"currency\": \"VND\", \"price_kind\": \"list\", \"listed_price_vnd\": 90000, \"source_url\": \"https://nhanam.vn/test-book\", \"captured_at\": \"2026-12-01T09:57:51.937977+00:00\"}",
+      "reference_url": "https://nhanam.vn/test-book",
+      "images": [],
+      "needs_context": {
+        "primary_goal": null,
+        "usage_frequency": null,
+        "urgency": null,
+        "has_existing_alternative": null,
+        "answers": []
+      }
+    },
+    "requires_user_confirmation": true
+  }
+}

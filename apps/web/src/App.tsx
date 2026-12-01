@@ -1,293 +1,241 @@
-import { type ComponentType, useEffect, useState } from "react";
-import { createApiClient } from "./api/client";
-import {
-  ApiClientError,
-  type AnalysisResult,
-  type ApiError,
-  type HealthResponse,
-  type SimulationResult,
-} from "./api/types";
-import { CashflowChart } from "./components/CashflowChart";
-import { getRuntimeApiConfig } from "./env";
+import { useEffect, useMemo, useState, type ComponentType } from "react";
+import type { ExpenseCategoryId, IncomeCategoryId } from "./api/types";
+import { AppNav } from "./components/AppNav";
+import { BrandMark } from "./components/BrandVisuals";
+import { StatusBadge } from "./components/StatusBadge";
 import type { MockScenarioEntry } from "./fixtures/scenarios";
+import { BudgetTab } from "./features/budget/BudgetTab";
+import { CalendarTab } from "./features/budget/CalendarTab";
+import { LedgerTab } from "./features/budget/LedgerTab";
+import { PurchaseCheckTab } from "./features/budget/PurchaseCheckTab";
+import { ReportsTab } from "./features/budget/ReportsTab";
+import { useCanMuaApp } from "./features/budget/useCanMuaApp";
+import {
+  EXPENSE_CATEGORY_ID_SET,
+  INCOME_CATEGORY_ID_SET,
+} from "./lib/categories";
+import { shiftMonthIso } from "./lib/dates";
 
-function formatVnd(value: number | null | undefined): string {
-  if (value === null || value === undefined) {
-    return "Chưa rõ";
-  }
-  return `${value.toLocaleString("vi-VN")} đ`;
+interface DevMockBannerProps {
+  scenarios: MockScenarioEntry[];
+  selectedId: string;
+  onSelect: (id: string) => void;
+  onLoadPreset?: (id: string) => void;
+  simulatedDelayMs?: number;
+  onChangeDelayMs?: (ms: number) => void;
+  presetNotice?: string | null;
 }
 
-export function App() {
-  const runtimeConfig = getRuntimeApiConfig();
-  const [MockBannerComponent, setMockBannerComponent] = useState<ComponentType<{
-    scenarios: MockScenarioEntry[];
-    selectedId: string;
-    onSelect: (id: string) => void;
-  }> | null>(null);
-  const [scenarios, setScenarios] = useState<MockScenarioEntry[]>([]);
-  const [selectedScenarioId, setSelectedScenarioId] = useState<string>("");
-  const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
-  const [simulation, setSimulation] = useState<SimulationResult | null>(null);
-  const [apiError, setApiError] = useState<ApiError | null>(null);
-  const [loading, setLoading] = useState<boolean>(false);
+export default function App() {
+  const app = useCanMuaApp();
+
+  const [DevMockBanner, setDevMockBanner] =
+    useState<ComponentType<DevMockBannerProps> | null>(null);
+  const [devScenarios, setDevScenarios] = useState<MockScenarioEntry[]>([]);
 
   useEffect(() => {
-    if (import.meta.env.DEV && runtimeConfig.apiMode === "mock") {
-      Promise.all([
-        import("./fixtures/scenarios"),
+    if (!import.meta.env.DEV || !app.isMockDev) {
+      setDevMockBanner(null);
+      setDevScenarios([]);
+      return;
+    }
+
+    let cancelled = false;
+    void (async () => {
+      const [{ MockBanner }, { MOCK_SCENARIOS }] = await Promise.all([
         import("./components/MockBanner"),
-      ]).then(([scenarioMod, bannerMod]) => {
-        setScenarios(scenarioMod.MOCK_SCENARIOS);
-        setSelectedScenarioId((prev) => prev || scenarioMod.MOCK_SCENARIOS[0]?.fixture_id || "");
-        setMockBannerComponent(() => bannerMod.MockBanner);
-      });
-    }
-  }, [runtimeConfig.apiMode]);
+        import("./fixtures/scenarios"),
+      ]);
+      if (cancelled) return;
+      setDevMockBanner(() => MockBanner as ComponentType<DevMockBannerProps>);
+      setDevScenarios(MOCK_SCENARIOS);
+    })();
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setApiError(null);
-    setAnalysis(null);
-    setSimulation(null);
+    return () => {
+      cancelled = true;
+    };
+  }, [app.isMockDev]);
 
-    createApiClient(selectedScenarioId)
-      .then(async (client) => {
-        const h = await client.getHealth(controller.signal);
-        setHealth(h);
-        if (import.meta.env.DEV && runtimeConfig.apiMode === "mock" && client.transportKind === "mock") {
-          const mod = await import("./fixtures/scenarios");
-          const current = mod.getMockScenario(selectedScenarioId);
-          if (current.error_response) {
-            setApiError(current.error_response);
-            return;
-          }
-          if (current.analyze_response) {
-            setAnalysis(current.analyze_response);
-          }
-          if (current.simulate_response) {
-            setSimulation(current.simulate_response);
-          }
-        }
-      })
-      .catch((err) => {
-        if (controller.signal.aborted) return;
-        if (err instanceof ApiClientError) {
-          setApiError(err.apiError);
-        } else {
-          setApiError({
-            request_id: "req_network_err",
-            error: {
-              code: "INTERNAL_ERROR",
-              message:
-                err instanceof Error ? err.message : "Không thể kết nối tới backend.",
-              field_errors: [],
-              retryable: true,
-            },
-          });
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      });
-
-    return () => controller.abort();
-  }, [runtimeConfig.apiMode, selectedScenarioId]);
-
-  async function testAnalyzeStub() {
-    setLoading(true);
-    setApiError(null);
-    try {
-      const client = await createApiClient(selectedScenarioId);
-      const res = await client.analyze({
-        input_revision: 1,
-        text: "San pham kiem tra ket noi M0",
-        images: [],
-        needs_context: { answers: [] },
-      });
-      setAnalysis(res);
-    } catch (err) {
-      if (err instanceof ApiClientError) {
-        setApiError(err.apiError);
+  const recentExpenseCategories = useMemo<ExpenseCategoryId[]>(() => {
+    const out: ExpenseCategoryId[] = [];
+    for (const entry of app.ledgerState.entries) {
+      if (
+        entry.direction === "outflow" &&
+        EXPENSE_CATEGORY_ID_SET.has(entry.category_id) &&
+        !out.includes(entry.category_id as ExpenseCategoryId)
+      ) {
+        out.push(entry.category_id as ExpenseCategoryId);
       }
-    } finally {
-      setLoading(false);
+      if (out.length >= 4) break;
     }
-  }
+    return out;
+  }, [app.ledgerState.entries]);
+
+  const recentIncomeCategories = useMemo<IncomeCategoryId[]>(() => {
+    const out: IncomeCategoryId[] = [];
+    for (const entry of app.ledgerState.entries) {
+      if (
+        entry.direction === "inflow" &&
+        INCOME_CATEGORY_ID_SET.has(entry.category_id) &&
+        !out.includes(entry.category_id as IncomeCategoryId)
+      ) {
+        out.push(entry.category_id as IncomeCategoryId);
+      }
+      if (out.length >= 3) break;
+    }
+    return out;
+  }, [app.ledgerState.entries]);
+
+  const previousMonthBudget = useMemo(() => {
+    const prevMonth = shiftMonthIso(app.activeMonth, -1);
+    return app.ledgerState.budgetsByMonth[prevMonth] ?? null;
+  }, [app.activeMonth, app.ledgerState.budgetsByMonth]);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      {import.meta.env.DEV &&
-        runtimeConfig.apiMode === "mock" &&
-        MockBannerComponent &&
-        scenarios.length > 0 && (
-          <MockBannerComponent
-            scenarios={scenarios}
-            selectedId={selectedScenarioId}
-            onSelect={setSelectedScenarioId}
-          />
-        )}
+    <div className="cm-app min-h-screen bg-[var(--cm-canvas)] text-[var(--cm-text)] pb-24 sm:pb-12">
+      {import.meta.env.DEV && app.isMockDev && DevMockBanner && (
+        <DevMockBanner
+          scenarios={devScenarios}
+          selectedId={app.selectedScenarioId}
+          onSelect={app.setSelectedScenarioId}
+          onLoadPreset={app.loadMockP0Preset}
+          simulatedDelayMs={app.simulatedDelayMs}
+          onChangeDelayMs={app.setSimulatedDelayMs}
+          presetNotice={app.presetNotice}
+        />
+      )}
 
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4">
-          <div>
-            <h1 className="text-xl font-bold text-slate-900">Cân Mua</h1>
-            <p className="text-sm text-slate-600">
-              Trợ lý kiểm tra trước khi chốt đơn — tách riêng nhu cầu, bằng chứng và dòng tiền.
-            </p>
+      <header className="border-b border-[var(--cm-border)] bg-white">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2.5 sm:py-3.5">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--cm-primary)] text-white shadow-xs sm:h-10 sm:w-10">
+              <BrandMark className="h-6 w-6 text-white" />
+            </div>
+            <div>
+              <h1 className="text-base font-extrabold tracking-tight text-slate-900 sm:text-xl">
+                Cân Mua
+              </h1>
+              <p className="hidden text-xs text-slate-600 sm:block">
+                Sổ thu chi đơn giản · ngân sách tháng · cân nhắc trước khi mua
+              </p>
+            </div>
           </div>
-          <div className="flex items-center gap-3 text-xs">
-            <span className="rounded-full bg-slate-100 px-3 py-1 font-medium text-slate-700">
-              Mode: {runtimeConfig.apiMode.toUpperCase()}
-            </span>
-            {health && (
-              <span className="rounded-full bg-emerald-50 px-3 py-1 font-medium text-emerald-800">
-                API: {health.stage} ({health.capabilities.ai_status})
-              </span>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {app.health && (
+              <StatusBadge
+                tone={
+                  app.health.capabilities.ai_status === "ready"
+                    ? "success"
+                    : "neutral"
+                }
+              >
+                {app.health.capabilities.ai_status === "ready"
+                  ? "AI sẵn sàng"
+                  : "Chế độ sổ & quy tắc"}
+              </StatusBadge>
             )}
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
-        <section className="rounded-lg border border-slate-200 bg-white p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-semibold">Khung giao diện M0 Scaffold</h2>
-              <p className="text-sm text-slate-600">
-                Phiên bản M0 khóa hợp đồng API v0.1, transport mock/live và kiểm tra ranh giới.
-                Không khẳng định hàng thật, review giả hay bảo đảm trả nợ.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={testAnalyzeStub}
-              disabled={loading}
-              className="rounded-md bg-slate-900 px-3.5 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
-            >
-              {loading ? "Đang kiểm tra..." : "Thử gọi /api/v1/analyze"}
-            </button>
-          </div>
-        </section>
+      <main className="cm-budget-main mx-auto max-w-5xl px-4 py-3 space-y-3 sm:py-5 sm:space-y-5">
+        <AppNav activeTab={app.activeTab} onSelectTab={app.setActiveTab} />
 
-        {apiError && (
-          <section
-            role="alert"
-            className="rounded-lg border border-rose-300 bg-rose-50 p-4 text-rose-950"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="font-semibold">
-                Lỗi API: {apiError.error.code}
-              </h3>
-              <span className="font-mono text-xs text-rose-800">
-                {apiError.request_id}
-              </span>
-            </div>
-            <p className="mt-1 text-sm">{apiError.error.message}</p>
-            {apiError.error.retryable && (
-              <p className="mt-1 text-xs font-medium">Có thể thử lại yêu cầu này.</p>
-            )}
-          </section>
+        {app.activeTab === "ledger" && (
+          <LedgerTab
+            activeMonth={app.activeMonth}
+            todayVn={app.todayVn}
+            entriesInMonth={app.entriesInActiveMonth}
+            recentExpenseCategories={recentExpenseCategories}
+            recentIncomeCategories={recentIncomeCategories}
+            persistLocally={app.persistLocally}
+            storageNotice={app.storageNotice}
+            legacyCandidates={app.legacyCandidates}
+            onSelectMonth={app.selectMonth}
+            onAddEntry={app.addLedgerEntry}
+            onUpdateEntry={app.updateLedgerEntry}
+            onDeleteEntry={app.deleteLedgerEntry}
+            onTogglePersist={app.togglePersistLocally}
+            onClearSaved={app.clearSavedLedger}
+            onImportLegacy={app.importLegacyCandidates}
+            onDismissLegacy={app.dismissLegacyMigration}
+          />
         )}
 
-        {analysis && (
-          <section className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-lg border border-slate-200 bg-white p-4">
-              <div className="flex items-center justify-between">
-                <h3 className="font-semibold">1. Thông tin &amp; Bằng chứng</h3>
-                <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium">
-                  {analysis.status}
-                </span>
-              </div>
-              <p className="mt-2 text-sm font-medium">
-                {analysis.extracted_product.product_name ?? "Chưa xác định tên sản phẩm"}
-              </p>
-              <p className="text-sm text-slate-600">
-                Giá ước tính: {formatVnd(analysis.extracted_product.estimated_total_price_vnd)}
-              </p>
-              {(analysis.missing_information?.length ?? 0) > 0 && (
-                <div className="mt-3 rounded bg-amber-50 p-2.5 text-xs text-amber-900">
-                  <strong>Thông tin còn thiếu:</strong>{" "}
-                  {(analysis.missing_information ?? []).join("; ")}
-                </div>
-              )}
-            </div>
-
-            <div className="rounded-lg border border-slate-200 bg-white p-4">
-              <h3 className="font-semibold">2. Nhu cầu &amp; Câu hỏi bổ sung</h3>
-              <p className="mt-2 text-sm text-slate-700">
-                {analysis.needs_assessment.fit_summary}
-              </p>
-              {(analysis.follow_up_questions?.length ?? 0) > 0 && (
-                <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-slate-600">
-                  {(analysis.follow_up_questions ?? []).map((q) => (
-                    <li key={q.question_id}>{q.prompt}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </section>
+        {app.activeTab === "calendar" && (
+          <CalendarTab
+            activeMonth={app.activeMonth}
+            todayVn={app.todayVn}
+            entriesInMonth={app.entriesInActiveMonth}
+            summary={app.summaryResult}
+            summaryStale={app.summaryStale}
+            onSelectMonth={app.selectMonth}
+            onAddEntry={app.addLedgerEntry}
+            onDeleteEntry={app.deleteLedgerEntry}
+          />
         )}
 
-        {simulation && (
-          <section className="space-y-4">
-            <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white p-4">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-semibold">
-                  3. So sánh 5 phương án ({simulation.simulation_start_date} →{" "}
-                  {simulation.simulation_end_date})
-                </h3>
-                <span className="text-xs text-slate-600">
-                  Ngưỡng dự phòng: {formatVnd(simulation.reserve_floor_vnd)} | Trạng thái:{" "}
-                  <strong>{simulation.overall_status}</strong>
-                </span>
-              </div>
-              <table className="w-full border-collapse text-left text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 text-slate-600">
-                    <th className="py-2 pr-4">Phương án</th>
-                    <th className="py-2 pr-4">Trạng thái</th>
-                    <th className="py-2 pr-4 text-right">Tổng chi phí</th>
-                    <th className="py-2 pr-4 text-right">Phí</th>
-                    <th className="py-2 pr-4 text-right">Số dư thấp nhất</th>
-                    <th className="py-2 pr-4 text-right">Số dư cuối kỳ</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {simulation.plans.map((plan) => (
-                    <tr key={plan.plan_code} className="border-b border-slate-100">
-                      <td className="py-2 pr-4 font-medium">{plan.plan_label}</td>
-                      <td className="py-2 pr-4 text-xs">{plan.status}</td>
-                      <td className="py-2 pr-4 text-right">
-                        {formatVnd(plan.total_cost_vnd)}
-                      </td>
-                      <td className="py-2 pr-4 text-right">
-                        {formatVnd(plan.total_fee_vnd)}
-                      </td>
-                      <td className="py-2 pr-4 text-right">
-                        {formatVnd(plan.min_balance_vnd)}
-                      </td>
-                      <td className="py-2 pr-4 text-right">
-                        {formatVnd(plan.ending_balance_vnd)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <CashflowChart
-              plans={simulation.plans}
-              reserveFloorVnd={simulation.reserve_floor_vnd}
-            />
-          </section>
+        {app.activeTab === "purchase" && (
+          <PurchaseCheckTab
+            activeMonth={app.activeMonth}
+            todayVn={app.todayVn}
+            currentBudget={app.currentBudget}
+            summaryResult={app.summaryResult}
+            draft={app.purchaseDraft}
+            fieldErrors={app.purchaseFieldErrors}
+            imageUploadErrors={app.imageUploadErrors}
+            aiAnalysis={app.aiAnalysis}
+            aiStale={app.aiStale}
+            aiPending={app.aiPending}
+            aiError={app.aiError}
+            checkResult={app.checkResult}
+            checkStale={app.checkStale}
+            checkPending={app.checkPending}
+            checkError={app.checkError}
+            isCurrentReviewRecorded={app.isCurrentReviewRecorded}
+            recordingLock={app.recordingLock}
+            onUpdateDraft={app.updatePurchaseDraft}
+            onUpdateAiInput={app.updateAiInputAndInvalidate}
+            onAddAiImages={app.addAiImages}
+            onRemoveAiImage={app.removeAiImage}
+            onSubmitAnalyze={app.submitAnalyzeForPurchase}
+            onSubmitCheck={app.submitPurchaseCheck}
+            onDismissReview={app.dismissPurchaseReview}
+            onRecordConfirmedPurchase={app.recordConfirmedPurchase}
+            onStartNewReview={app.startNewPurchaseReview}
+            onQuickSetTotalBudget={app.setMonthTotalBudget}
+            onNavigateTab={app.setActiveTab}
+          />
+        )}
+
+        {app.activeTab === "reports" && (
+          <ReportsTab
+            activeMonth={app.activeMonth}
+            currentCoverage={app.currentCoverage}
+            summaryResult={app.summaryResult}
+            summaryPending={app.summaryPending}
+            summaryStale={app.summaryStale}
+            summaryError={app.summaryError}
+            onSelectMonth={app.selectMonth}
+            onRefreshSummary={() => void app.refreshBudgetSummary()}
+            onSetCoverage={app.setMonthCoverage}
+          />
+        )}
+
+        {app.activeTab === "budget" && (
+          <BudgetTab
+            activeMonth={app.activeMonth}
+            currentBudget={app.currentBudget}
+            previousMonthBudget={previousMonthBudget}
+            summaryResult={app.summaryResult}
+            onSelectMonth={app.selectMonth}
+            onSetTotalBudget={app.setMonthTotalBudget}
+            onSetCategoryLimit={app.setCategoryBudgetLimit}
+            onCopyPreviousMonthBudget={app.copyPreviousMonthBudget}
+          />
         )}
       </main>
     </div>
   );
 }
-
-export default App;

@@ -35,7 +35,10 @@ def main() -> int:
         print(f"[DRIFT] Thieu generated types: {TS_OUT.relative_to(REPO_ROOT)}")
         return 1
 
-    with tempfile.TemporaryDirectory() as tmp:
+    # Sandbox TEMP on Windows may contain #, which the TS generator treats as a URL fragment.
+    scratch = REPO_ROOT / "tmp"
+    scratch.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="contract-check-", dir=scratch) as tmp:
         tmp_dir = Path(tmp)
         tmp_openapi = tmp_dir / "openapi.json"
         tmp_ts = tmp_dir / "api.ts"

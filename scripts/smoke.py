@@ -26,6 +26,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 API_DIR = REPO_ROOT / "apps" / "api"
 FIXTURE_READY = REPO_ROOT / "fixtures" / "api" / "scenario_ready_within_reserve.json"
 FIXTURE_WHAT_IF = REPO_ROOT / "fixtures" / "api" / "scenario_what_if_clarification.json"
+FIXTURE_BUDGET = REPO_ROOT / "fixtures" / "api" / "scenario_budget_summary_golden.json"
+FIXTURE_CHECK = REPO_ROOT / "fixtures" / "api" / "scenario_purchase_check_golden.json"
 
 
 def http_call(
@@ -76,6 +78,24 @@ def run_smoke_checks(base_url: str, check_static: bool) -> None:
         "no_purchase", "cash_now", "pay_later_1", "installments_3", "installments_6"
     ]
     print(f"[SMOKE OK] POST /api/v1/simulate -> 200 (overall_status={sim_json['overall_status']}, end={sim_json['simulation_end_date']})")
+
+    # /budget-summary va /purchase-check P0 moi:
+    budget_fixture = json.loads(FIXTURE_BUDGET.read_text(encoding="utf-8"))
+    st_bs, _, bs_body = http_call("POST", f"{base_url}/api/v1/budget-summary", budget_fixture["budget_summary_request"])
+    assert st_bs == 200, f"POST /api/v1/budget-summary expected 200, got {st_bs}: {bs_body[:300]!r}"
+    bs_json = json.loads(bs_body.decode("utf-8"))
+    assert bs_json["total_expense_vnd"] == 3_200_000
+    assert bs_json["remaining_budget_vnd"] == 1_800_000
+    print(f"[SMOKE OK] POST /api/v1/budget-summary -> 200 (E={bs_json['total_expense_vnd']}, remaining={bs_json['remaining_budget_vnd']})")
+
+    check_fixture = json.loads(FIXTURE_CHECK.read_text(encoding="utf-8"))
+    st_pc, _, pc_body = http_call("POST", f"{base_url}/api/v1/purchase-check", check_fixture["purchase_check_request"])
+    assert st_pc == 200, f"POST /api/v1/purchase-check expected 200, got {st_pc}: {pc_body[:300]!r}"
+    pc_json = json.loads(pc_body.decode("utf-8"))
+    assert pc_json["remaining_before_vnd"] == 1_800_000
+    assert pc_json["remaining_after_vnd"] == 900_000
+    assert pc_json["category_remaining_after_vnd"] == -200_000
+    print(f"[SMOKE OK] POST /api/v1/purchase-check -> 200 (after={pc_json['remaining_after_vnd']}, cat_after={pc_json['category_remaining_after_vnd']})")
 
     # /analyze (T-04): co key/model -> 200 tu AI that; thieu -> 503 PROVIDER_NOT_CONFIGURED (khong fallback fixture).
     st_an, _, an_body = http_call("POST", f"{base_url}/api/v1/analyze", ready_fixture["analyze_request"], timeout=60)

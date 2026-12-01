@@ -1,0 +1,112 @@
+{
+  "fixture_id": "scenario_purchase_check_golden",
+  "provenance": "test_fixture",
+  "description": "Lat cat Can mua tong hop (Muc 4): B=5.000.000, E=3.200.000, tai nghe xac nhan P=900.000 thuoc nhom Hoc tap (L=1.000.000, Ec=300.000) -> tong con 900.000 nhung nhom vuot -200.000.",
+  "purchase_check_request": {
+    "review_id": "rev_golden_headphones",
+    "month": "2027-03",
+    "confirmed_product": {
+      "product_name": "Tai nghe chup tai hoc tap",
+      "variant": "Co day USB-C",
+      "confirmed_price_vnd": 900000,
+      "is_price_confirmed": true,
+      "currency": "VND",
+      "includes_shipping_and_discounts": true,
+      "provenance": "user_confirmed"
+    },
+    "category_id": "education",
+    "needs_context": {
+      "usage_purpose": "Hoc online va nghe bai giang tap trung",
+      "has_existing_alternative": "no",
+      "urgency": "can_wait"
+    },
+    "entries": [
+      {
+        "entry_id": "inc_sal_mar",
+        "direction": "inflow",
+        "amount_vnd": 8000000,
+        "occurred_on": "2027-03-05",
+        "category_id": "salary"
+      },
+      {
+        "entry_id": "exp_food_mar",
+        "direction": "outflow",
+        "amount_vnd": 2900000,
+        "occurred_on": "2027-03-08",
+        "category_id": "food"
+      },
+      {
+        "entry_id": "exp_edu_mar",
+        "direction": "outflow",
+        "amount_vnd": 300000,
+        "occurred_on": "2027-03-10",
+        "category_id": "education"
+      }
+    ],
+    "budget": {
+      "month": "2027-03",
+      "total_limit_vnd": 5000000,
+      "category_limits": [
+        {
+          "category_id": "education",
+          "limit_vnd": 1000000
+        }
+      ]
+    },
+    "coverage": {
+      "status": "user_confirmed_complete",
+      "tracking_started_on": "2027-03-01"
+    },
+    "revisions": {
+      "ledger_revision": 4,
+      "budget_revision": 2,
+      "product_revision": 1
+    },
+    "already_recorded": false,
+    "missing_product_info": []
+  },
+  "purchase_check_response": {
+    "request_id": "req_fix_check_001",
+    "contract_version": "v0.1",
+    "review_id": "rev_golden_headphones",
+    "month": "2027-03",
+    "revisions": {
+      "ledger_revision": 4,
+      "budget_revision": 2,
+      "product_revision": 1
+    },
+    "coverage": {
+      "status": "user_confirmed_complete",
+      "tracking_started_on": "2027-03-01"
+    },
+    "already_recorded": false,
+    "status": "within_budget",
+    "currency": "VND",
+    "total_income_vnd": 8000000,
+    "total_expense_vnd": 3200000,
+    "total_budget_vnd": 5000000,
+    "confirmed_price_vnd": 900000,
+    "remaining_before_vnd": 1800000,
+    "remaining_after_vnd": 900000,
+    "category_id": "education",
+    "category_limit_vnd": 1000000,
+    "category_spent_vnd": 300000,
+    "category_remaining_before_vnd": 700000,
+    "category_remaining_after_vnd": -200000,
+    "category_status": "over_limit",
+    "missing_data": [],
+    "warnings": [
+      "Vượt hạn mức danh mục Học tập 200.000 ₫ (dù tổng ngân sách tháng vẫn còn).",
+      "Ngân sách là giới hạn chi do bạn đặt, không chứng minh số dư tiền mặt thực có hay khả năng trả nợ."
+    ],
+    "advice": {
+      "headline": "Tổng ngân sách còn 900.000 ₫ nhưng vượt hạn mức Học tập (200.000 ₫)",
+      "recommendation_summary": "Trước giả định còn 1.800.000 ₫ trên sổ tháng bạn đã xác nhận; sau khi trừ món 900.000 ₫ còn 900.000 ₫ trên sổ tháng bạn đã xác nhận. Cảnh báo: Dù tổng tháng còn, danh mục Học tập vượt hạn mức 200.000 ₫. Việc dời hạn mức từ nhóm khác là quyết định chủ động của bạn.",
+      "next_steps": [
+        "Rà lại liệu bạn có muốn giảm mức giá chọn mua hoặc điều chỉnh hạn mức danh mục trước khi chi."
+      ],
+      "provenance": "deterministic_rules"
+    },
+    "generated_at": "2027-03-11T10:00:00+07:00"
+  }
+}

@@ -1,21 +1,48 @@
 """Export cac DTO cong khai cua API."""
 
 from app.schemas.analyze import AnalysisResult, EvidenceItem, ExtractedProductDraft, FollowUpQuestion, ImageAttachment, NeedsAssessment, NeedsContext, ProductInput
+from app.schemas.budget import (
+    BudgetSummaryRequest,
+    BudgetSummaryResponse,
+    BudgetSummaryStatus,
+    CategoryBudgetLimit,
+    CategoryCheckStatus,
+    CategoryLedgerSummary,
+    DailyLedgerTotal,
+    LedgerEntry,
+    MonthCoverageInfo,
+    MonthlyBudgetConfig,
+    PurchaseAdvice,
+    PurchaseCheckNeedsContext,
+    PurchaseCheckRequest,
+    PurchaseCheckResponse,
+    PurchaseCheckStatus,
+    SnapshotRevisions,
+)
 from app.schemas.common import ApiError, ApiErrorCode, ApiErrorDetail, EvidenceRef, EvidenceSource, FieldError, ProvenanceKind
 from app.schemas.health import CapabilityStatus, HealthResponse
 from app.schemas.simulate import CashEvent, ConfirmedProduct, CreditOptionTerms, DailyBalancePoint, FinancialProfile, MonthlyCashSummary, PaymentTerms, PlanCode, PlanSimulationResult, RecurringFlow, ScheduledPayment, SimulateRequest, SimulationResult
 from app.schemas.what_if import ScenarioPatch, ScenarioPatchOperation, WhatIfRequest, WhatIfResult
 
 __all__ = [
+    "ProductUrlRequest",
+    "ProductUrlResult",
     "AnalysisResult",
     "ApiError",
     "ApiErrorCode",
     "ApiErrorDetail",
+    "BudgetSummaryRequest",
+    "BudgetSummaryResponse",
+    "BudgetSummaryStatus",
     "CapabilityStatus",
     "CashEvent",
+    "CategoryBudgetLimit",
+    "CategoryCheckStatus",
+    "CategoryLedgerSummary",
     "ConfirmedProduct",
     "CreditOptionTerms",
     "DailyBalancePoint",
+    "DailyLedgerTotal",
     "EvidenceItem",
     "EvidenceRef",
     "EvidenceSource",
@@ -25,6 +52,9 @@ __all__ = [
     "FollowUpQuestion",
     "HealthResponse",
     "ImageAttachment",
+    "LedgerEntry",
+    "MonthCoverageInfo",
+    "MonthlyBudgetConfig",
     "MonthlyCashSummary",
     "NeedsAssessment",
     "NeedsContext",
@@ -33,12 +63,20 @@ __all__ = [
     "PlanSimulationResult",
     "ProductInput",
     "ProvenanceKind",
+    "PurchaseAdvice",
+    "PurchaseCheckNeedsContext",
+    "PurchaseCheckRequest",
+    "PurchaseCheckResponse",
+    "PurchaseCheckStatus",
     "RecurringFlow",
     "ScenarioPatch",
     "ScenarioPatchOperation",
     "ScheduledPayment",
     "SimulateRequest",
     "SimulationResult",
+    "SnapshotRevisions",
     "WhatIfRequest",
     "WhatIfResult",
 ]
+
+from app.schemas.ingestion import ProductUrlRequest, ProductUrlResult

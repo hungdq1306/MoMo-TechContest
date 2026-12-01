@@ -1,3 +1,17 @@
+# Triển khai & Release Gates P0 — Cân Mua
+
+> **2026-12-01 · budget-first.v1 · ĐÃ PHÊ DUYỆT & TRIỂN KHAI P0 (CHƯA PUBLISH LÊN RENDER).**
+
+[Đặc tả đầy đủ](15-product-realignment.md) · [Báo cáo kiểm chứng](14-verification.md)
+
+Hạ tầng giữ kiến trúc container duy nhất (`Dockerfile` + `render.yaml`, một origin phục vụ `/api/v1/*` và `apps/web/dist`). Đã bổ sung kiểm tra `/api/v1/budget-summary` và `/api/v1/purchase-check` trong `scripts/smoke.py`. Các cổng P1 (DB/auth/sync) không được thêm; dữ liệu trình duyệt (`can_mua_ledger_v1`) là cục bộ theo thiết bị. Chưa thực hiện commit, push hay deploy URL công khai.
+
+---
+
+## Tham chiếu v0.1 còn phục vụ tương thích và vận hành
+
+> Nội dung dưới bảo toàn từ lúc khảo sát. Yêu cầu wizard hồ sơ/5 phương án không là hướng mặc định mới sau khi đề xuất được duyệt. Chứng cứ test giữ nguyên thời điểm cũ, không tự nghiệm thu BF-*.
+
 # Runbook Triển khai & Vận hành — Cân Mua
 
 - **Owner:** Developer B

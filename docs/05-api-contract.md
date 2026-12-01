@@ -1,70 +1,22 @@
-# Hợp đồng API v0.1 — Cân Mua
+# Hợp đồng API P0 & Bảo toàn v0.1
 
-- **Owner:** Developer B
-- **Cập nhật lần cuối:** 2026-11-27
-- **Single Source of Truth:** Pydantic DTOs & FastAPI routes trong [apps/api/app/](../apps/api/app/main.py)
-- **Snapshot & Generated Types (không sửa tay):**
-  - OpenAPI JSON: [contracts/openapi.json](../contracts/openapi.json)
-  - TypeScript Types: [apps/web/src/generated/api.ts](../apps/web/src/generated/api.ts)
-  - Fixture đã validate: [fixtures/api/](../fixtures/api/scenario_ready_within_reserve.json)
+> **2026-12-01 · budget-first.v1 · ĐÃ PHÊ DUYỆT, TRIỂN KHAI & EXPORT CONTRACT.**
 
-## Bảng trạng thái triển khai
+[Đặc tả đầy đủ](15-product-realignment.md) · [Schema nguồn chuẩn (`budget.py`)](../apps/api/app/schemas/budget.py) · [Routes (`budget.py`)](../apps/api/app/routes/budget.py)
 
-| Endpoint | Trạng thái M0 | Trạng thái MVP mục tiêu | Ghi chú |
-|---|---|---|---|
-| `GET /api/v1/health` | `implemented` (200 thật) | `implemented` | Không chứa secret; báo `stage` và `ai_status` |
-| `POST /api/v1/analyze` | `scaffolded` (Contract + 501) | `implemented` (Task `T-04`, Gemini live) | Schema không đổi; thiếu key/model -> `503 PROVIDER_NOT_CONFIGURED`, timeout -> `504`, output sai schema 2 lần -> `503 PROVIDER_BAD_OUTPUT`. Chỉ đổi `summary`/`description` OpenAPI |
-| `POST /api/v1/simulate` | `scaffolded` (Contract + 501) | `implemented` (Task `T-03`, 200 thật) | Schema không đổi; chỉ cập nhật `summary`/`description` OpenAPI (bỏ chữ "stub 501") |
-| `POST /api/v1/what-if` | `scaffolded` (Contract + 501) | `planned` (Should `T-D4-02`) | Chỉ hoạt động sau khi Must đạt gate |
-| Catch-all `ALL /api/{path}` | `implemented` (404 JSON) | `implemented` | Đảm bảo không fallback ra `index.html` |
+Đã thêm hai endpoint additive trên `/api/v1` (giữ nguyên `contract_version = "v0.1"` và toàn bộ route/DTO v0.1), xuất qua `python scripts/export_contracts.py` sang [contracts/openapi.json](../contracts/openapi.json) và [apps/web/src/generated/api.ts](../apps/web/src/generated/api.ts):
 
-## 1. Quy ước chung & Versioning
+| Endpoint | Trạng thái thực tế | DTO Request / Response chuẩn | Ghi chú |
+| --- | --- | --- | --- |
+| `GET /api/v1/health` | `implemented` (`200`) | `HealthResponse` | Giữ nguyên; không chứa secret |
+| `POST /api/v1/budget-summary` | **`implemented` (`200`)** | `BudgetSummaryRequest` -> `BudgetSummaryResponse` | Tổng hợp thu/chi/net, theo ngày (`daily_totals`), theo danh mục (`category_totals`) & ngân sách tháng |
+| `POST /api/v1/purchase-check` | **`implemented` (`200`)** | `PurchaseCheckRequest` -> `PurchaseCheckResponse` | Đối chiếu `ConfirmedProduct` với sổ + ngân sách tháng/nhóm dùng chung `aggregate_monthly_ledger` |
+| `POST /api/v1/analyze` | `implemented` (`200` khi có key / `503` khi thiếu key) | `ProductInput` -> `AnalysisResult` | Nháp AI tùy chọn trong màn Cân mua |
+| `POST /api/v1/simulate` | `implemented` (`200`) | `SimulateRequest` -> `SimulationResult` | Giữ nguyên engine v0.1 & regression fixtures |
+| `POST /api/v1/what-if` | `scaffolded` (`501`) | `WhatIfRequest` -> `WhatIfResult` | Giữ `501` theo phạm vi P1 |
 
-- **Version:** `v0.1` trên URL prefix `/api/v1` và trường `contract_version = "v0.1"`.
-- **Naming:** Tất cả JSON keys dùng `snake_case`, enum và `operation_id` giữ ổn định (`get_health`, `analyze_product`, `simulate_plans`, `propose_what_if_patch`).
-- **Quy trình thay đổi contract:** Sau mốc H2 ngày 1, mọi sửa đổi DTO phải cập nhật Pydantic schema -> chạy `python scripts/export_contracts.py` -> cập nhật fixtures -> chạy `python scripts/check_contracts.py` và `python scripts/validate_fixtures.py` -> thông báo cho Developer A trước khi merge.
-- **Không sao chép schema thủ công:** Chi tiết từng trường, kiểu dữ liệu, min/max và enum xem trực tiếp trong [contracts/openapi.json](../contracts/openapi.json) hoặc [apps/web/src/generated/api.ts](../apps/web/src/generated/api.ts).
+Ràng buộc kỹ thuật đã triển khai ở [budget.py](../apps/api/app/schemas/budget.py): kiểm tra `MAX_LEDGER_ENTRIES_PER_REQUEST = 2000`, cấm trùng `entry_id`, kiểm tra hướng `inflow`/`outflow` khớp danh mục, kiểm `budget.month == request.month`, và bắt overflow `MAX_SAFE_INT_JS` ở cả input và tổng cộng dồn. Fixtures chuẩn mới: [scenario_budget_summary_golden.json](../fixtures/api/scenario_budget_summary_golden.json) và [scenario_purchase_check_golden.json](../fixtures/api/scenario_purchase_check_golden.json).
 
-## 2. Danh sách Endpoint & Mã trạng thái
+## Mở rộng Product URL — 2026-12-01
 
-| Method & Path | Operation ID | Mục đích | Success (MVP) | Lỗi khai báo trong OpenAPI |
-|---|---|---|---|---|
-| `GET /api/v1/health` | `get_health` | Kiểm tra liveness, `stage` và `ai_status` | `200 HealthResponse` | — |
-| `POST /api/v1/analyze` | `analyze_product` | Nhận text / <= 3 ảnh / URL tham chiếu -> trích xuất, bằng chứng, nhu cầu, <= 3 câu hỏi | `200 AnalysisResult` | `404`, `413`, `422`, `429`, `501` (M0), `503`, `504` |
-| `POST /api/v1/simulate` | `simulate_plans` | Nhận `FinancialProfile`, `ConfirmedProduct`, `PaymentTerms` -> mô phỏng 5 phương án | `200 SimulationResult` | `404`, `413`, `422`, `429`, `501` (M0), `503`, `504` |
-| `POST /api/v1/what-if` | `propose_what_if_patch` | Nhận câu hỏi tiếng Việt -> `ScenarioPatch` whitelist hoặc câu hỏi làm rõ | `200 WhatIfResult` | `404`, `413`, `422`, `429`, `501` (M0), `503`, `504` |
-
-## 3. Error Envelope thống nhất (`ApiError`)
-
-Mọi phản hồi lỗi trên `/api/*` (kể cả validation mặc định của FastAPI, HTTP 404, payload quá 10 MiB hay stub 501) đều trả cùng cấu trúc `ApiError` và header `X-Request-ID`:
-
-```json
-{
-  "request_id": "req_a1b2c3d4e5f67890",
-  "error": {
-    "code": "NOT_FOUND",
-    "message": "Duong dan API '/api/khong-ton-tai' khong ton tai.",
-    "field_errors": [],
-    "retryable": false
-  }
-}
-```
-
-Các mã `error.code` chuẩn hóa:
-- `VALIDATION_ERROR` (`422`): Dữ liệu sai schema, thiếu cả text/ảnh, giá chưa xác nhận, hoặc sai điều kiện ngày/horizon.
-- `PAYLOAD_TOO_LARGE` (`413`): Tổng HTTP body vượt `MAX_REQUEST_BYTES` (mặc định 10 MiB).
-- `NOT_FOUND` (`404`): Đường dẫn `/api/*` không tồn tại (không bao giờ trả `index.html`).
-- `RATE_LIMITED` (`429`): Vượt giới hạn tần suất trong process (`retryable=true`).
-- `NOT_IMPLEMENTED` (`501`): Trạng thái bình thường của business endpoint trong M0 scaffold.
-- `PROVIDER_NOT_CONFIGURED` (`503`): Endpoint AI live đã bật nhưng thiếu `GEMINI_API_KEY` hoặc `AI_MODEL` (`retryable=false`, không đổi sang mock).
-- `PROVIDER_UNAVAILABLE` (`503`) / `PROVIDER_BAD_OUTPUT` (`503`): Lỗi tạm thời từ provider hoặc JSON sai cấu trúc sau khi repair.
-- `PROVIDER_TIMEOUT` (`504`): Quá ngân sách thời gian chờ AI (`retryable=true`).
-
-## 4. Ví dụ đã validate bằng Pydantic
-
-- Request/Response đầy đủ: [scenario_ready_within_reserve.json](../fixtures/api/scenario_ready_within_reserve.json)
-- Thiếu phí (`null` vs `0`): [scenario_incomplete_terms_missing_fee.json](../fixtures/api/scenario_incomplete_terms_missing_fee.json)
-- Lỗi validation URL riêng lẻ (`422`): [scenario_validation_error.json](../fixtures/api/scenario_validation_error.json)
-- Thiếu cấu hình key/model (`503`): [scenario_provider_unavailable.json](../fixtures/api/scenario_provider_unavailable.json)
-- Quá thời gian AI (`504`): [scenario_provider_timeout.json](../fixtures/api/scenario_provider_timeout.json)
-- What-if cần làm rõ: [scenario_what_if_clarification.json](../fixtures/api/scenario_what_if_clarification.json)
+Đã thêm `POST /api/v1/product-url` (`ProductUrlRequest` → `ProductUrlResult`) và tái sinh OpenAPI/TS bằng script. Tách acquisition khỏi `/analyze`, không nới URL-only analyze. Nháp chưa xác nhận, có status/price kind/evidence/ảnh được tải khác ảnh đã gửi model. Phạm vi host cố định; không proxy URL tùy ý. Source live chưa verified do DNS. Chi tiết, capability và gate: [16-product-url-ingestion.md](16-product-url-ingestion.md).

@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cân Mua — Branding DNA</title>
+  <link rel="stylesheet" href="tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+    body { margin: 0; background: var(--cm-canvas); color: var(--cm-text); font: 16px/1.6 var(--cm-font); }
+    a { color: var(--cm-primary); text-underline-offset: 4px; }
+    button, select { font: inherit; }
+    button, select, .button { min-height: 44px; }
+    :focus-visible { outline: 3px solid var(--cm-primary); outline-offset: 3px; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(34px, 4.5vw, 58px); line-height: 1.17; letter-spacing: -1.4px; max-width: 700px; }
+    h2 { font-size: 28px; line-height: 1.3; letter-spacing: -.5px; }
+    h3 { font-size: 19px; line-height: 1.4; }
+    p + p { margin-top: 12px; }
+    .sample { position: sticky; top: 0; z-index: 5; background: var(--cm-warning-bg); color: var(--cm-warning); text-align: center; padding: 10px 16px; font-size: 14px; border-bottom: 1px solid var(--cm-warning); }
+    .wrap { width: min(1200px, calc(100% - 48px)); margin-inline: auto; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-block: 24px; }
+    .identity { display: flex; align-items: center; gap: 12px; }
+    .mark { display: grid; place-items: center; width: 46px; height: 46px; color: white; background: var(--cm-primary); border-radius: 14px; }
+    .identity strong { display: block; font-size: 22px; line-height: 1.2; }
+    .muted, small { color: var(--cm-text-muted); }
+    small { font-size: 14px; }
+    .mode { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+    select { max-width: 100%; background: white; color: var(--cm-text); border: 1px solid var(--cm-control-border); border-radius: 12px; padding: 8px 12px; }
+    main { display: grid; gap: 48px; padding-bottom: 48px; }
+    .hero { background: var(--cm-primary-soft); border-radius: 28px; padding: 48px; position: relative; overflow: hidden; display: grid; grid-template-columns: 1.7fr 1fr; align-items: center; gap: 32px; }
+    .eyebrow { display: block; color: var(--cm-primary); font-weight: 700; font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 16px; }
+    .hero .intro { margin-top: 20px; max-width: 570px; font-size: 18px; color: var(--cm-text-muted); }
+    .button { display: inline-flex; align-items: center; justify-content: center; padding: 12px 20px; border-radius: 12px; background: var(--cm-primary); color: white; text-decoration: none; font-weight: 600; border: 1px solid transparent; transition: background var(--cm-motion-fast); }
+    .button:hover { background: var(--cm-primary-hover); }
+    .hero .button { margin-top: 28px; }
+    .balance { width: 100%; max-width: 320px; justify-self: center; color: var(--cm-primary); }
+    .section-title { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 20px; }
+    .section-title p { color: var(--cm-text-muted); max-width: 480px; }
+    .pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .card { background: white; border: 1px solid var(--cm-border); border-radius: 20px; padding: 24px; }
+    .card p { color: var(--cm-text-muted); margin-top: 10px; }
+    .num { color: var(--cm-primary); font-size: 14px; font-weight: 700; margin-bottom: 20px; display: block; }
+    .swatches { display: grid; grid-template-columns: 2fr repeat(4,1fr); gap: 12px; }
+    .swatch { border: 1px solid var(--cm-border); border-radius: 16px; overflow: hidden; background: white; }
+    .swatch .paint { height: 110px; }
+    .swatch .caption { padding: 14px; font-size: 14px; }
+    .swatch strong { display: block; }
+    .swatch code { color: var(--cm-text-muted); font: 13px/1.5 monospace; }
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .type-display { font-size: 38px; line-height: 1.2; font-weight: 700; letter-spacing: -.8px; margin-block: 20px; }
+    .amount { font-size: 34px; line-height: 1.3; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 16px; }
+    .rule { height: 1px; background: var(--cm-border); margin-block: 24px; }
+    .badge { display: inline-flex; align-items: center; padding: 4px 10px; gap: 5px; border-radius: 8px; font-size: 14px; font-weight: 600; }
+    .info { background: var(--cm-info-bg); color: var(--cm-info); }
+    .success { background: var(--cm-success-bg); color: var(--cm-success); }
+    .warning { background: var(--cm-warning-bg); color: var(--cm-warning); }
+    .danger { background: var(--cm-danger-bg); color: var(--cm-danger); }
+    .neutral { background: var(--cm-canvas); color: var(--cm-text-muted); }
+    .states { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    details { padding: 16px 0; border-bottom: 1px solid var(--cm-border); }
+    summary { cursor: pointer; color: var(--cm-primary); font-weight: 600; min-height: 44px; padding-block: 8px; }
+    details p { margin-top: 8px; }
+    .comparison { border: 1px solid var(--cm-border); border-radius: 20px; overflow: hidden; background: white; }
+    .table-scroll { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; min-width: 820px; font-size: 14px; font-variant-numeric: tabular-nums; }
+    caption { text-align: left; padding: 24px; font-size: 16px; font-weight: 600; }
+    th { background: var(--cm-canvas); color: var(--cm-text-muted); text-align: left; font-weight: 600; }
+    th, td { padding: 16px; border-bottom: 1px solid var(--cm-border); vertical-align: top; }
+    th.money, td.money { text-align: right; white-space: nowrap; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .table-note { padding: 20px 24px; border-top: 1px solid var(--cm-border); background: var(--cm-primary-soft); font-size: 14px; }
+    .notice { border: 1px solid var(--cm-warning); padding: 20px; border-radius: 16px; background: var(--cm-warning-bg); color: var(--cm-warning); margin-top: 20px; }
+    .notice p { margin-top: 8px; color: inherit; }
+    .voice { background: var(--cm-text); color: white; padding: 36px; border-radius: 20px; }
+    .voice p { font-size: 24px; line-height: 1.4; max-width: 760px; }
+    .voice small { display: block; color: #E8DFE5; margin-top: 16px; }
+    .source-links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 12px; }
+    footer { border-top: 1px solid var(--cm-border); padding-block: 24px 40px; font-size: 14px; }
+    .skip { position: absolute; left: 20px; top: -100px; z-index: 10; background: white; padding: 12px; }
+    .skip:focus { top: 60px; }
+    @media (max-width: 800px) {
+      .wrap { width: calc(100% - 32px); }
+      header { flex-wrap: wrap; }
+      .hero { grid-template-columns: 1fr; padding: 28px; }
+      .balance { max-width: 210px; }
+      .pillars, .split { grid-template-columns: 1fr; }
+      .section-title { display: block; }
+      .section-title p { margin-top: 10px; }
+      .swatches { grid-template-columns: repeat(2, 1fr); }
+      .swatch:first-child { grid-column: 1 / -1; }
+      .swatch .paint { height: 72px; }
+      main { gap: 32px; }
+      .type-display { font-size: 32px; }
+      h1 { letter-spacing: -.7px; }
+      .voice { padding: 24px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    @media print { .sample { position: static; } .mode, .button { display: none; } .card, tr { break-inside: avoid; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Đến nội dung chính</a>
+  <div class="sample"><strong>DỮ LIỆU MẪU PHÁT TRIỂN</strong> · Brandboard concept — không phải ứng dụng live</div>
+  <header class="wrap">
+    <div class="identity">
+      <span class="mark" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 48 48" fill="none"><path d="M24 9v30M9 19h30M8 25c0 10 13 10 13 0M27 25c0 10 13 10 13 0M15 39h18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>
+      <div><strong>Cân Mua</strong><small>Branding DNA / 01</small></div>
+    </div>
+    <div class="mode"><label for="theme">Xem hướng màu</label><select id="theme"><option value="concept">Web concept · Hồng</option><option value="merchant">Mini App đề xuất · Teal</option></select></div>
+  </header>
+  <main class="wrap" id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div>
+        <span class="eyebrow">Trợ lý kiểm tra trước khi chốt đơn</span>
+        <h1 id="hero-title">Cân nhắc rõ ràng.<br>Mua sắm chủ động.</h1>
+        <p class="intro">Trước khi chốt đơn, mình cùng nhìn lại nhu cầu, thông tin đang có và những thay đổi trong dòng tiền của bạn.</p>
+        <a class="button" href="#pillars">Khám phá DNA thiết kế <span aria-hidden="true">&nbsp;↗</span></a>
+      </div>
+      <svg class="balance" viewBox="0 0 340 320" fill="none" aria-hidden="true">
+        <circle cx="170" cy="159" r="133" fill="white" fill-opacity=".7"/>
+        <circle cx="170" cy="159" r="113" stroke="currentColor" stroke-opacity=".12"/>
+        <path d="M170 86v164M78 122h184M130 254h80" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+        <path d="M81 133l-28 65h83l-28-65M232 133l-28 65h83l-28-65" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M53 198c0 49 83 49 83 0M204 198c0 49 83 49 83 0" fill="currentColor"/>
+        <circle cx="170" cy="86" r="15" fill="currentColor"/>
+        <path d="M147 284h46" stroke="currentColor" stroke-opacity=".3" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+    </section>
+    <section id="pillars" aria-labelledby="pillars-title">
+      <div class="section-title"><h2 id="pillars-title">Một người bạn hiểu chuyện tiền bạc.</h2><p>Ấm áp khi bắt đầu. Minh bạch khi giải thích. Điềm tĩnh trước mỗi lựa chọn.</p></div>
+      <div class="pillars">
+        <article class="card"><span class="num">01 / NHU CẦU</span><h3>Món đồ có hợp với bạn?</h3><p>Hỏi đúng mục đích, tần suất và điều bạn đang cần. Tôn trọng cả lựa chọn chưa mua.</p></article>
+        <article class="card"><span class="num">02 / BẰNG CHỨNG</span><h3>Thông tin này đến từ đâu?</h3><p>Chỉ rõ nguồn, điều bạn xác nhận và thông tin còn thiếu. Dữ liệu AI đọc được luôn có thể kiểm tra lại.</p></article>
+        <article class="card"><span class="num">03 / DÒNG TIỀN</span><h3>Tiền thay đổi như thế nào?</h3><p>Đặt năm phương án cạnh nhau để thấy tổng phí, mức dự phòng và thời điểm có thể thiếu tiền.</p></article>
+      </div>
+    </section>
+    <section aria-labelledby="palette-title">
+      <div class="section-title"><h2 id="palette-title">Sắc hồng, có khoảng thở.</h2><p id="palette-note">Hồng MoMo làm điểm nhấn cho concept web. Nền sáng ấm giúp thông tin và con số dễ đọc.</p></div>
+      <div class="swatches">
+        <div class="swatch"><div class="paint" style="background:var(--cm-primary)"></div><div class="caption"><strong>Hành động chính</strong><code id="primary-value">#A50064</code></div></div>
+        <div class="swatch"><div class="paint" style="background:var(--cm-primary-soft)"></div><div class="caption"><strong>Nền nhấn</strong><code id="soft-value">#FFEFF4</code></div></div>
+        <div class="swatch"><div class="paint" style="background:var(--cm-canvas)"></div><div class="caption"><strong>Nền trang</strong><code>#FCFAFB</code></div></div>
+        <div class="swatch"><div class="paint" style="background:var(--cm-text)"></div><div class="caption"><strong>Chữ chính</strong><code>#29232B</code></div></div>
+        <div class="swatch"><div class="paint" style="background:var(--cm-chart-installments-6)"></div><div class="caption"><strong>Teal bổ trợ</strong><code>#007F6F</code></div></div>
+      </div>
+    </section>
+    <section class="split" aria-label="Typography và các trạng thái">
+      <article class="card">
+        <span class="eyebrow">Typography / tiếng Việt trước tiên</span><h2>Rõ từng chữ.<br>Đủ từng đồng.</h2>
+        <div class="type-display">Bạn đang cân nhắc<br>món gì?</div>
+        <p>Segoe UI / system-ui · Nội dung 16px · Tiêu đề 28–56px · Khoảng cách thoáng cho dấu tiếng Việt.</p>
+        <div class="rule"></div><small>Tổng chi phí minh họa · Trả thẳng</small><div class="amount">6.000.000 ₫</div><p>Số tiền căn phải trong bảng. Dùng chữ số có độ rộng bằng nhau để đối chiếu dễ hơn.</p>
+      </article>
+      <article class="card">
+        <span class="eyebrow">Trạng thái / luôn có nhãn</span><h2>Nhìn rõ điều đã biết.</h2>
+        <div class="states"><span class="badge info">↗ Đọc từ nguồn bạn gửi</span><span class="badge neutral">✓ Bạn đã xác nhận</span><span class="badge warning">! Giả định để mô phỏng</span><span class="badge warning">? Chưa có thông tin</span></div>
+        <details><summary>Xem nguồn minh họa của thông tin giá</summary><p><strong>Nguồn mẫu:</strong> Golden Case trong repo. Giá 6.000.000 ₫ là đầu vào tổng hợp để minh họa phép mô phỏng; không phải giá đã tra cứu từ người bán.</p></details>
+        <div class="notice"><strong>! Kết quả cần tính lại</strong><p>Khi bạn thay đổi giá, thu nhập hoặc khoản chi, kết quả trước đó cần được tính lại.</p></div>
+        <p>Primary biểu thị thao tác và lựa chọn. Màu xanh, vàng, đỏ chỉ đi cùng trạng thái cụ thể và lời giải thích.</p>
+      </article>
+    </section>
+    <section aria-labelledby="comparison-title">
+      <div class="section-title"><h2 id="comparison-title">Đặt sự đánh đổi lên bàn cân.</h2><p>Ví dụ từ Golden Case: mỗi phương án được trình bày với cùng mức độ ưu tiên.</p></div>
+      <div class="comparison">
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Bảng năm phương án, có thể cuộn ngang trên màn hình nhỏ">
+          <table>
+            <caption>Mô phỏng mẫu 01/01–05/07/2027 · Giá 6.000.000 ₫ · Dự phòng 5.000.000 ₫</caption>
+            <thead><tr><th scope="col">Phương án</th><th scope="col" class="money">Tổng chi</th><th scope="col" class="money">Tổng phí</th><th scope="col" class="money">Số dư thấp nhất</th><th scope="col">Ngày thấp nhất</th><th scope="col">Trong mô phỏng</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Chưa mua</strong></td><td class="money">0 ₫</td><td class="money">0 ₫</td><td class="money">9.000.000 ₫</td><td>01/01/2027</td><td><span class="badge success">✓ Trên dự phòng</span></td></tr>
+              <tr><td><strong>Trả thẳng</strong></td><td class="money">6.000.000 ₫</td><td class="money">0 ₫</td><td class="money">3.000.000 ₫</td><td>01/01/2027</td><td><span class="badge warning">! Dưới dự phòng</span><br><small>Từ 01/01/2027</small></td></tr>
+              <tr><td><strong>Trả sau 1 kỳ</strong></td><td class="money">6.120.000 ₫</td><td class="money">120.000 ₫</td><td class="money">2.880.000 ₫</td><td>10/03/2027</td><td><span class="badge warning">! Dưới dự phòng</span><br><small>Từ 05/02/2027</small></td></tr>
+              <tr><td><strong>Trả góp 3 kỳ</strong></td><td class="money">6.300.000 ₫</td><td class="money">300.000 ₫</td><td class="money">4.200.000 ₫</td><td>05/04/2027</td><td><span class="badge warning">! Dưới dự phòng</span><br><small>Từ 10/03/2027</small></td></tr>
+              <tr><td><strong>Trả góp 6 kỳ</strong></td><td class="money">6.600.000 ₫</td><td class="money">600.000 ₫</td><td class="money">6.800.000 ₫</td><td>10/03/2027</td><td><span class="badge success">✓ Trên dự phòng</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note">Trả góp 6 kỳ giữ số dư từ <strong>6.800.000 ₫</strong>, đồng thời tăng tổng chi thêm <strong>600.000 ₫</strong> so với trả thẳng trong ví dụ này. Bạn quyết định sự đánh đổi phù hợp với mình. Đây là phép mô phỏng theo đầu vào và giả định, không bảo đảm khả năng trả nợ.</p>
+      </div>
+    </section>
+    <section class="voice" aria-label="Giọng nói thương hiệu"><p>“Mình cùng xem khoản mua này thay đổi dòng tiền của bạn ra sao nhé.”</p><small>Ấm áp trong lời dẫn · Cụ thể trong kết quả · Tôn trọng trong lời nhắc</small></section>
+  </main>
+  <footer class="wrap"><strong>Concept Cân Mua · 28/11/2026</strong><p>Định hướng thiết kế độc lập cho dự án dự thi. Không thể hiện quan hệ tích hợp hoặc bảo chứng chính thức từ MoMo. Hình cân bằng là phác thảo hình học riêng.</p><div class="source-links"><a href="BRANDING-DNA.md">Đọc Branding DNA</a><a href="https://momopartners.m-n.associates/mau-sac/bang-mau-momo/">Bảng màu MoMo</a><a href="https://m-n.associates/works/momo/">Nghiên cứu nhận diện</a><a href="https://developers.momo.vn/v3/docs/app-center/design-guideline/foundation-guideline/color/">Hướng dẫn Mini App</a></div></footer>
+  <script>
+    const theme = document.getElementById('theme');
+    theme.addEventListener('change', () => {
+      const merchant = theme.value === 'merchant';
+      document.documentElement.dataset.cmTheme = merchant ? 'merchant' : 'concept';
+      document.getElementById('primary-value').textContent = merchant ? '#0F766E' : '#A50064';
+      document.getElementById('soft-value').textContent = merchant ? '#E5F9F2' : '#FFEFF4';
+      document.getElementById('palette-title').textContent = merchant ? 'Màu riêng, cùng tinh thần hỗ trợ.' : 'Sắc hồng, có khoảng thở.';
+      document.getElementById('palette-note').textContent = merchant ? 'Đề xuất nhận diện riêng cho khả năng phát triển Mini App. Cần rà soát đầy đủ trước khi phát hành trên MoMo.' : 'Hồng MoMo làm điểm nhấn cho concept web. Nền sáng ấm giúp thông tin và con số dễ đọc.';
+    });
+  </script>
+</body>
+</html>

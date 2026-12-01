@@ -1,0 +1,327 @@
+{
+  "checked_on": "2026-11-28",
+  "method": "WCAG sRGB relative luminance; thresholds applied before rounding",
+  "scope": "Token pairs only; does not establish whole-page WCAG conformance or browser rendering QA",
+  "checks": [
+    {
+      "theme": "concept",
+      "foreground_token": "--cm-on-primary",
+      "foreground": "#FFFFFF",
+      "background_token": "--cm-primary",
+      "background": "#A50064",
+      "ratio": 7.5434,
+      "threshold": 4.5,
+      "passed": true
+    },
+    {
+      "theme": "concept",
+      "foreground_token": "--cm-on-primary",
+      "foreground": "#FFFFFF",
+      "background_token": "--cm-primary-hover",
+      "background": "#850050",
+      "ratio": 9.9378,
+      "threshold": 4.5,
+      "passed": true
+    },
+    {
+      "theme": "concept",
+      "foreground_token": "--cm-primary",
+      "foreground": "#A50064",
+      "background_token": "--cm-primary-soft",
+      "background": "#FFEFF4",
+      "ratio": 6.7908,
+      "threshold": 4.5,
+      "passed": true
+    },
+    {
+      "theme": "concept",
+      "foreground_token": "--cm-text",
+      "foreground": "#29232B",
+      "background_token": "--cm-canvas",
+      "background": "#FCFAFB",
+      "ratio": 14.7537,
+      "threshold": 4.5,
+      "passed": true
+    },
+    {
+      "theme": "concept",
+      "foreground_token": "--cm-text-muted",
+      "foreground": "#665D68",
+      "background_token": "--cm-canvas",
+      "background": "#FCFAFB",
+      "ratio": 6.0669,
+      "threshold": 4.5,
+      "passed": true
+    },
+    {
+      "theme": "concept",
+      "foreground_token": "--cm-text-muted",
+      "foreground": "#665D68",
+      "background_token": "--cm-primary-soft",
+      "background": "#FFEFF4",
+      "ratio": 5.6761,
+      "threshold": 4.5,
+      "passed": true
+    },
+    {
+      "theme": "concept",
+      "foreground_token": "--cm-success",
+      "foreground": "#166534",
+      "background_token": "--cm-success-bg",
+      "background": "#F0FDF4",
+      "ratio": 6.8117,
+      "threshold": 4.5,
+      "passed": true
+    },
+    {
+      "theme": "concept",
+      "foreground_token": "--cm-warning",
+      "foreground": "#92400E",
+      "background_token": "--cm-warning-bg",
+      "background": "#FFFBEB",
+      "ratio": 6.837,
+      "threshold": 4.5,
+      "passed": true
+    },
+    {
+      "theme": "concept",
+      "foreground_token": "--cm-danger",
+      "foreground": "#B91C1C",
+      "background_token": "--cm-danger-bg",
+      "background": "#FEF2F2",
+      "ratio": 5.9146,
+      "threshold": 4.5,
+      "passed": true
+    },
+    {
+      "theme": "concept",
+      "foreground_token": "--cm-info",
+      "foreground": "#1D4ED8",
+      "background_token": "--cm-info-bg",
+      "background": "#EFF6FF",
+      "ratio": 6.158,
+      "threshold": 4.5,
+      "passed": true
+    },
+    {
+      "theme": "concept",
+      "foreground_token": "--cm-control-border",
+      "foreground": "#8A7B87",
+      "background_token": "--cm-surface",
+      "background": "#FFFFFF",
+      "ratio": 3.9896,
+      "threshold": 3,
+      "passed": true
+    },
+    {
+      "theme": "concept",
+      "foreground_token": "--cm-chart-no-purchase",
+      "foreground": "#526071",
+      "background_token": "--cm-surface",
+      "background": "#FFFFFF",
+      "ratio": 6.4213,
+      "threshold": 3,
+      "passed": true
+    },
+    {
+      "theme": "concept",
+      "foreground_token": "--cm-chart-cash-now",
+      "foreground": "#A50064",
+      "background_token": "--cm-surface",
+      "background": "#FFFFFF",
+      "ratio": 7.5434,
+      "threshold": 3,
+      "passed": true
+    },
+    {
+      "theme": "concept",
+      "foreground_token": "--cm-chart-pay-later",
+      "foreground": "#1C66BB",
+      "background_token": "--cm-surface",
+      "background": "#FFFFFF",
+      "ratio": 5.726,
+      "threshold": 3,
+      "passed": true
+    },
+    {
+      "theme": "concept",
+      "foreground_token": "--cm-chart-installments-3",
+      "foreground": "#6B46A1",
+      "background_token": "--cm-surface",
+      "background": "#FFFFFF",
+      "ratio": 6.9632,
+      "threshold": 3,
+      "passed": true
+    },
+    {
+      "theme": "concept",
+      "foreground_token": "--cm-chart-installments-6",
+      "foreground": "#007F6F",
+      "background_token": "--cm-surface",
+      "background": "#FFFFFF",
+      "ratio": 4.9235,
+      "threshold": 3,
+      "passed": true
+    },
+    {
+      "theme": "merchant",
+      "foreground_token": "--cm-on-primary",
+      "foreground": "#FFFFFF",
+      "background_token": "--cm-primary",
+      "background": "#0F766E",
+      "ratio": 5.4733,
+      "threshold": 4.5,
+      "passed": true
+    },
+    {
+      "theme": "merchant",
+      "foreground_token": "--cm-on-primary",
+      "foreground": "#FFFFFF",
+      "background_token": "--cm-primary-hover",
+      "background": "#115E59",
+      "ratio": 7.5835,
+      "threshold": 4.5,
+      "passed": true
+    },
+    {
+      "theme": "merchant",
+      "foreground_token": "--cm-primary",
+      "foreground": "#0F766E",
+      "background_token": "--cm-primary-soft",
+      "background": "#E5F9F2",
+      "ratio": 4.9947,
+      "threshold": 4.5,
+      "passed": true
+    },
+    {
+      "theme": "merchant",
+      "foreground_token": "--cm-text",
+      "foreground": "#29232B",
+      "background_token": "--cm-canvas",
+      "background": "#FCFAFB",
+      "ratio": 14.7537,
+      "threshold": 4.5,
+      "passed": true
+    },
+    {
+      "theme": "merchant",
+      "foreground_token": "--cm-text-muted",
+      "foreground": "#665D68",
+      "background_token": "--cm-canvas",
+      "background": "#FCFAFB",
+      "ratio": 6.0669,
+      "threshold": 4.5,
+      "passed": true
+    },
+    {
+      "theme": "merchant",
+      "foreground_token": "--cm-text-muted",
+      "foreground": "#665D68",
+      "background_token": "--cm-primary-soft",
+      "background": "#E5F9F2",
+      "ratio": 5.7539,
+      "threshold": 4.5,
+      "passed": true
+    },
+    {
+      "theme": "merchant",
+      "foreground_token": "--cm-success",
+      "foreground": "#166534",
+      "background_token": "--cm-success-bg",
+      "background": "#F0FDF4",
+      "ratio": 6.8117,
+      "threshold": 4.5,
+      "passed": true
+    },
+    {
+      "theme": "merchant",
+      "foreground_token": "--cm-warning",
+      "foreground": "#92400E",
+      "background_token": "--cm-warning-bg",
+      "background": "#FFFBEB",
+      "ratio": 6.837,
+      "threshold": 4.5,
+      "passed": true
+    },
+    {
+      "theme": "merchant",
+      "foreground_token": "--cm-danger",
+      "foreground": "#B91C1C",
+      "background_token": "--cm-danger-bg",
+      "background": "#FEF2F2",
+      "ratio": 5.9146,
+      "threshold": 4.5,
+      "passed": true
+    },
+    {
+      "theme": "merchant",
+      "foreground_token": "--cm-info",
+      "foreground": "#1D4ED8",
+      "background_token": "--cm-info-bg",
+      "background": "#EFF6FF",
+      "ratio": 6.158,
+      "threshold": 4.5,
+      "passed": true
+    },
+    {
+      "theme": "merchant",
+      "foreground_token": "--cm-control-border",
+      "foreground": "#8A7B87",
+      "background_token": "--cm-surface",
+      "background": "#FFFFFF",
+      "ratio": 3.9896,
+      "threshold": 3,
+      "passed": true
+    },
+    {
+      "theme": "merchant",
+      "foreground_token": "--cm-chart-no-purchase",
+      "foreground": "#526071",
+      "background_token": "--cm-surface",
+      "background": "#FFFFFF",
+      "ratio": 6.4213,
+      "threshold": 3,
+      "passed": true
+    },
+    {
+      "theme": "merchant",
+      "foreground_token": "--cm-chart-cash-now",
+      "foreground": "#783C62",
+      "background_token": "--cm-surface",
+      "background": "#FFFFFF",
+      "ratio": 8.0112,
+      "threshold": 3,
+      "passed": true
+    },
+    {
+      "theme": "merchant",
+      "foreground_token": "--cm-chart-pay-later",
+      "foreground": "#1C66BB",
+      "background_token": "--cm-surface",
+      "background": "#FFFFFF",
+      "ratio": 5.726,
+      "threshold": 3,
+      "passed": true
+    },
+    {
+      "theme": "merchant",
+      "foreground_token": "--cm-chart-installments-3",
+      "foreground": "#6B46A1",
+      "background_token": "--cm-surface",
+      "background": "#FFFFFF",
+      "ratio": 6.9632,
+      "threshold": 3,
+      "passed": true
+    },
+    {
+      "theme": "merchant",
+      "foreground_token": "--cm-chart-installments-6",
+      "foreground": "#007F6F",
+      "background_token": "--cm-surface",
+      "background": "#FFFFFF",
+      "ratio": 4.9235,
+      "threshold": 3,
+      "passed": true
+    }
+  ]
+}

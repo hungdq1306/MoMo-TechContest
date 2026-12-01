@@ -1,0 +1,141 @@
+{
+  "fixture_id": "scenario_budget_summary_golden",
+  "provenance": "test_fixture",
+  "description": "Du lieu tong hop minh hoa P0 (Muc 4): thang 2027-03 co B=5.000.000, E=3.200.000 (Ec Hoc tap=300.000), I=8.000.000 va L Hoc tap=1.000.000; 1 khoan chi thang truoc khong duoc tinh.",
+  "budget_summary_request": {
+    "month": "2027-03",
+    "entries": [
+      {
+        "entry_id": "inc_sal_mar",
+        "direction": "inflow",
+        "amount_vnd": 8000000,
+        "occurred_on": "2027-03-05",
+        "category_id": "salary"
+      },
+      {
+        "entry_id": "exp_food_mar",
+        "direction": "outflow",
+        "amount_vnd": 2900000,
+        "occurred_on": "2027-03-08",
+        "category_id": "food"
+      },
+      {
+        "entry_id": "exp_edu_mar",
+        "direction": "outflow",
+        "amount_vnd": 300000,
+        "occurred_on": "2027-03-10",
+        "category_id": "education"
+      },
+      {
+        "entry_id": "exp_prev_feb",
+        "direction": "outflow",
+        "amount_vnd": 950000,
+        "occurred_on": "2027-02-25",
+        "category_id": "living"
+      }
+    ],
+    "budget": {
+      "month": "2027-03",
+      "total_limit_vnd": 5000000,
+      "category_limits": [
+        {
+          "category_id": "education",
+          "limit_vnd": 1000000
+        }
+      ]
+    },
+    "coverage": {
+      "status": "user_confirmed_complete",
+      "tracking_started_on": "2027-03-01"
+    },
+    "revisions": {
+      "ledger_revision": 4,
+      "budget_revision": 2,
+      "product_revision": 1
+    }
+  },
+  "budget_summary_response": {
+    "request_id": "req_fix_budget_001",
+    "contract_version": "v0.1",
+    "month": "2027-03",
+    "revisions": {
+      "ledger_revision": 4,
+      "budget_revision": 2,
+      "product_revision": 1
+    },
+    "coverage": {
+      "status": "user_confirmed_complete",
+      "tracking_started_on": "2027-03-01"
+    },
+    "currency": "VND",
+    "total_income_vnd": 8000000,
+    "total_expense_vnd": 3200000,
+    "recorded_net_vnd": 4800000,
+    "entry_count_in_month": 3,
+    "ignored_other_month_count": 1,
+    "total_budget_vnd": 5000000,
+    "remaining_budget_vnd": 1800000,
+    "budget_status": "within_budget",
+    "daily_totals": [
+      {
+        "occurred_on": "2027-03-05",
+        "inflow_vnd": 8000000,
+        "outflow_vnd": 0,
+        "net_vnd": 8000000,
+        "entry_count": 1
+      },
+      {
+        "occurred_on": "2027-03-08",
+        "inflow_vnd": 0,
+        "outflow_vnd": 2900000,
+        "net_vnd": -2900000,
+        "entry_count": 1
+      },
+      {
+        "occurred_on": "2027-03-10",
+        "inflow_vnd": 0,
+        "outflow_vnd": 300000,
+        "net_vnd": -300000,
+        "entry_count": 1
+      }
+    ],
+    "category_totals": [
+      {
+        "category_id": "salary",
+        "direction": "inflow",
+        "total_vnd": 8000000,
+        "share_percent": 100.0,
+        "entry_count": 1,
+        "limit_vnd": null,
+        "remaining_vnd": null,
+        "over_limit": false
+      },
+      {
+        "category_id": "food",
+        "direction": "outflow",
+        "total_vnd": 2900000,
+        "share_percent": 90.6,
+        "entry_count": 1,
+        "limit_vnd": null,
+        "remaining_vnd": null,
+        "over_limit": false
+      },
+      {
+        "category_id": "education",
+        "direction": "outflow",
+        "total_vnd": 300000,
+        "share_percent": 9.4,
+        "entry_count": 1,
+        "limit_vnd": 1000000,
+        "remaining_vnd": 700000,
+        "over_limit": false
+      }
+    ],
+    "notes": [
+      "Chênh lệch thu–chi đã ghi (I - E) là tổng hợp trên sổ, không phải số dư tài khoản hay tiền mặt thực có.",
+      "Tổng thu nhập đã ghi không tự động cộng thành hạn mức chi tiêu.",
+      "1 giao dịch thuộc tháng khác đã được tách riêng, không tính vào tổng tháng 2027-03."
+    ],
+    "generated_at": "2027-03-11T10:00:00+07:00"
+  }
+}

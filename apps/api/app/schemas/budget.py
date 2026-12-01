@@ -1,0 +1,319 @@
+"""DTO chuan hoa cho so thu/chi don gian, ngan sach thang va man Can mua P0."""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from enum import StrEnum
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, Field, StringConstraints, model_validator
+
+from app.schemas.common import (
+    NonNegativeMoneyVnd,
+    PositiveMoneyVnd,
+    SignedMoneyVnd,
+)
+from app.schemas.simulate import ConfirmedProduct
+
+MAX_LEDGER_ENTRIES_PER_REQUEST = 2_000
+MAX_MISSING_INFO_ITEMS = 10
+
+MonthString = Annotated[str, StringConstraints(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
+
+EXPENSE_CATEGORY_IDS = (
+    "food",
+    "living",
+    "clothing",
+    "health",
+    "education",
+    "utilities",
+    "transport",
+    "telecom",
+    "housing",
+    "other_expense",
+)
+
+INCOME_CATEGORY_IDS = (
+    "salary",
+    "bonus",
+    "other_income",
+)
+
+ExpenseCategoryId = Literal[
+    "food",
+    "living",
+    "clothing",
+    "health",
+    "education",
+    "utilities",
+    "transport",
+    "telecom",
+    "housing",
+    "other_expense",
+]
+
+IncomeCategoryId = Literal[
+    "salary",
+    "bonus",
+    "other_income",
+]
+
+LedgerCategoryId = Literal[
+    "food",
+    "living",
+    "clothing",
+    "health",
+    "education",
+    "utilities",
+    "transport",
+    "telecom",
+    "housing",
+    "other_expense",
+    "salary",
+    "bonus",
+    "other_income",
+]
+
+LedgerDirection = Literal["inflow", "outflow"]
+MonthCoverageStatus = Literal["unknown", "partial", "user_confirmed_complete"]
+
+
+class BudgetSummaryStatus(StrEnum):
+    """Trang thai tong ngan sach chi tieu thang so voi chi da ghi."""
+
+    NOT_SET = "not_set"
+    WITHIN_BUDGET = "within_budget"
+    AT_LIMIT = "at_limit"
+    OVER_BUDGET = "over_budget"
+
+
+class PurchaseCheckStatus(StrEnum):
+    """Trang thai danh gia mot mon dinh mua so voi ngan sach thang."""
+
+    NEEDS_PRICE_CONFIRMATION = "needs_price_confirmation"
+    BUDGET_NOT_SET = "budget_not_set"
+    WITHIN_BUDGET = "within_budget"
+    AT_LIMIT = "at_limit"
+    OVER_BUDGET = "over_budget"
+
+
+class CategoryCheckStatus(StrEnum):
+    """Trang thai rieng cua han muc danh muc khi Can mua."""
+
+    CATEGORY_NOT_SELECTED = "category_not_selected"
+    LIMIT_NOT_SET = "limit_not_set"
+    NEEDS_PRICE_CONFIRMATION = "needs_price_confirmation"
+    WITHIN_LIMIT = "within_limit"
+    AT_LIMIT = "at_limit"
+    OVER_LIMIT = "over_limit"
+
+
+class LedgerEntry(BaseModel):
+    """Mot khoan thu hoac chi da xac nhan luu trong so."""
+
+    entry_id: str = Field(min_length=1, max_length=64)
+    direction: LedgerDirection
+    amount_vnd: PositiveMoneyVnd
+    occurred_on: date
+    category_id: LedgerCategoryId
+    note: str | None = Field(default=None, max_length=300)
+    source_review_id: str | None = Field(default=None, max_length=64)
+
+    @model_validator(mode="after")
+    def validate_category_matches_direction(self) -> "LedgerEntry":
+        if self.direction == "outflow" and self.category_id not in EXPENSE_CATEGORY_IDS:
+            raise ValueError(
+                f"Danh muc '{self.category_id}' khong thuoc nhom khoan chi (outflow)."
+            )
+        if self.direction == "inflow" and self.category_id not in INCOME_CATEGORY_IDS:
+            raise ValueError(
+                f"Danh muc '{self.category_id}' khong thuoc nhom khoan thu (inflow)."
+            )
+        return self
+
+
+class CategoryBudgetLimit(BaseModel):
+    """Han muc chi tuy chon cho mot danh muc trong thang."""
+
+    category_id: ExpenseCategoryId
+    limit_vnd: NonNegativeMoneyVnd
+
+
+class MonthlyBudgetConfig(BaseModel):
+    """Cau hinh ngan sach chi tieu theo thang (khong tu suy tu thu nhap)."""
+
+    month: MonthString
+    total_limit_vnd: NonNegativeMoneyVnd | None = None
+    category_limits: list[CategoryBudgetLimit] = Field(
+        default_factory=list,
+        max_length=len(EXPENSE_CATEGORY_IDS),
+    )
+
+    @model_validator(mode="after")
+    def validate_unique_categories(self) -> "MonthlyBudgetConfig":
+        seen = [item.category_id for item in self.category_limits]
+        if len(seen) != len(set(seen)):
+            raise ValueError("category_limits khong duoc trung danh muc trong cung mot thang.")
+        return self
+
+
+class MonthCoverageInfo(BaseModel):
+    """Muc do day du cua du lieu so trong thang va ngay bat dau ghi."""
+
+    status: MonthCoverageStatus = "unknown"
+    tracking_started_on: date | None = None
+
+
+class SnapshotRevisions(BaseModel):
+    """Bo phien ban trang thai de frontend/backend phat hien ket qua stale."""
+
+    ledger_revision: int = Field(default=1, ge=1)
+    budget_revision: int = Field(default=1, ge=1)
+    product_revision: int = Field(default=1, ge=1)
+
+
+def _validate_unique_entries(entries: list[LedgerEntry]) -> None:
+    seen_ids: set[str] = set()
+    for item in entries:
+        if item.entry_id in seen_ids:
+            raise ValueError(f"Trung entry_id trong snapshot so: '{item.entry_id}'.")
+        seen_ids.add(item.entry_id)
+
+
+class BudgetSummaryRequest(BaseModel):
+    """Dau vao cho POST /api/v1/budget-summary."""
+
+    month: MonthString
+    entries: list[LedgerEntry] = Field(
+        default_factory=list,
+        max_length=MAX_LEDGER_ENTRIES_PER_REQUEST,
+    )
+    budget: MonthlyBudgetConfig | None = None
+    coverage: MonthCoverageInfo = Field(default_factory=MonthCoverageInfo)
+    revisions: SnapshotRevisions = Field(default_factory=SnapshotRevisions)
+
+    @model_validator(mode="after")
+    def validate_consistency(self) -> "BudgetSummaryRequest":
+        _validate_unique_entries(self.entries)
+        if self.budget is not None and self.budget.month != self.month:
+            raise ValueError("budget.month phai khop voi month can tong hop.")
+        return self
+
+
+class DailyLedgerTotal(BaseModel):
+    """Tong thu va chi da ghi trong mot ngay thuoc thang dang xem."""
+
+    occurred_on: date
+    inflow_vnd: NonNegativeMoneyVnd
+    outflow_vnd: NonNegativeMoneyVnd
+    net_vnd: SignedMoneyVnd
+    entry_count: int = Field(ge=1)
+
+
+class CategoryLedgerSummary(BaseModel):
+    """Tong hop thu/chi theo danh muc, ty le trinh bay va han muc neu co."""
+
+    category_id: LedgerCategoryId
+    direction: LedgerDirection
+    total_vnd: NonNegativeMoneyVnd
+    share_percent: float = Field(ge=0.0, le=100.0)
+    entry_count: int = Field(ge=0)
+    limit_vnd: NonNegativeMoneyVnd | None = None
+    remaining_vnd: SignedMoneyVnd | None = None
+    over_limit: bool = False
+
+
+class BudgetSummaryResponse(BaseModel):
+    """Ket qua tong hop thang cho man Thu/chi, Lich, Bao cao va Ngan sach."""
+
+    request_id: str
+    contract_version: Literal["v0.1"] = "v0.1"
+    month: MonthString
+    revisions: SnapshotRevisions
+    coverage: MonthCoverageInfo
+    currency: Literal["VND"] = "VND"
+    total_income_vnd: NonNegativeMoneyVnd
+    total_expense_vnd: NonNegativeMoneyVnd
+    recorded_net_vnd: SignedMoneyVnd
+    entry_count_in_month: int = Field(ge=0)
+    ignored_other_month_count: int = Field(ge=0)
+    total_budget_vnd: NonNegativeMoneyVnd | None = None
+    remaining_budget_vnd: SignedMoneyVnd | None = None
+    budget_status: BudgetSummaryStatus
+    daily_totals: list[DailyLedgerTotal] = Field(default_factory=list)
+    category_totals: list[CategoryLedgerSummary] = Field(default_factory=list)
+    notes: list[str] = Field(default_factory=list)
+    generated_at: datetime
+
+
+class PurchaseCheckNeedsContext(BaseModel):
+    """Ngu canh nhu cau rut gon cho man Can mua (toi da 2 cau ngan + muc dich)."""
+
+    usage_purpose: str | None = Field(default=None, max_length=300)
+    has_existing_alternative: Literal["yes", "no", "unknown"] = "unknown"
+    urgency: Literal["urgent", "can_wait", "unknown"] = "unknown"
+
+
+class PurchaseCheckRequest(BaseModel):
+    """Dau vao cho POST /api/v1/purchase-check."""
+
+    review_id: str = Field(min_length=1, max_length=64)
+    month: MonthString
+    confirmed_product: ConfirmedProduct
+    category_id: ExpenseCategoryId | None = None
+    needs_context: PurchaseCheckNeedsContext = Field(default_factory=PurchaseCheckNeedsContext)
+    entries: list[LedgerEntry] = Field(
+        default_factory=list,
+        max_length=MAX_LEDGER_ENTRIES_PER_REQUEST,
+    )
+    budget: MonthlyBudgetConfig | None = None
+    coverage: MonthCoverageInfo = Field(default_factory=MonthCoverageInfo)
+    revisions: SnapshotRevisions = Field(default_factory=SnapshotRevisions)
+    already_recorded: bool = False
+    missing_product_info: list[str] = Field(default_factory=list, max_length=MAX_MISSING_INFO_ITEMS)
+
+    @model_validator(mode="after")
+    def validate_consistency(self) -> "PurchaseCheckRequest":
+        _validate_unique_entries(self.entries)
+        if self.budget is not None and self.budget.month != self.month:
+            raise ValueError("budget.month phai khop voi month dang kiem tra.")
+        return self
+
+
+class PurchaseAdvice(BaseModel):
+    """Goi y hanh dong co dieu kien sinh tu rules/template xac dinh."""
+
+    headline: str = Field(min_length=1, max_length=300)
+    recommendation_summary: str = Field(min_length=1, max_length=800)
+    next_steps: list[str] = Field(default_factory=list)
+    provenance: Literal["deterministic_rules"] = "deterministic_rules"
+
+
+class PurchaseCheckResponse(BaseModel):
+    """Ket qua Can mua so sanh gia da xac nhan voi ngan sach & so chi thang."""
+
+    request_id: str
+    contract_version: Literal["v0.1"] = "v0.1"
+    review_id: str
+    month: MonthString
+    revisions: SnapshotRevisions
+    coverage: MonthCoverageInfo
+    already_recorded: bool
+    status: PurchaseCheckStatus
+    currency: Literal["VND"] = "VND"
+    total_income_vnd: NonNegativeMoneyVnd
+    total_expense_vnd: NonNegativeMoneyVnd
+    total_budget_vnd: NonNegativeMoneyVnd | None = None
+    confirmed_price_vnd: NonNegativeMoneyVnd | None = None
+    remaining_before_vnd: SignedMoneyVnd | None = None
+    remaining_after_vnd: SignedMoneyVnd | None = None
+    category_id: ExpenseCategoryId | None = None
+    category_limit_vnd: NonNegativeMoneyVnd | None = None
+    category_spent_vnd: NonNegativeMoneyVnd | None = None
+    category_remaining_before_vnd: SignedMoneyVnd | None = None
+    category_remaining_after_vnd: SignedMoneyVnd | None = None
+    category_status: CategoryCheckStatus
+    missing_data: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    advice: PurchaseAdvice
+    generated_at: datetime

@@ -1,34 +1,24 @@
-# Bàn giao cho Developer A (Frontend, UX & Hồ sơ nộp)
+# Bàn giao Frontend P0 (Dev A) — Sổ Thu/Chi & Cân Mua
 
-- **Owner:** Developer A
-- **Cập nhật lần cuối:** 2026-11-27
-- **Liên kết chính:** [README.md](../README.md) · [AGENTS.md](../AGENTS.md) · [docs/05-api-contract.md](05-api-contract.md) · [docs/06-user-stories.md](06-user-stories.md) · [docs/07-team-plan.md](07-team-plan.md) · [docs/12-demo-submission.md](12-demo-submission.md)
+> **2026-12-01 · budget-first.v1 · ĐÃ PHÊ DUYỆT & TRIỂN KHAI P0.**
 
-## 1. Prompt khởi động tiếp cho Developer A
+[Đặc tả đầy đủ](15-product-realignment.md) · [Báo cáo kiểm chứng](14-verification.md)
 
-> Bạn là **Developer A** phụ trách Frontend (`apps/web/**`) và Hồ sơ nộp bài cho dự án **Cân Mua**. Hãy đọc [AGENTS.md](../AGENTS.md), [docs/06-user-stories.md](06-user-stories.md) và [docs/07-team-plan.md](07-team-plan.md). Không sửa tay [apps/web/src/generated/api.ts](../apps/web/src/generated/api.ts) hay các file thuộc quyền Developer B (`apps/api/**`, `contracts/**`, `fixtures/**`, `scripts/**`). Hãy dùng `pnpm dev:mock` để dựng trọn vẹn UI trên fixtures trước khi tích hợp live với B qua `pnpm dev:web`.
+Toàn bộ giao diện mặc định P0 đã được triển khai trên `apps/web/src/`, dùng chung type sinh tự động từ `apps/web/src/generated/api.ts` (không nhân bản interface hay engine tính tiền trong TypeScript):
 
-## 2. Quyền sửa file & Lệnh chạy riêng của A
+1. **Shell 5 tab (`App.tsx`, `AppNav.tsx`, `useCanMuaApp.ts`):** **Thu/chi · Lịch · Cân mua · Báo cáo · Ngân sách**, responsive mobile-first (thanh điều hướng đáy trên mobile `< 640px` + thanh ngang trên desktop), giữ nguyên brand Cân Mua / tokens CSS.
+2. **Màn chính & Sổ (`LedgerTab.tsx`, `CalendarTab.tsx`):** Ghi thu/chi nhanh bằng số tiền + danh mục (10 danh mục chi, 3 danh mục thu), ngày mặc định hôm nay theo Việt Nam, ghi chú tùy chọn, thêm/sửa/xóa, lịch tháng theo đúng snapshot sổ đã ghi.
+3. **Báo cáo & Ngân sách (`ReportsTab.tsx`, `BudgetTab.tsx`):** Thu/chi/chênh lệch đã ghi (có disclaimer không phải tiền trong ví), biểu đồ Recharts `BarChart` chi/thu, quản lý mức độ đầy đủ sổ (`unknown`/`partial`/`user_confirmed_complete`), tổng ngân sách tháng nullable (`null` khác `0 đ`), hạn mức danh mục độc lập và sao chép tháng trước cần người dùng bấm xác nhận.
+4. **Cân mua (`PurchaseCheckTab.tsx`):** Tự nhập tên/giá thực trả và tích xác nhận ngay trên màn hình, hoặc mở khối AI điền nháp tùy chọn qua `/api/v1/analyze`; luôn hoạt động khi thiếu key Gemini; hỗ trợ 3 CTA **Để sau**, **Sửa giá / ngân sách**, **Đã mua — ghi khoản chi** (chỉ ghi một lần khi xác nhận lưu); stale + `AbortController` + đồng bộ cross-tab.
+5. **Lưu cục bộ opt-in & Regression (`ledgerStorage.ts`, `LegacyPurchaseWizard.tsx`):** Key `can_mua_ledger_v1` mặc định TẮT, sanitize whitelist (không ảnh/base64/key), giữ nguyên `can_mua_saved_profile_v1` và chỉ gợi ý nhập có chọn lọc `one_off_events`. Bộ wizard cũ tách ra [LegacyPurchaseWizard.tsx](../apps/web/src/features/purchase/LegacyPurchaseWizard.tsx) để giữ nguyên các bài test hồi quy.
 
-- **Files A được phép sửa:** `apps/web/**` (ngoại trừ `apps/web/src/generated/api.ts` chỉ đọc), `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `.node-version`, `README.md`, `docs/06-user-stories.md`, `docs/12-demo-submission.md`, `docs/handoff-dev-a.md`.
-- **Lệnh kiểm tra độc lập (không cần backend hay API key):**
-  ```powershell
-  python scripts/bootstrap.py --role a
-  python scripts/doctor.py --role a --stage m0
-  pnpm dev:mock
-  pnpm typecheck
-  pnpm test:web
-  pnpm build
-  ```
 
-## 3. Ba công việc đầu tiên của Developer A
+### Rà soát căn chỉnh frontend — 01/12/2026
 
-1. **`T-01` (2h — H1–H2 Ngày 1, cùng B):** Chạy `bootstrap.py --role a` và `doctor.py --role a --stage m0`; kiểm tra luồng [apps/web/src/generated/api.ts](../apps/web/src/generated/api.ts) và 9 kịch bản trong [apps/web/src/fixtures/scenarios.ts](../apps/web/src/fixtures/scenarios.ts); xác nhận khóa contract v0.1 cùng Developer B.
-2. **`T-02` (4h — Ngày 1):** Thay khung demo M0 trong `apps/web/src/` thành cụm form hoàn chỉnh: nhập văn bản/tối đa 3 ảnh <= 2 MiB (không lưu ảnh base64 vào `localStorage`), ghi chú URL chỉ để tham chiếu, form xác nhận tên/biến thể/giá thực trả tách riêng với `extracted_product`, tối đa 3 câu hỏi nhu cầu và form nhập/sửa `FinancialProfile` (kèm nhóm `existing_debt_events` tách biệt).
-3. **`T-05` (4h — Cuối Ngày 1 đến sáng Ngày 2):** Hoàn thiện trang kết quả một màn hình: tách bạch Nhu cầu – Bằng chứng (gắn `source_id`, `provenance`) – Thông tin còn thiếu, bảng so sánh 5 phương án (xử lý rõ `incomplete_terms` / `unsupported_terms` / dưới dự phòng / âm tiền) và biểu đồ dòng tiền Recharts (`CashflowChart.tsx`) trên `pnpm dev:mock`.
-
-## 4. Thứ tự hoàn thành tiếp theo & Quy trình yêu cầu đổi Contract
-
-- Sau `T-05`: triển khai **`T-07`** (what-if thủ công, `input_revision` stale warning, `AbortController`, lưu/reset `localStorage` tùy chọn, tích hợp live qua `pnpm dev:web`), sau đó **`T-09`** (QA chéo), **`T-10`** (hoàn thiện PDF 1 trang A4, slide <= 10 trang, video <= 3 phút từ bản live, cập nhật `README.md`) và **`T-11`** (release check).
-- **Definition of Done cho mọi task của A:** Đáp ứng đúng `ApiError` & trạng thái contract; `pnpm typecheck`, `pnpm test:web`, `pnpm build` đều pass; không có banner mock trong build production; gửi kết quả kiểm tra frontend để B ghi nhận vào [docs/14-verification.md](14-verification.md).
-- **Khi cần đổi Contract:** Không sửa tay `src/generated/api.ts` hoặc tự chế field mới; tạo đề nghị thay đổi gửi Developer B nêu rõ endpoint, field `snake_case`, nullable và tác động giao diện để B cập nhật Pydantic -> chạy `export_contracts.py` -> cập nhật fixtures.
+- Bỏ `font: inherit` ghi đè typography Tailwind, giữ kế thừa font-family.
+- App shell dùng token canvas đã định nghĩa; giới hạn kích thước control, flex/grid min-width để nội dung dài co đúng.
+- Icon-only buttons căn giữa và giữ vùng chạm; nút xóa ảnh dùng nền/viền riêng, checkbox không bị co.
+- Danh mục và ngày lịch dùng border-width cố định giữa trạng thái chọn/chưa chọn; summary lịch xếp dọc trên mobile, chart bỏ minWidth cứng.
+- Menu mobile thêm safe-area và khoảng chừa nội dung; badge hỗ trợ xuống dòng.
+- Kiểm chứng: typecheck PASS; 7 file / 28 test PASS; production build PASS (còn cảnh báo chunk lớn).
+- Browser QA NOT_RUN: kết nối native browser pipe không khả dụng. Cần kiểm tra trực quan 375/390/768/1280px và zoom 200%, nội dung ghi chú dài, số tiền dài, chọn danh mục/ngày, vùng cuối màn hình trên thiết bị có safe-area. Không dùng overflow-x:hidden để che lỗi layout.

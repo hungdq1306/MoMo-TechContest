@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import os
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -23,6 +24,7 @@ TS_HEADER = (
 def dump_openapi_json(target: Path) -> None:
     """Chay code Python trong moi truong apps/api de xuat app.openapi() chuan hoa."""
     uv_bin = shutil.which("uv") or "uv"
+    venv_python = API_DIR / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     export_code = (
         "import json; "
         "from app.main import create_app; "
@@ -30,8 +32,9 @@ def dump_openapi_json(target: Path) -> None:
         "print(json.dumps(schema, ensure_ascii=False, indent=2, sort_keys=True))"
     )
     proc = subprocess.run(
-        [uv_bin, "run", "--directory", str(API_DIR), "python", "-c", export_code],
-        cwd=str(REPO_ROOT),
+        ([str(venv_python), "-c", export_code] if venv_python.is_file() else
+         [uv_bin, "run", "--directory", str(API_DIR), "python", "-c", export_code]),
+        cwd=str(API_DIR),
         capture_output=True,
         text=True,
         encoding="utf-8",

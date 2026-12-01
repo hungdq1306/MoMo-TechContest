@@ -7,8 +7,14 @@
     {
       "story_id": "US-01",
       "priority": "Must",
-      "task_ids": ["T-02", "T-04"],
-      "owners": ["Developer A", "Developer B"],
+      "task_ids": [
+        "T-02",
+        "T-04"
+      ],
+      "owners": [
+        "Developer A",
+        "Developer B"
+      ],
       "endpoint": "POST /api/v1/analyze",
       "fixtures": [
         "fixtures/api/scenario_ready_within_reserve.json",
@@ -30,8 +36,12 @@
     {
       "story_id": "US-02",
       "priority": "Must",
-      "task_ids": ["T-02"],
-      "owners": ["Developer A"],
+      "task_ids": [
+        "T-02"
+      ],
+      "owners": [
+        "Developer A"
+      ],
       "endpoint": "POST /api/v1/simulate",
       "fixtures": [
         "fixtures/api/scenario_missing_price_variant.json",
@@ -48,8 +58,14 @@
     {
       "story_id": "US-03",
       "priority": "Must",
-      "task_ids": ["T-02", "T-03"],
-      "owners": ["Developer A", "Developer B"],
+      "task_ids": [
+        "T-02",
+        "T-03"
+      ],
+      "owners": [
+        "Developer A",
+        "Developer B"
+      ],
       "endpoint": "POST /api/v1/simulate",
       "fixtures": [
         "fixtures/finance/golden_case.json",
@@ -71,8 +87,14 @@
     {
       "story_id": "US-04",
       "priority": "Must",
-      "task_ids": ["T-04", "T-05"],
-      "owners": ["Developer B", "Developer A"],
+      "task_ids": [
+        "T-04",
+        "T-05"
+      ],
+      "owners": [
+        "Developer B",
+        "Developer A"
+      ],
       "endpoint": "POST /api/v1/analyze",
       "fixtures": [
         "fixtures/api/scenario_missing_reviews.json",
@@ -89,8 +111,14 @@
     {
       "story_id": "US-05",
       "priority": "Must",
-      "task_ids": ["T-03", "T-05"],
-      "owners": ["Developer B", "Developer A"],
+      "task_ids": [
+        "T-03",
+        "T-05"
+      ],
+      "owners": [
+        "Developer B",
+        "Developer A"
+      ],
       "endpoint": "POST /api/v1/simulate",
       "fixtures": [
         "fixtures/finance/golden_case.json",
@@ -113,8 +141,14 @@
     {
       "story_id": "US-06",
       "priority": "Must",
-      "task_ids": ["T-03", "T-05"],
-      "owners": ["Developer B", "Developer A"],
+      "task_ids": [
+        "T-03",
+        "T-05"
+      ],
+      "owners": [
+        "Developer B",
+        "Developer A"
+      ],
       "endpoint": "POST /api/v1/simulate",
       "fixtures": [
         "fixtures/api/scenario_incomplete_terms_missing_fee.json",
@@ -133,10 +167,16 @@
     {
       "story_id": "US-07",
       "priority": "Must",
-      "task_ids": ["T-07"],
-      "owners": ["Developer A"],
+      "task_ids": [
+        "T-07"
+      ],
+      "owners": [
+        "Developer A"
+      ],
       "endpoint": "POST /api/v1/simulate",
-      "fixtures": ["fixtures/finance/edge_cases.json#EC-13"],
+      "fixtures": [
+        "fixtures/finance/edge_cases.json#EC-13"
+      ],
       "tests": [
         {
           "target": "apps/web/src/tests/staleRevision.test.tsx",
@@ -148,10 +188,18 @@
     {
       "story_id": "US-08",
       "priority": "Must",
-      "task_ids": ["T-06", "T-07"],
-      "owners": ["Developer B", "Developer A"],
+      "task_ids": [
+        "T-06",
+        "T-07"
+      ],
+      "owners": [
+        "Developer B",
+        "Developer A"
+      ],
       "endpoint": "POST /api/v1/simulate",
-      "fixtures": ["fixtures/api/scenario_ready_within_reserve.json"],
+      "fixtures": [
+        "fixtures/api/scenario_ready_within_reserve.json"
+      ],
       "tests": [
         {
           "target": "apps/web/src/tests/localStorageSession.test.tsx",
@@ -163,8 +211,15 @@
     {
       "story_id": "US-09",
       "priority": "Must",
-      "task_ids": ["T-04", "T-06", "T-07"],
-      "owners": ["Developer B", "Developer A"],
+      "task_ids": [
+        "T-04",
+        "T-06",
+        "T-07"
+      ],
+      "owners": [
+        "Developer B",
+        "Developer A"
+      ],
       "endpoint": "POST /api/v1/analyze",
       "fixtures": [
         "fixtures/api/scenario_provider_unavailable.json",
@@ -191,8 +246,15 @@
     {
       "story_id": "US-10",
       "priority": "Must",
-      "task_ids": ["T-08", "T-09", "T-11"],
-      "owners": ["Developer B", "Developer A"],
+      "task_ids": [
+        "T-08",
+        "T-09",
+        "T-11"
+      ],
+      "owners": [
+        "Developer B",
+        "Developer A"
+      ],
       "endpoint": "GET /api/v1/health",
       "fixtures": [],
       "tests": [
@@ -211,8 +273,14 @@
     {
       "story_id": "US-11",
       "priority": "Must",
-      "task_ids": ["T-10", "T-11"],
-      "owners": ["Developer A", "Developer B"],
+      "task_ids": [
+        "T-10",
+        "T-11"
+      ],
+      "owners": [
+        "Developer A",
+        "Developer B"
+      ],
       "endpoint": "N/A",
       "fixtures": [],
       "tests": [
@@ -231,10 +299,17 @@
     {
       "story_id": "US-12",
       "priority": "Should",
-      "task_ids": ["T-D4-02"],
-      "owners": ["Developer B", "Developer A"],
+      "task_ids": [
+        "T-D4-02"
+      ],
+      "owners": [
+        "Developer B",
+        "Developer A"
+      ],
       "endpoint": "POST /api/v1/what-if",
-      "fixtures": ["fixtures/api/scenario_what_if_clarification.json"],
+      "fixtures": [
+        "fixtures/api/scenario_what_if_clarification.json"
+      ],
       "tests": [
         {
           "target": "apps/api/tests/test_what_if.py",
@@ -243,5 +318,136 @@
         }
       ]
     }
-  ]
+  ],
+  "proposed_realignment": {
+    "revision": "budget-first.v1",
+    "date": "2026-12-01",
+    "status": "approved_and_implemented_p0",
+    "implementation_authorized_by_this_document": true,
+    "spec": "docs/15-product-realignment.md",
+    "legacy_items_scope": "Historical v0.1 evidence and existing service/wizard regression kept intact via LegacyPurchaseWizard",
+    "stories": [
+      {
+        "id": "BF-01",
+        "target": "Quick expense/income CRUD without financial profile",
+        "owners": [
+          "A",
+          "B"
+        ],
+        "implementation_status": "implemented",
+        "verification_status": "verified"
+      },
+      {
+        "id": "BF-02",
+        "target": "Monthly calendar from saved ledger",
+        "owners": [
+          "A",
+          "B"
+        ],
+        "implementation_status": "implemented",
+        "verification_status": "verified"
+      },
+      {
+        "id": "BF-03",
+        "target": "Recorded income/expense/category report, not cash balance",
+        "owners": [
+          "A",
+          "B"
+        ],
+        "implementation_status": "implemented",
+        "verification_status": "verified"
+      },
+      {
+        "id": "BF-04",
+        "target": "Monthly budget and optional category limits, unknown distinct from zero",
+        "owners": [
+          "A",
+          "B"
+        ],
+        "implementation_status": "implemented",
+        "verification_status": "verified"
+      },
+      {
+        "id": "BF-05",
+        "target": "Manual or optional Gemini purchase input",
+        "owners": [
+          "A",
+          "B"
+        ],
+        "implementation_status": "implemented",
+        "verification_status": "verified"
+      },
+      {
+        "id": "BF-06",
+        "target": "Deterministic impact, coverage and conditional advice",
+        "owners": [
+          "B",
+          "A"
+        ],
+        "implementation_status": "implemented",
+        "verification_status": "verified"
+      },
+      {
+        "id": "BF-07",
+        "target": "Explicit idempotent purchase recording, no preview mutation",
+        "owners": [
+          "A",
+          "B"
+        ],
+        "implementation_status": "implemented",
+        "verification_status": "verified"
+      },
+      {
+        "id": "BF-08",
+        "target": "Opt-in local ledger and safe migration preserving old profile",
+        "owners": [
+          "A"
+        ],
+        "implementation_status": "implemented",
+        "verification_status": "verified"
+      },
+      {
+        "id": "BF-09",
+        "target": "Ledger/budget/product/month revisions and cross-tab stale guards",
+        "owners": [
+          "A",
+          "B"
+        ],
+        "implementation_status": "implemented",
+        "verification_status": "verified"
+      }
+    ],
+    "new_runtime_interfaces": {
+      "POST /api/v1/budget-summary": "implemented",
+      "POST /api/v1/purchase-check": "implemented"
+    },
+    "deferred": [
+      "default_credit_comparison_ui",
+      "daily_liquidity_forecast",
+      "ai_freeform_what_if",
+      "server_database_auth_sync",
+      "yearly_reporting"
+    ],
+    "checks_this_turn": "check_contracts, validate_fixtures, pytest (65 passed), typecheck, vitest (28 passed), pnpm build + purity scan, smoke.py, Chrome DevTools MCP QA mobile+desktop (no live Gemini key configured)"
+  },
+  "maintenance_cleanup": {
+    "date": "2026-12-01",
+    "scope": "Remove completed transition prompt, temporary evaluation outputs and repeated historical document sections; preserve runtime/compatibility/tests/fixtures."
+  },
+  "product_url_ingestion": {
+    "scope": "fixed-host public JSON-LD acquisition",
+    "documentation": "docs/16-product-url-ingestion.md",
+    "route": "POST /api/v1/product-url",
+    "schema": "apps/api/app/schemas/ingestion.py",
+    "service": "apps/api/app/services/product_url.py",
+    "tests": "apps/api/tests/test_product_url.py",
+    "frontend_tests": "apps/web/src/tests/productUrlCapture.test.tsx",
+    "fixture": "fixtures/api/scenario_product_url_partial.json",
+    "offline": "verified",
+    "live_acquisition": "blocked_dns",
+    "live_images": "blocked_decoder_and_network",
+    "live_ai": "not_run",
+    "browser": "not_run",
+    "http_integration": "not_verified"
+  }
 }

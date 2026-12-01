@@ -9,7 +9,13 @@ from pydantic import ValidationError
 from app.schemas import (
     AnalysisResult,
     ApiError,
+    BudgetSummaryRequest,
+    BudgetSummaryResponse,
     ProductInput,
+    ProductUrlRequest,
+    ProductUrlResult,
+    PurchaseCheckRequest,
+    PurchaseCheckResponse,
     SimulateRequest,
     SimulationResult,
     WhatIfRequest,
@@ -25,6 +31,10 @@ def test_all_api_fixtures_valid_against_pydantic_dtos() -> None:
     for fp in files:
         data = json.loads(fp.read_text(encoding="utf-8"))
         assert data.get("provenance") == "test_fixture", f"{fp.name} thieu provenance='test_fixture'"
+        if "product_url_request" in data:
+            ProductUrlRequest.model_validate(data["product_url_request"])
+        if "product_url_response" in data:
+            ProductUrlResult.model_validate(data["product_url_response"])
         if "analyze_request" in data:
             ProductInput.model_validate(data["analyze_request"])
         if "analyze_response" in data:
@@ -33,6 +43,14 @@ def test_all_api_fixtures_valid_against_pydantic_dtos() -> None:
             SimulateRequest.model_validate(data["simulate_request"])
         if "simulate_response" in data:
             SimulationResult.model_validate(data["simulate_response"])
+        if "budget_summary_request" in data:
+            BudgetSummaryRequest.model_validate(data["budget_summary_request"])
+        if "budget_summary_response" in data:
+            BudgetSummaryResponse.model_validate(data["budget_summary_response"])
+        if "purchase_check_request" in data:
+            PurchaseCheckRequest.model_validate(data["purchase_check_request"])
+        if "purchase_check_response" in data:
+            PurchaseCheckResponse.model_validate(data["purchase_check_response"])
         if "what_if_request" in data:
             WhatIfRequest.model_validate(data["what_if_request"])
         if "what_if_response" in data:
