@@ -43,6 +43,7 @@ import {
   type LegacyMigrationCandidate,
 } from "../../lib/ledgerStorage";
 import { parseVndInput } from "../../lib/money";
+import { buildPersona, DEMO_PERSONAS } from "../../demo/personas";
 import { isValidHttpUrl } from "../../lib/validation";
 
 const DEFAULT_MONTH_COVERAGE: MonthCoverageInfo = {
@@ -73,6 +74,19 @@ export interface PurchaseCheckDraft {
   aiText: string;
   aiReferenceUrl: string;
   aiImages: LocalImageDraft[];
+  // Cân nhắc theo thời điểm (tùy chọn, contract purchase-check.timing)
+  cashOnHandText?: string;
+  nextPayday?: string;
+  essentialDailyText?: string;
+  /** Chỉ hồ sơ mẫu: ngày giả lập (YYYY-MM-DD); rỗng = hôm nay. */
+  simulatedAsOf?: string;
+}
+
+export interface ActiveDemoPersona {
+  id: string;
+  name: string;
+  role: string;
+  asOfDate: string | null;
 }
 
 function createFreshReviewId(): string {
@@ -143,6 +157,9 @@ export function useCanMuaApp() {
     Boolean(loadSavedLedgerEnvelope())
   );
   const [storageNotice, setStorageNotice] = useState<string | null>(null);
+  const [demoPersona, setDemoPersona] = useState<ActiveDemoPersona | null>(null);
+  const demoActiveRef = useRef<boolean>(false);
+  demoActiveRef.current = demoPersona !== null;
   const [legacyDismissed, setLegacyDismissed] = useState<boolean>(false);
 
   const [selectedScenarioId, setSelectedScenarioId] = useState<string>(() =>
@@ -201,7 +218,8 @@ export function useCanMuaApp() {
 
   const persistIfEnabled = useCallback(
     (stateToSave: LedgerAppState) => {
-      if (!persistLocally) return;
+      // Hồ sơ mẫu không bao giờ ghi đè sổ thật đã lưu trên thiết bị.
+      if (!persistLocally || demoActiveRef.current) return;
       const res = saveLedgerEnvelope(stateToSave);
       if (!res.ok) {
         setStorageNotice(res.error);
@@ -878,6 +896,15 @@ export function useCanMuaApp() {
     if (refUrl && !isValidHttpUrl(refUrl)) {
       errors.aiReferenceUrl = "Link tham chiếu phải bắt đầu bằng http:// hoặc https://.";
     }
+    const parsedCash = parseVndInput(purchaseDraft.cashOnHandText ?? "");
+    if (parsedCash.error) errors.cashOnHandText = parsedCash.error;
+    const parsedDaily = parseVndInput(purchaseDraft.essentialDailyText ?? "");
+    if (parsedDaily.error) errors.essentialDailyText = parsedDaily.error;
+    const asOfForTiming = purchaseDraft.simulatedAsOf || getTodayVnIso();
+    const payday = (purchaseDraft.nextPayday ?? "").trim();
+    if (payday && (!isValidDateIso(payday) || payday <= asOfForTiming)) {
+      errors.nextPayday = "Ngày nhận lương tới phải sau ngày hôm nay.";
+    }
     if (Object.keys(errors).length > 0) {
       setPurchaseFieldErrors(errors);
       return;
@@ -930,6 +957,12 @@ export function useCanMuaApp() {
           revisions: submittedRevs,
           already_recorded: alreadyRecordedInEntries,
           missing_product_info: aiAnalysis?.missing_information ?? [],
+          timing: {
+            as_of_date: purchaseDraft.simulatedAsOf || null,
+            cash_on_hand_vnd: parsedCash.value,
+            next_payday: payday || null,
+            essential_daily_vnd: parsedDaily.value,
+          },
         },
         controller.signal
       );
@@ -1329,7 +1362,74 @@ export function useCanMuaApp() {
     e.occurred_on.startsWith(`${activeMonth}-`)
   );
 
+  const loadDemoPersona = useCallback((personaId: string) => {
+    const persona = DEMO_PERSONAS.find((p) => p.id === personaId);
+    if (!persona) return;
+    const month = getCurrentMonthVnIso();
+    const built = buildPersona(persona, month);
+    summarySeqRef.current += 1;
+    summaryControllerRef.current?.abort();
+    checkSeqRef.current += 1;
+    checkControllerRef.current?.abort();
+    setDemoPersona({ id: persona.id, name: persona.name, role: persona.role, asOfDate: built.asOfDate });
+    demoActiveRef.current = true;
+    setActiveMonth(month);
+    setLedgerState((prev) => ({
+      ...createEmptyLedgerAppState(),
+      revisions: {
+        ledger_revision: prev.revisions.ledger_revision + 1,
+        budget_revision: prev.revisions.budget_revision + 1,
+        product_revision: prev.revisions.product_revision + 1,
+      },
+      entries: built.entries,
+      budgetsByMonth: built.budget ? { [month]: built.budget } : {},
+      coveragesByMonth: { [month]: built.coverage },
+    }));
+    setPurchaseDraft({
+      ...createFreshPurchaseDraft(),
+      ...built.draft,
+      isPriceConfirmed: true,
+    });
+    setPurchaseFieldErrors({});
+    setAiAnalysis(null);
+    setAiError(null);
+    setCheckResult(null);
+    setCheckError(null);
+    setCheckStale(false);
+    setSummaryResult(null);
+    setSummaryStale(true);
+    setActiveTab("purchase");
+  }, []);
+
+  const exitDemoPersona = useCallback(() => {
+    summarySeqRef.current += 1;
+    checkSeqRef.current += 1;
+    setDemoPersona(null);
+    demoActiveRef.current = false;
+    skipNextPersistRef.current = true;
+    setActiveMonth(getCurrentMonthVnIso());
+    setLedgerState((prev) => {
+      const saved = loadSavedLedgerEnvelope() ?? createEmptyLedgerAppState();
+      return {
+        ...saved,
+        revisions: {
+          ledger_revision: Math.max(saved.revisions.ledger_revision, prev.revisions.ledger_revision) + 1,
+          budget_revision: Math.max(saved.revisions.budget_revision, prev.revisions.budget_revision) + 1,
+          product_revision: Math.max(saved.revisions.product_revision, prev.revisions.product_revision) + 1,
+        },
+      };
+    });
+    setPurchaseDraft(createFreshPurchaseDraft());
+    setCheckResult(null);
+    setCheckError(null);
+    setSummaryResult(null);
+    setSummaryStale(true);
+  }, []);
+
   return {
+    demoPersona,
+    loadDemoPersona,
+    exitDemoPersona,
     runtimeConfig,
     isMockDev,
     activeTab,

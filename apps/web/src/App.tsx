@@ -3,6 +3,7 @@ import type { ExpenseCategoryId, IncomeCategoryId } from "./api/types";
 import { AppNav } from "./components/AppNav";
 import { BrandMark } from "./components/BrandVisuals";
 import { StatusBadge } from "./components/StatusBadge";
+import { DemoPersonaPanel } from "./demo/DemoPersonaPanel";
 import type { MockScenarioEntry } from "./fixtures/scenarios";
 import { BudgetTab } from "./features/budget/BudgetTab";
 import { CalendarTab } from "./features/budget/CalendarTab";
@@ -141,6 +142,12 @@ export default function App() {
 
       <main className="cm-budget-main mx-auto max-w-5xl px-4 py-3 space-y-3 sm:py-5 sm:space-y-5">
         <AppNav activeTab={app.activeTab} onSelectTab={app.setActiveTab} />
+        <DemoPersonaPanel
+          active={app.demoPersona}
+          ledgerIsEmpty={app.ledgerState.entries.length === 0}
+          onLoad={app.loadDemoPersona}
+          onExit={app.exitDemoPersona}
+        />
 
         {app.activeTab === "ledger" && (
           <LedgerTab

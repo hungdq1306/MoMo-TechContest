@@ -97,6 +97,20 @@ class PurchaseCheckStatus(StrEnum):
     OVER_BUDGET = "over_budget"
 
 
+class PurchaseTimingStatus(StrEnum):
+    """Danh gia theo thoi diem: sau khi giu tien thiet yeu toi ngay luong/cuoi thang, mua co thoai mai?"""
+
+    COMFORTABLE = "comfortable"
+    TIGHT = "tight"
+    EATS_INTO_ESSENTIALS = "eats_into_essentials"
+    INSUFFICIENT_DATA = "insufficient_data"
+
+
+EssentialDailySource = Literal["user_input", "ledger_this_month", "ledger_previous_month", "missing"]
+TimingBasis = Literal["cash_on_hand", "budget", "none"]
+MAX_PAYDAY_HORIZON_DAYS = 62
+
+
 class CategoryCheckStatus(StrEnum):
     """Trang thai rieng cua han muc danh muc khi Can mua."""
 
@@ -271,13 +285,74 @@ class PurchaseCheckRequest(BaseModel):
     revisions: SnapshotRevisions = Field(default_factory=SnapshotRevisions)
     already_recorded: bool = False
     missing_product_info: list[str] = Field(default_factory=list, max_length=MAX_MISSING_INFO_ITEMS)
+    timing: PurchaseTimingInput | None = Field(
+        default=None, description="Tuy chon: can nhac theo thoi diem (tien thiet yeu toi ngay luong)."
+    )
 
     @model_validator(mode="after")
     def validate_consistency(self) -> "PurchaseCheckRequest":
         _validate_unique_entries(self.entries)
         if self.budget is not None and self.budget.month != self.month:
             raise ValueError("budget.month phai khop voi month dang kiem tra.")
+        t = self.timing
+        if t is not None and t.as_of_date is not None:
+            if t.as_of_date.strftime("%Y-%m") != self.month:
+                raise ValueError("timing.as_of_date phai nam trong thang dang kiem tra.")
+            if t.next_payday is not None:
+                gap = (t.next_payday - t.as_of_date).days
+                if gap <= 0 or gap > MAX_PAYDAY_HORIZON_DAYS:
+                    raise ValueError(
+                        f"timing.next_payday phai sau as_of_date va trong vong {MAX_PAYDAY_HORIZON_DAYS} ngay."
+                    )
         return self
+
+
+class PurchaseTimingInput(BaseModel):
+    """Tuy chon: can nhac theo thoi diem trong thang (khong bat buoc nhap gi)."""
+
+    as_of_date: date | None = Field(
+        default=None,
+        description="Ngay danh gia; null = hom nay theo gio Viet Nam. Ho so mau co the gia lap ngay trong thang.",
+    )
+    cash_on_hand_vnd: NonNegativeMoneyVnd | None = Field(
+        default=None, description="Tien dang co (nguoi dung tu khai). null -> dung ngan sach con lai."
+    )
+    next_payday: date | None = Field(
+        default=None, description="Ngay nhan luong/thu nhap toi. null -> giu tien thiet yeu toi het thang."
+    )
+    essential_daily_vnd: NonNegativeMoneyVnd | None = Field(
+        default=None, description="Nguoi dung tu nhap chi thiet yeu moi ngay; uu tien hon uoc tinh tu so."
+    )
+
+
+class FixedBillReserve(BaseModel):
+    """Khoan co dinh thang truoc da tra nhung thang nay chua thay trong so -> giu lai."""
+
+    category_id: ExpenseCategoryId
+    amount_vnd: NonNegativeMoneyVnd
+
+
+class PurchaseTimingResult(BaseModel):
+    """Ket qua can nhac theo thoi diem; moi so tien la so nguyen VND, tinh bang rules xac dinh."""
+
+    status: PurchaseTimingStatus
+    basis: TimingBasis
+    as_of_date: date
+    reserve_until: date
+    days_remaining: int = Field(ge=0)
+    essential_daily_vnd: NonNegativeMoneyVnd | None = None
+    essential_daily_source: EssentialDailySource
+    observed_days: int | None = Field(default=None, ge=0)
+    essential_reserve_vnd: NonNegativeMoneyVnd = 0
+    fixed_bills: list[FixedBillReserve] = Field(default_factory=list)
+    fixed_bills_reserve_vnd: NonNegativeMoneyVnd = 0
+    total_reserve_vnd: NonNegativeMoneyVnd = 0
+    starting_amount_vnd: SignedMoneyVnd | None = None
+    available_before_vnd: SignedMoneyVnd | None = None
+    available_after_vnd: SignedMoneyVnd | None = None
+    cushion_days_after: int | None = None
+    headline: str = Field(min_length=1, max_length=300)
+    explanation: list[str] = Field(default_factory=list)
 
 
 class PurchaseAdvice(BaseModel):
@@ -317,3 +392,6 @@ class PurchaseCheckResponse(BaseModel):
     warnings: list[str] = Field(default_factory=list)
     advice: PurchaseAdvice
     generated_at: datetime
+    timing: PurchaseTimingResult | None = Field(
+        default=None, description="Chi co khi request gui timing va gia da xac nhan."
+    )

@@ -1,4 +1,7 @@
-"""Bounded public JSON-LD acquisition. No arbitrary URL proxy or browser execution.
+"""Bounded public product-page acquisition. No arbitrary URL proxy or browser execution.
+
+Structured data priority: JSON-LD Product -> schema.org microdata Product -> Open Graph product
+meta (Sapo/Bizweb pages such as nhanam.vn ship microdata + Open Graph, not JSON-LD Product).
 
 DNS is validated and the selected numeric address is pinned for the TLS connection,
 while the original allowlisted hostname is used for SNI/certificate verification.
@@ -9,6 +12,7 @@ import base64
 import http.client
 import ipaddress
 import json
+import re
 import socket
 import ssl
 import time
@@ -119,7 +123,15 @@ def fetch_public(url: str, settings: Settings, deadline: float, *, image: bool =
     raise AcquisitionError("REDIRECT_LIMIT")
 
 
+VOID_TAGS = frozenset({"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta",
+                       "param", "source", "track", "wbr"})
+MAX_MICRODATA_SCOPES = 200
+MAX_VALUES_PER_PROP = 10
+
+
 class PageParser(HTMLParser):
+    """Collects JSON-LD documents, Open Graph meta and schema.org microdata (attribute values only)."""
+
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.documents: list[str] = []
@@ -127,6 +139,16 @@ class PageParser(HTMLParser):
         self.in_title = False
         self.title = ""
         self.buffer: list[str] = []
+        self.meta: dict[str, list[str]] = {}
+        # Microdata: scopes[i] = {"type": itemtype, "props": {name: [str | {"scope": j}]}}
+        self.scopes: list[dict] = []
+        self.scope_stack: list[int] = []
+        self.elements: list[tuple[str, int | None]] = []
+
+    def _add(self, store: dict, key: str, value) -> None:
+        values = store.setdefault(key, [])
+        if len(values) < MAX_VALUES_PER_PROP:
+            values.append(value)
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
@@ -135,6 +157,28 @@ class PageParser(HTMLParser):
             self.buffer = []
         if tag == "title":
             self.in_title = True
+        if tag == "meta":
+            name = (attrs.get("property") or attrs.get("name") or "").lower()
+            if name.startswith(("og:", "product:")) and len(self.meta) < 50:
+                self._add(self.meta, name, attrs.get("content") or "")
+        current = self.scope_stack[-1] if self.scope_stack else None
+        itemprop = (attrs.get("itemprop") or "").strip()
+        opened = None
+        if "itemscope" in attrs and len(self.scopes) < MAX_MICRODATA_SCOPES:
+            opened = len(self.scopes)
+            self.scopes.append({"type": (attrs.get("itemtype") or "").strip(), "props": {}})
+            if itemprop and current is not None:
+                self._add(self.scopes[current]["props"], itemprop, {"scope": opened})
+            self.scope_stack.append(opened)
+        elif itemprop and current is not None:
+            value = attrs.get("href") if tag in ("link", "a") else attrs.get("content")
+            if value is not None:
+                self._add(self.scopes[current]["props"], itemprop, value)
+        if tag in VOID_TAGS:
+            if opened is not None:
+                self.scope_stack.pop()
+        else:
+            self.elements.append((tag, opened))
 
     def handle_data(self, data):
         if self.in_json:
@@ -149,6 +193,95 @@ class PageParser(HTMLParser):
             self.in_json = False
         if tag == "title":
             self.in_title = False
+        if tag in VOID_TAGS:
+            return
+        # Close the nearest matching open element (and any unclosed children inside it).
+        for index in range(len(self.elements) - 1, -1, -1):
+            if self.elements[index][0] == tag:
+                for _, scope in self.elements[index:]:
+                    if scope is not None and self.scope_stack:
+                        self.scope_stack.pop()
+                del self.elements[index:]
+                break
+
+
+def _first(values) -> str | None:
+    for value in values or []:
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
+
+
+def _vnd_amount_text(value: str | None) -> str | None:
+    """'208000' / '208.000' / '1,250,000' / '208000.00' -> integer text; anything else unchanged.
+
+    Only used for VND from microdata/Open Graph, where pages often print thousand separators;
+    Decimal('208.000') would otherwise silently read as 208 VND.
+    """
+    if value is None:
+        return None
+    s = value.strip().replace("\u00a0", "").replace(" ", "")
+    if re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+", s):
+        return re.sub(r"[.,]", "", s)
+    return s
+
+
+def _https_image(value: str) -> str:
+    # Sapo/Bizweb microdata prints http:// for CDN images that are served over HTTPS too.
+    return "https://" + value[len("http://"):] if value.lower().startswith("http://") else value
+
+
+def _offer_from(price, currency) -> dict:
+    currency = (currency or "").strip().upper() or None
+    if currency == "VND":
+        price = _vnd_amount_text(price)
+    return {"@type": "Offer", "price": price, "priceCurrency": currency}
+
+
+def microdata_products(parser: PageParser) -> list[dict]:
+    """schema.org/Product microdata scopes as JSON-LD-shaped dicts for the shared mapping below."""
+    products = []
+    for scope in parser.scopes:
+        if not re.search(r"schema\.org/Product$", scope["type"], re.I):
+            continue
+        props = scope["props"]
+        offers = []
+        for ref in props.get("offers", []):
+            if isinstance(ref, dict) and ref.get("scope") is not None:
+                offer = parser.scopes[ref["scope"]]
+                if re.search(r"schema\.org/(Aggregate)?Offer$", offer["type"], re.I):
+                    o = offer["props"]
+                    if re.search(r"AggregateOffer$", offer["type"], re.I):
+                        offers.append({"@type": "AggregateOffer", "lowPrice": _first(o.get("lowPrice")),
+                                       "highPrice": _first(o.get("highPrice")), "priceCurrency": _first(o.get("priceCurrency"))})
+                    else:
+                        offers.append(_offer_from(_first(o.get("price")), _first(o.get("priceCurrency"))))
+        products.append({
+            "@type": "Product",
+            "url": _first(props.get("url")),
+            "name": _first(props.get("name")),
+            "description": _first(props.get("description")),
+            "sku": _first(props.get("sku")),
+            "image": [_https_image(v) for v in props.get("image", []) if isinstance(v, str)],
+            "offers": offers[0] if len(offers) == 1 else offers,
+        })
+    return products
+
+
+def opengraph_product(meta: dict[str, list[str]]) -> dict | None:
+    if (_first(meta.get("og:type")) or "").lower() != "product":
+        return None
+    price = _first(meta.get("og:price:amount")) or _first(meta.get("product:price:amount"))
+    currency = _first(meta.get("og:price:currency")) or _first(meta.get("product:price:currency"))
+    images = [*meta.get("og:image:secure_url", []), *meta.get("og:image", [])]
+    return {
+        "@type": "Product",
+        "url": _first(meta.get("og:url")),
+        "name": _first(meta.get("og:title")),
+        "description": _first(meta.get("og:description")),
+        "image": [_https_image(v) for v in images if v],
+        "offers": _offer_from(price, currency) if price else {},
+    }
 
 
 def flatten_jsonld(value):
@@ -214,17 +347,36 @@ def normalize_page(html: str, result: ProductUrlResult) -> ProductUrlResult:
         except (ValueError, RecursionError):
             continue
     current = (result.resolved_url or "").rstrip("/")
-    matches = []
-    for item in products:
-        identity = item.get("url") or item.get("@id")
-        if isinstance(identity, str):
-            try:
-                if safe_url(urljoin(current, identity)).rstrip("/") == current:
-                    matches.append(item)
-            except AcquisitionError:
-                pass
-        elif len(products) == 1:
-            matches.append(item)
+
+    def same_page(identity) -> bool:
+        try:
+            return safe_url(urljoin(current, identity)).rstrip("/") == current
+        except AcquisitionError:
+            return False
+
+    def match(candidates: list[dict]) -> list[dict]:
+        found = []
+        for item in candidates:
+            identity = item.get("url") or item.get("@id")
+            if isinstance(identity, str):
+                if same_page(identity):
+                    found.append(item)
+            elif len(candidates) == 1:
+                found.append(item)
+        return found
+
+    method = "JSON-LD"
+    matches = match(products)
+    og = opengraph_product(parser.meta)
+    og_same_page = og is not None and (og["url"] is None or same_page(og["url"]))
+    if not products:  # Fallback only when the page has no JSON-LD Product at all (ambiguity stays ambiguity).
+        micro = microdata_products(parser)
+        if micro:
+            method, products, matches = "microdata", micro, match(micro)
+            if len(matches) == 1 and og_same_page:
+                matches[0]["image"] = [*matches[0]["image"], *og["image"]]
+        elif og is not None:
+            method, products, matches = "Open Graph", [og], match([og])
     if len(matches) != 1:
         result.reason = "AMBIGUOUS_PRODUCT" if products else "NO_PRODUCT_DATA"
         return result
@@ -268,12 +420,12 @@ def normalize_page(html: str, result: ProductUrlResult) -> ProductUrlResult:
             seen.add(url)
             result.images.append(AcquiredImage(source_url=url, source_id=f"url_img_{len(seen)}", state="discovered"))
     source_id = "url_product_page"
-    result.sources = [EvidenceSource(source_id=source_id, source_type="reference_url", label="Trang sản phẩm đã tải (JSON-LD)", reference_url=current)]
+    result.sources = [EvidenceSource(source_id=source_id, source_type="reference_url", label=f"Trang sản phẩm đã tải ({method})", reference_url=current)]
     result.sources.extend(EvidenceSource(source_id=item.source_id, source_type="reference_url",
-        label="URL ảnh trong JSON-LD, chưa tải ảnh", reference_url=item.source_url) for item in result.images)
+        label=f"URL ảnh trong {method}, chưa tải ảnh", reference_url=item.source_url) for item in result.images)
     for field in ("product_name", "description", "sku", "variant", "listed_price_vnd"):
         if getattr(result, field) is not None:
-            result.field_evidence[field] = [EvidenceRef(source_id=source_id, provenance="observed", note="JSON-LD do trang cung cấp; chưa được người dùng xác nhận.")]
+            result.field_evidence[field] = [EvidenceRef(source_id=source_id, provenance="observed", note=f"{method} do trang cung cấp; chưa được người dùng xác nhận.")]
     result.missing_information = ["Phí vận chuyển và giảm giá có điều kiện chưa được xác nhận.", "Chưa thu thập đánh giá hoặc xác minh người bán."]
     if not result.description:
         result.missing_information.append("Nguồn chưa cung cấp mô tả hoặc thông số sản phẩm.")

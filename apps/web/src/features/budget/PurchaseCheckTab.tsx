@@ -60,6 +60,80 @@ interface PurchaseCheckTabProps {
   onNavigateTab: (tab: "ledger" | "calendar" | "purchase" | "reports" | "budget") => void;
 }
 
+type PurchaseTiming = NonNullable<PurchaseCheckResponse["timing"]>;
+
+const TIMING_META: Record<PurchaseTiming["status"], { label: string; box: string; badge: string }> = {
+  comfortable: { label: "Thoải mái", box: "border-emerald-300 bg-emerald-50/70", badge: "bg-emerald-700 text-white" },
+  tight: { label: "Sát", box: "border-amber-300 bg-amber-50/80", badge: "bg-amber-500 text-white" },
+  eats_into_essentials: { label: "Ăn vào tiền thiết yếu", box: "border-rose-300 bg-rose-50/80", badge: "bg-rose-700 text-white" },
+  insufficient_data: { label: "Chưa đủ dữ liệu", box: "border-slate-300 bg-slate-50", badge: "bg-slate-600 text-white" },
+};
+
+const DAILY_SOURCE_LABEL: Record<PurchaseTiming["essential_daily_source"], string> = {
+  user_input: "bạn nhập",
+  ledger_this_month: "ước tính từ sổ tháng này",
+  ledger_previous_month: "ước tính từ sổ tháng trước",
+  missing: "chưa có",
+};
+
+function TimingResultCard({ timing }: { timing: PurchaseTiming }) {
+  const meta = TIMING_META[timing.status];
+  const money = (v: number | null | undefined) => (v === null || v === undefined ? "—" : formatVnd(v));
+  return (
+    <div className={`rounded-xl border-2 p-4 space-y-3 ${meta.box}`}>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${meta.badge}`}>{meta.label}</span>
+        <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+          Cân nhắc theo thời điểm · {formatDateVi(timing.as_of_date)}
+        </span>
+      </div>
+      <p className="text-base font-bold text-slate-900">{timing.headline}</p>
+      {timing.status !== "insufficient_data" && (
+        <div className="grid gap-2 text-sm sm:grid-cols-4">
+          <div className="rounded-lg bg-white/80 p-2.5">
+            <p className="text-[11px] text-slate-600">
+              {timing.basis === "cash_on_hand" ? "Tiền đang có" : "Ngân sách còn"}
+            </p>
+            <p className="font-bold text-slate-900">{money(timing.starting_amount_vnd)}</p>
+          </div>
+          <div className="rounded-lg bg-white/80 p-2.5">
+            <p className="text-[11px] text-slate-600">
+              Cần giữ {timing.days_remaining} ngày tới {formatDateVi(timing.reserve_until)}
+            </p>
+            <p className="font-bold text-slate-900">− {money(timing.total_reserve_vnd)}</p>
+            <p className="text-[11px] text-slate-500">
+              {money(timing.essential_daily_vnd)}/ngày ({DAILY_SOURCE_LABEL[timing.essential_daily_source]})
+              {(timing.fixed_bills_reserve_vnd ?? 0) > 0 && ` + ${money(timing.fixed_bills_reserve_vnd)} cố định`}
+            </p>
+          </div>
+          <div className="rounded-lg bg-white/80 p-2.5">
+            <p className="text-[11px] text-slate-600">Dư thật trước khi mua</p>
+            <p className="font-bold text-slate-900">{money(timing.available_before_vnd)}</p>
+          </div>
+          <div className="rounded-lg bg-white/80 p-2.5">
+            <p className="text-[11px] text-slate-600">Dư thật sau khi mua</p>
+            <p className={`font-bold ${(timing.available_after_vnd ?? 0) < 0 ? "text-rose-700" : "text-slate-900"}`}>
+              {money(timing.available_after_vnd)}
+            </p>
+            {timing.cushion_days_after !== null && timing.cushion_days_after !== undefined && (
+              <p className="text-[11px] text-slate-500">
+                {timing.cushion_days_after > 0 ? `≈ ${timing.cushion_days_after} ngày chi tiêu` : "chưa tới 1 ngày chi tiêu"}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+      {(timing.explanation?.length ?? 0) > 0 && (
+        <ul className="list-disc space-y-0.5 pl-5 text-xs text-slate-700">
+          {(timing.explanation ?? []).map((line, idx) => (
+            <li key={idx}>{line}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function getStatusBadgeMeta(status: PurchaseCheckResponse["status"]): {
   tone: "neutral" | "info" | "success" | "warning" | "danger";
   label: string;
@@ -698,6 +772,73 @@ export function PurchaseCheckTab({
             )}
           </div>
 
+          <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-bold text-slate-900">Cân nhắc theo thời điểm (tùy chọn)</p>
+              {draft.simulatedAsOf && (
+                <span className="rounded-full bg-violet-100 px-2.5 py-0.5 text-[11px] font-semibold text-violet-900">
+                  Ngày giả lập (hồ sơ mẫu): {formatDateVi(draft.simulatedAsOf)}
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-slate-600">
+              Đầu tháng nhiều tiền nhưng còn cả tháng phải ăn uống; sát ngày lương thì chỉ cần giữ vài ngày.
+              App giữ lại tiền thiết yếu cho những ngày còn lại rồi mới tính phần dư thật.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <label className="text-xs font-semibold text-slate-700">
+                Tiền đang có (VND)
+                <input
+                  inputMode="numeric"
+                  value={draft.cashOnHandText ?? ""}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    onUpdateDraft((prev) => ({ ...prev, cashOnHandText: val }));
+                  }}
+                  placeholder="VD: 4.500.000"
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#A50064] focus:outline-none"
+                />
+                {fieldErrors.cashOnHandText && (
+                  <span className="mt-1 block font-medium text-rose-700">{fieldErrors.cashOnHandText}</span>
+                )}
+              </label>
+              <label className="text-xs font-semibold text-slate-700">
+                Ngày nhận lương tới
+                <input
+                  type="date"
+                  value={draft.nextPayday ?? ""}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    onUpdateDraft((prev) => ({ ...prev, nextPayday: val }));
+                  }}
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#A50064] focus:outline-none"
+                />
+                {fieldErrors.nextPayday && (
+                  <span className="mt-1 block font-medium text-rose-700">{fieldErrors.nextPayday}</span>
+                )}
+              </label>
+              <label className="text-xs font-semibold text-slate-700">
+                Chi ăn uống, đi lại mỗi ngày
+                <input
+                  inputMode="numeric"
+                  value={draft.essentialDailyText ?? ""}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    onUpdateDraft((prev) => ({ ...prev, essentialDailyText: val }));
+                  }}
+                  placeholder="Để trống: tự ước tính từ sổ"
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#A50064] focus:outline-none"
+                />
+                {fieldErrors.essentialDailyText && (
+                  <span className="mt-1 block font-medium text-rose-700">{fieldErrors.essentialDailyText}</span>
+                )}
+              </label>
+            </div>
+            <p className="text-[11px] text-slate-500">
+              Không nhập tiền đang có → tính trên ngân sách tháng còn lại. Không nhập ngày lương → giữ tiền tới hết tháng.
+            </p>
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <button
               type="button"
@@ -948,6 +1089,8 @@ export function PurchaseCheckTab({
               </div>
             </div>
           )}
+
+          {checkResult.timing && <TimingResultCard timing={checkResult.timing} />}
 
           {/* Warnings & Advice */}
           <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-sm text-slate-800">

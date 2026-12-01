@@ -1376,6 +1376,39 @@
         "title": "FinancialProfile",
         "type": "object"
       },
+      "FixedBillReserve": {
+        "description": "Khoan co dinh thang truoc da tra nhung thang nay chua thay trong so -> giu lai.",
+        "properties": {
+          "amount_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Amount Vnd",
+            "type": "integer"
+          },
+          "category_id": {
+            "enum": [
+              "food",
+              "living",
+              "clothing",
+              "health",
+              "education",
+              "utilities",
+              "transport",
+              "telecom",
+              "housing",
+              "other_expense"
+            ],
+            "title": "Category Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category_id",
+          "amount_vnd"
+        ],
+        "title": "FixedBillReserve",
+        "type": "object"
+      },
       "FollowUpQuestion": {
         "description": "Cau hoi lam ro nhu cau hoac du lieu thieu (toi da 3 cau moi luot).",
         "properties": {
@@ -2665,6 +2698,17 @@
           },
           "revisions": {
             "$ref": "#/components/schemas/SnapshotRevisions"
+          },
+          "timing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PurchaseTimingInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Tuy chon: can nhac theo thoi diem (tien thiet yeu toi ngay luong)."
           }
         },
         "required": [
@@ -2848,6 +2892,17 @@
           "status": {
             "$ref": "#/components/schemas/PurchaseCheckStatus"
           },
+          "timing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PurchaseTimingResult"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Chi co khi request gui timing va gia da xac nhan."
+          },
           "total_budget_vnd": {
             "anyOf": [
               {
@@ -2908,6 +2963,247 @@
           "over_budget"
         ],
         "title": "PurchaseCheckStatus",
+        "type": "string"
+      },
+      "PurchaseTimingInput": {
+        "description": "Tuy chon: can nhac theo thoi diem trong thang (khong bat buoc nhap gi).",
+        "properties": {
+          "as_of_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ngay danh gia; null = hom nay theo gio Viet Nam. Ho so mau co the gia lap ngay trong thang.",
+            "title": "As Of Date"
+          },
+          "cash_on_hand_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Tien dang co (nguoi dung tu khai). null -> dung ngan sach con lai.",
+            "title": "Cash On Hand Vnd"
+          },
+          "essential_daily_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nguoi dung tu nhap chi thiet yeu moi ngay; uu tien hon uoc tinh tu so.",
+            "title": "Essential Daily Vnd"
+          },
+          "next_payday": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ngay nhan luong/thu nhap toi. null -> giu tien thiet yeu toi het thang.",
+            "title": "Next Payday"
+          }
+        },
+        "title": "PurchaseTimingInput",
+        "type": "object"
+      },
+      "PurchaseTimingResult": {
+        "description": "Ket qua can nhac theo thoi diem; moi so tien la so nguyen VND, tinh bang rules xac dinh.",
+        "properties": {
+          "as_of_date": {
+            "format": "date",
+            "title": "As Of Date",
+            "type": "string"
+          },
+          "available_after_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": -9007199254740991.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available After Vnd"
+          },
+          "available_before_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": -9007199254740991.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Before Vnd"
+          },
+          "basis": {
+            "enum": [
+              "cash_on_hand",
+              "budget",
+              "none"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "cushion_days_after": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cushion Days After"
+          },
+          "days_remaining": {
+            "minimum": 0.0,
+            "title": "Days Remaining",
+            "type": "integer"
+          },
+          "essential_daily_source": {
+            "enum": [
+              "user_input",
+              "ledger_this_month",
+              "ledger_previous_month",
+              "missing"
+            ],
+            "title": "Essential Daily Source",
+            "type": "string"
+          },
+          "essential_daily_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Essential Daily Vnd"
+          },
+          "essential_reserve_vnd": {
+            "default": 0,
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Essential Reserve Vnd",
+            "type": "integer"
+          },
+          "explanation": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Explanation",
+            "type": "array"
+          },
+          "fixed_bills": {
+            "items": {
+              "$ref": "#/components/schemas/FixedBillReserve"
+            },
+            "title": "Fixed Bills",
+            "type": "array"
+          },
+          "fixed_bills_reserve_vnd": {
+            "default": 0,
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Fixed Bills Reserve Vnd",
+            "type": "integer"
+          },
+          "headline": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Headline",
+            "type": "string"
+          },
+          "observed_days": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed Days"
+          },
+          "reserve_until": {
+            "format": "date",
+            "title": "Reserve Until",
+            "type": "string"
+          },
+          "starting_amount_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": -9007199254740991.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starting Amount Vnd"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PurchaseTimingStatus"
+          },
+          "total_reserve_vnd": {
+            "default": 0,
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Total Reserve Vnd",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "basis",
+          "as_of_date",
+          "reserve_until",
+          "days_remaining",
+          "essential_daily_source",
+          "headline"
+        ],
+        "title": "PurchaseTimingResult",
+        "type": "object"
+      },
+      "PurchaseTimingStatus": {
+        "description": "Danh gia theo thoi diem: sau khi giu tien thiet yeu toi ngay luong/cuoi thang, mua co thoai mai?",
+        "enum": [
+          "comfortable",
+          "tight",
+          "eats_into_essentials",
+          "insufficient_data"
+        ],
+        "title": "PurchaseTimingStatus",
         "type": "string"
       },
       "RecurringFlow": {

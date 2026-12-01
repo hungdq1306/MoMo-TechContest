@@ -723,6 +723,19 @@ export interface components {
             spending_buffer_pct: number;
         };
         /**
+         * FixedBillReserve
+         * @description Khoan co dinh thang truoc da tra nhung thang nay chua thay trong so -> giu lai.
+         */
+        FixedBillReserve: {
+            /** Amount Vnd */
+            amount_vnd: number;
+            /**
+             * Category Id
+             * @enum {string}
+             */
+            category_id: "food" | "living" | "clothing" | "health" | "education" | "utilities" | "transport" | "telecom" | "housing" | "other_expense";
+        };
+        /**
          * FollowUpQuestion
          * @description Cau hoi lam ro nhu cau hoac du lieu thieu (toi da 3 cau moi luot).
          */
@@ -1192,6 +1205,8 @@ export interface components {
             /** Review Id */
             review_id: string;
             revisions?: components["schemas"]["SnapshotRevisions"];
+            /** @description Tuy chon: can nhac theo thoi diem (tien thiet yeu toi ngay luong). */
+            timing?: components["schemas"]["PurchaseTimingInput"] | null;
         };
         /**
          * PurchaseCheckResponse
@@ -1246,6 +1261,8 @@ export interface components {
             review_id: string;
             revisions: components["schemas"]["SnapshotRevisions"];
             status: components["schemas"]["PurchaseCheckStatus"];
+            /** @description Chi co khi request gui timing va gia da xac nhan. */
+            timing?: components["schemas"]["PurchaseTimingResult"] | null;
             /** Total Budget Vnd */
             total_budget_vnd?: number | null;
             /** Total Expense Vnd */
@@ -1261,6 +1278,100 @@ export interface components {
          * @enum {string}
          */
         PurchaseCheckStatus: "needs_price_confirmation" | "budget_not_set" | "within_budget" | "at_limit" | "over_budget";
+        /**
+         * PurchaseTimingInput
+         * @description Tuy chon: can nhac theo thoi diem trong thang (khong bat buoc nhap gi).
+         */
+        PurchaseTimingInput: {
+            /**
+             * As Of Date
+             * @description Ngay danh gia; null = hom nay theo gio Viet Nam. Ho so mau co the gia lap ngay trong thang.
+             */
+            as_of_date?: string | null;
+            /**
+             * Cash On Hand Vnd
+             * @description Tien dang co (nguoi dung tu khai). null -> dung ngan sach con lai.
+             */
+            cash_on_hand_vnd?: number | null;
+            /**
+             * Essential Daily Vnd
+             * @description Nguoi dung tu nhap chi thiet yeu moi ngay; uu tien hon uoc tinh tu so.
+             */
+            essential_daily_vnd?: number | null;
+            /**
+             * Next Payday
+             * @description Ngay nhan luong/thu nhap toi. null -> giu tien thiet yeu toi het thang.
+             */
+            next_payday?: string | null;
+        };
+        /**
+         * PurchaseTimingResult
+         * @description Ket qua can nhac theo thoi diem; moi so tien la so nguyen VND, tinh bang rules xac dinh.
+         */
+        PurchaseTimingResult: {
+            /**
+             * As Of Date
+             * Format: date
+             */
+            as_of_date: string;
+            /** Available After Vnd */
+            available_after_vnd?: number | null;
+            /** Available Before Vnd */
+            available_before_vnd?: number | null;
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "cash_on_hand" | "budget" | "none";
+            /** Cushion Days After */
+            cushion_days_after?: number | null;
+            /** Days Remaining */
+            days_remaining: number;
+            /**
+             * Essential Daily Source
+             * @enum {string}
+             */
+            essential_daily_source: "user_input" | "ledger_this_month" | "ledger_previous_month" | "missing";
+            /** Essential Daily Vnd */
+            essential_daily_vnd?: number | null;
+            /**
+             * Essential Reserve Vnd
+             * @default 0
+             */
+            essential_reserve_vnd: number;
+            /** Explanation */
+            explanation?: string[];
+            /** Fixed Bills */
+            fixed_bills?: components["schemas"]["FixedBillReserve"][];
+            /**
+             * Fixed Bills Reserve Vnd
+             * @default 0
+             */
+            fixed_bills_reserve_vnd: number;
+            /** Headline */
+            headline: string;
+            /** Observed Days */
+            observed_days?: number | null;
+            /**
+             * Reserve Until
+             * Format: date
+             */
+            reserve_until: string;
+            /** Starting Amount Vnd */
+            starting_amount_vnd?: number | null;
+            status: components["schemas"]["PurchaseTimingStatus"];
+            /**
+             * Total Reserve Vnd
+             * @default 0
+             */
+            total_reserve_vnd: number;
+        };
+        /**
+         * PurchaseTimingStatus
+         * @description Danh gia theo thoi diem: sau khi giu tien thiet yeu toi ngay luong/cuoi thang, mua co thoai mai?
+         * @enum {string}
+         */
+        PurchaseTimingStatus: "comfortable" | "tight" | "eats_into_essentials" | "insufficient_data";
         /**
          * RecurringFlow
          * @description Dong tien lap lai hang thang theo ngay neo (1..31).

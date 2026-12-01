@@ -32,6 +32,9 @@ from app.schemas.budget import (
     PurchaseCheckRequest,
     PurchaseCheckResponse,
     PurchaseCheckStatus,
+    FixedBillReserve,
+    PurchaseTimingResult,
+    PurchaseTimingStatus,
 )
 from app.schemas.common import MAX_SAFE_INT_JS, PlanStatus, SimulationOverallStatus
 from app.schemas.simulate import (
@@ -925,7 +928,208 @@ def summarize_monthly_budget(
     )
 
 
+# --------------------------------------------------------------------------- timing (can nhac theo thoi diem)
+
+ESSENTIAL_DAILY_CATEGORIES = ("food", "transport", "living", "health")
+FIXED_MONTHLY_CATEGORIES = ("housing", "utilities", "telecom")
+MIN_OBSERVED_DAYS_FOR_RATE = 7
+TIGHT_CUSHION_DAYS = 3
+
+
+def _month_bounds(month: str) -> tuple[date, date]:
+    """(ngay dau thang, ngay dau thang ke tiep)."""
+    start = date(int(month[:4]), int(month[5:7]), 1)
+    return start, add_months_anchored(start, 1, anchor_day=1)
+
+
+def _vi_days(n: int) -> str:
+    return f"{n} ngày"
+
+
+def evaluate_purchase_timing(
+    payload: PurchaseCheckRequest,
+    *,
+    remaining_before: int | None,
+    price_delta: int,
+    today: date | None = None,
+) -> PurchaseTimingResult:
+    """Giu tien thiet yeu cho nhung ngay con lai toi ngay luong (hoac het thang) roi moi tinh phan du that.
+
+    Thu tu nguon chi thiet yeu/ngay: nguoi dung nhap > so thang nay (>= 7 ngay quan sat) > thang truoc.
+    Khong tu dat so mac dinh khi thieu du lieu. Khoan cua chinh Can mua (source_review_id) khong tinh vao
+    toc do chi hang ngay. Moi phep tinh la so nguyen VND.
+    """
+    timing = payload.timing
+    assert timing is not None
+    month_start, next_month_start = _month_bounds(payload.month)
+    as_of = timing.as_of_date or (today or datetime.now(BUSINESS_TZ).date())
+    explanation: list[str] = []
+
+    def insufficient(headline: str, *, until: date | None = None, source="missing", daily=None, observed=None):
+        return PurchaseTimingResult(
+            status=PurchaseTimingStatus.INSUFFICIENT_DATA, basis="none", as_of_date=as_of,
+            reserve_until=until or next_month_start, days_remaining=max(0, ((until or next_month_start) - as_of).days),
+            essential_daily_vnd=daily, essential_daily_source=source, observed_days=observed,
+            headline=headline, explanation=explanation,
+        )
+
+    if not (month_start <= as_of < next_month_start):
+        explanation.append("Cân nhắc theo thời điểm chỉ áp dụng cho tháng chứa ngày đánh giá.")
+        return insufficient("Tháng đang xem không chứa ngày hôm nay — chưa tính được theo thời điểm")
+
+    # --- 1. Moc giu tien: ngay luong toi hoac het thang
+    until = next_month_start
+    if timing.next_payday is not None and timing.next_payday > as_of:
+        until = timing.next_payday
+        explanation.append(f"Giữ tiền thiết yếu tới ngày nhận lương {until.strftime('%d/%m')}.")
+    else:
+        if timing.next_payday is not None:
+            explanation.append("Ngày nhận lương không sau ngày đánh giá nên bị bỏ qua.")
+        explanation.append(f"Chưa có ngày nhận lương: giữ tiền thiết yếu tới hết tháng ({until.strftime('%d/%m')}).")
+    days_remaining = (until - as_of).days  # gom ca hom nay (than trong)
+
+    # --- 2. Chi thiet yeu moi ngay
+    prev_month_start = date(month_start.year - (month_start.month == 1), (month_start.month - 2) % 12 + 1, 1)
+    tracking = payload.coverage.tracking_started_on
+    observe_from = max(month_start, tracking) if tracking and tracking <= as_of else month_start
+    observed_days = (as_of - observe_from).days + 1
+
+    this_month_essential = 0
+    prev_month_essential = 0
+    this_month_fixed: dict[str, int] = defaultdict(int)
+    prev_month_fixed: dict[str, int] = defaultdict(int)
+    for e in payload.entries:
+        if e.direction != "outflow" or e.source_review_id:
+            continue
+        if month_start <= e.occurred_on < next_month_start:
+            if e.category_id in FIXED_MONTHLY_CATEGORIES:
+                this_month_fixed[e.category_id] += e.amount_vnd
+            elif e.category_id in ESSENTIAL_DAILY_CATEGORIES and observe_from <= e.occurred_on <= as_of:
+                this_month_essential = _safe_add_vnd(this_month_essential, e.amount_vnd, "entries")
+        elif prev_month_start <= e.occurred_on < month_start:
+            if e.category_id in FIXED_MONTHLY_CATEGORIES:
+                prev_month_fixed[e.category_id] += e.amount_vnd
+            elif e.category_id in ESSENTIAL_DAILY_CATEGORIES:
+                prev_month_essential = _safe_add_vnd(prev_month_essential, e.amount_vnd, "entries")
+
+    prev_days = (month_start - prev_month_start).days
+    if timing.essential_daily_vnd is not None:
+        daily, source = timing.essential_daily_vnd, "user_input"
+        explanation.append(f"Chi thiết yếu mỗi ngày do bạn nhập: {format_vnd(daily)} ₫.")
+    elif observed_days >= MIN_OBSERVED_DAYS_FOR_RATE and this_month_essential > 0:
+        daily, source = this_month_essential // observed_days, "ledger_this_month"
+        explanation.append(
+            f"Chi thiết yếu (ăn uống, đi lại, sinh hoạt, sức khỏe) {format_vnd(this_month_essential)} ₫ "
+            f"trong {_vi_days(observed_days)} đã ghi tháng này → khoảng {format_vnd(daily)} ₫/ngày."
+        )
+    elif prev_month_essential > 0:
+        daily, source = prev_month_essential // prev_days, "ledger_previous_month"
+        explanation.append(
+            f"Tháng này mới có {_vi_days(observed_days)} dữ liệu nên dùng tháng trước: "
+            f"{format_vnd(prev_month_essential)} ₫ / {_vi_days(prev_days)} → khoảng {format_vnd(daily)} ₫/ngày."
+        )
+    else:
+        explanation.append(
+            "Chưa đủ dữ liệu chi thiết yếu (cần ít nhất 7 ngày ghi sổ tháng này hoặc dữ liệu tháng trước). "
+            "Hãy nhập mức chi ăn uống, đi lại mỗi ngày."
+        )
+        return insufficient("Cần biết mỗi ngày bạn chi thiết yếu khoảng bao nhiêu", until=until, observed=observed_days)
+
+    # --- 3. Khoan co dinh thang truoc co ma thang nay chua thay
+    fixed_bills = []
+    if until > as_of:
+        for cat in FIXED_MONTHLY_CATEGORIES:
+            if prev_month_fixed.get(cat, 0) > 0 and this_month_fixed.get(cat, 0) == 0:
+                fixed_bills.append(FixedBillReserve(category_id=cat, amount_vnd=prev_month_fixed[cat]))
+    fixed_total = sum(b.amount_vnd for b in fixed_bills)
+    if fixed_bills:
+        explanation.append(
+            "Giữ thêm khoản cố định tháng trước đã trả mà tháng này chưa thấy ghi: "
+            + ", ".join(f"{CATEGORY_LABELS.get(b.category_id, b.category_id)} {format_vnd(b.amount_vnd)} ₫" for b in fixed_bills)
+            + "."
+        )
+
+    essential_reserve = daily * days_remaining
+    total_reserve = _safe_add_vnd(essential_reserve, fixed_total, "timing")
+    explanation.append(
+        f"Tiền cần giữ: {format_vnd(daily)} ₫ × {_vi_days(days_remaining)}"
+        + (f" + {format_vnd(fixed_total)} ₫ khoản cố định" if fixed_total else "")
+        + f" = {format_vnd(total_reserve)} ₫."
+    )
+
+    # --- 4. Diem xuat phat: tien dang co, hoac ngan sach con lai
+    if timing.cash_on_hand_vnd is not None:
+        basis, start_amount = "cash_on_hand", timing.cash_on_hand_vnd
+        start_label = f"tiền đang có {format_vnd(start_amount)} ₫"
+    elif remaining_before is not None:
+        basis, start_amount = "budget", remaining_before
+        start_label = f"ngân sách còn {format_vnd(start_amount)} ₫"
+        explanation.append("Chưa nhập tiền đang có nên tính trên ngân sách tháng còn lại (không phải số dư thật).")
+    else:
+        explanation.append("Cần nhập tiền đang có hoặc đặt ngân sách tháng để tính phần dư thật.")
+        return PurchaseTimingResult(
+            status=PurchaseTimingStatus.INSUFFICIENT_DATA, basis="none", as_of_date=as_of, reserve_until=until,
+            days_remaining=days_remaining, essential_daily_vnd=daily, essential_daily_source=source,
+            observed_days=observed_days, essential_reserve_vnd=essential_reserve, fixed_bills=fixed_bills,
+            fixed_bills_reserve_vnd=fixed_total, total_reserve_vnd=total_reserve,
+            headline="Cần biết tiền đang có hoặc ngân sách tháng", explanation=explanation,
+        )
+
+    available_before = _safe_sub_vnd(start_amount, total_reserve, "timing")
+    available_after = _safe_sub_vnd(available_before, price_delta, "timing")
+    cushion = available_after // daily if daily > 0 and available_after >= 0 else None
+    if available_after < 0:
+        status = PurchaseTimingStatus.EATS_INTO_ESSENTIALS
+        headline = (
+            f"Mua lúc này sẽ thiếu {format_vnd(-available_after)} ₫ cho chi tiêu thiết yếu "
+            f"tới {until.strftime('%d/%m')}"
+        )
+    elif available_after < TIGHT_CUSHION_DAYS * daily:
+        status = PurchaseTimingStatus.TIGHT
+        headline = (
+            f"Mua được nhưng sát: sau khi giữ tiền thiết yếu chỉ dư {format_vnd(available_after)} ₫"
+            + ((f" (≈ {_vi_days(cushion)} chi tiêu)" if cushion > 0 else " (chưa tới 1 ngày chi tiêu)")
+               if cushion is not None else "")
+        )
+    else:
+        status = PurchaseTimingStatus.COMFORTABLE
+        headline = (
+            f"Thoải mái: sau khi giữ tiền thiết yếu tới {until.strftime('%d/%m')} vẫn dư {format_vnd(available_after)} ₫"
+        )
+    explanation.insert(
+        0,
+        f"Từ {start_label}, trừ {format_vnd(total_reserve)} ₫ cần giữ cho {_vi_days(days_remaining)} còn lại "
+        f"→ phần dư thật trước khi mua: {format_vnd(available_before)} ₫.",
+    )
+    return PurchaseTimingResult(
+        status=status, basis=basis, as_of_date=as_of, reserve_until=until, days_remaining=days_remaining,
+        essential_daily_vnd=daily, essential_daily_source=source, observed_days=observed_days,
+        essential_reserve_vnd=essential_reserve, fixed_bills=fixed_bills, fixed_bills_reserve_vnd=fixed_total,
+        total_reserve_vnd=total_reserve, starting_amount_vnd=start_amount, available_before_vnd=available_before,
+        available_after_vnd=available_after, cushion_days_after=cushion, headline=headline, explanation=explanation,
+    )
+
+
 def evaluate_purchase_check(
+    payload: PurchaseCheckRequest,
+    request_id: str,
+    generated_at: datetime | None = None,
+    *,
+    today: date | None = None,
+) -> PurchaseCheckResponse:
+    """Can mua theo ngan sach thang + (tuy chon) can nhac theo thoi diem khi request co `timing`."""
+    response = _evaluate_purchase_check_core(payload, request_id, generated_at)
+    if payload.timing is not None and response.confirmed_price_vnd is not None:
+        response.timing = evaluate_purchase_timing(
+            payload,
+            remaining_before=response.remaining_before_vnd,
+            price_delta=0 if response.already_recorded else response.confirmed_price_vnd,
+            today=today,
+        )
+    return response
+
+
+def _evaluate_purchase_check_core(
     payload: PurchaseCheckRequest,
     request_id: str,
     generated_at: datetime | None = None,

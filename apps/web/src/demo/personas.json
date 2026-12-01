@@ -1,0 +1,259 @@
+{
+  "version": 1,
+  "note": "Ho so mau cho giam khao: chi la DU LIEU DAU VAO nguoi dung chu dong chon; moi phep tinh van do backend that xu ly. Ngay ghi theo so ngay trong thang hien tai (day) va thang truoc (previous_month_entries); ket qua mong doi duoc khoa bang apps/api/tests/test_demo_personas.py cho thang 28/30/31 ngay.",
+  "personas": [
+    {
+      "id": "minh_sinh_vien",
+      "name": "Minh",
+      "role": "Sinh viên năm 3",
+      "tagline": "Còn trong ngân sách, mua sách học bằng link Nhã Nam",
+      "as_of_day": 20,
+      "budget": { "total_limit_vnd": 4500000, "category_limits": { "education": 600000 } },
+      "coverage": { "status": "user_confirmed_complete", "tracking_started_day": null },
+      "timing": { "cash_on_hand_vnd": 2150000, "payday": { "day": 1, "next_month": true }, "essential_daily_vnd": null },
+      "entries": [
+        { "day": 1, "direction": "inflow", "category_id": "other_income", "amount_vnd": 4000000, "note": "Gia đình gửi" },
+        { "day": 10, "direction": "inflow", "category_id": "salary", "amount_vnd": 1500000, "note": "Lương làm thêm" },
+        { "day": 2, "direction": "outflow", "category_id": "housing", "amount_vnd": 1500000, "note": "Tiền phòng trọ" },
+        { "day": 3, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Đi chợ" },
+        { "day": 8, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Đi chợ" },
+        { "day": 13, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Đi chợ" },
+        { "day": 18, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Đi chợ" },
+        { "day": 5, "direction": "outflow", "category_id": "transport", "amount_vnd": 100000, "note": "Xăng xe" },
+        { "day": 15, "direction": "outflow", "category_id": "transport", "amount_vnd": 100000, "note": "Xăng xe" },
+        { "day": 6, "direction": "outflow", "category_id": "education", "amount_vnd": 350000, "note": "Giáo trình" },
+        { "day": 4, "direction": "outflow", "category_id": "telecom", "amount_vnd": 100000, "note": "Gói cước điện thoại" }
+      ],
+      "previous_month_entries": [],
+      "product": {
+        "name": "Người đưa thư của Sa hoàng (Nhã Nam)", "price_vnd": 208000, "category_id": "education",
+        "reference_url": "https://nhanam.vn/michel-schogoff-nguoi-dua-thu-cua-sa-hoang",
+        "usage_purpose": "Đọc cho môn Văn học", "has_existing_alternative": "no", "urgency": "can_wait"
+      },
+      "expected": { "status": "within_budget", "category_status": "within_limit", "timing_status": "comfortable" }
+    },
+    {
+      "id": "lan_van_phong",
+      "name": "Lan",
+      "role": "Nhân viên văn phòng",
+      "tagline": "Vượt ngân sách tự đặt, dù tiền mặt vẫn đủ tới ngày lương",
+      "as_of_day": 20,
+      "budget": { "total_limit_vnd": 8000000, "category_limits": {} },
+      "coverage": { "status": "user_confirmed_complete", "tracking_started_day": null },
+      "timing": { "cash_on_hand_vnd": 4500000, "payday": { "day": 1, "next_month": true }, "essential_daily_vnd": null },
+      "entries": [
+        { "day": 1, "direction": "inflow", "category_id": "salary", "amount_vnd": 12000000, "note": "Lương tháng" },
+        { "day": 2, "direction": "outflow", "category_id": "housing", "amount_vnd": 3500000, "note": "Tiền nhà" },
+        { "day": 5, "direction": "outflow", "category_id": "telecom", "amount_vnd": 150000, "note": "Cước điện thoại" },
+        { "day": 10, "direction": "outflow", "category_id": "utilities", "amount_vnd": 450000, "note": "Điện nước" },
+        { "day": 12, "direction": "outflow", "category_id": "clothing", "amount_vnd": 400000, "note": "Áo sơ mi" },
+        { "day": 2, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Ăn trưa cả tuần" },
+        { "day": 4, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Đi chợ" },
+        { "day": 6, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Ăn trưa cả tuần" },
+        { "day": 8, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Đi chợ" },
+        { "day": 11, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Ăn trưa cả tuần" },
+        { "day": 14, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Đi chợ" },
+        { "day": 17, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Ăn trưa cả tuần" },
+        { "day": 19, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Đi chợ" },
+        { "day": 3, "direction": "outflow", "category_id": "transport", "amount_vnd": 200000, "note": "Grab đi làm" },
+        { "day": 9, "direction": "outflow", "category_id": "transport", "amount_vnd": 200000, "note": "Grab đi làm" },
+        { "day": 16, "direction": "outflow", "category_id": "transport", "amount_vnd": 200000, "note": "Grab đi làm" }
+      ],
+      "previous_month_entries": [],
+      "product": {
+        "name": "Giày chạy bộ", "price_vnd": 1290000, "category_id": "clothing", "reference_url": "",
+        "usage_purpose": "Chạy bộ buổi sáng", "has_existing_alternative": "yes", "urgency": "can_wait"
+      },
+      "expected": { "status": "over_budget", "category_status": "limit_not_set", "timing_status": "comfortable" }
+    },
+    {
+      "id": "gia_dinh_tre",
+      "name": "Gia đình trẻ",
+      "role": "Hai vợ chồng, nhận lương ngày 25",
+      "tagline": "Tổng còn ngân sách nhưng vượt hạn mức Sinh hoạt, và sát tiền ăn tới ngày lương",
+      "as_of_day": 20,
+      "budget": { "total_limit_vnd": 18000000, "category_limits": { "living": 2000000 } },
+      "coverage": { "status": "user_confirmed_complete", "tracking_started_day": null },
+      "timing": { "cash_on_hand_vnd": null, "payday": { "day": 25, "next_month": false }, "essential_daily_vnd": null },
+      "entries": [
+        { "day": 3, "direction": "outflow", "category_id": "housing", "amount_vnd": 6000000, "note": "Tiền thuê nhà" },
+        { "day": 10, "direction": "outflow", "category_id": "utilities", "amount_vnd": 1100000, "note": "Điện nước internet" },
+        { "day": 2, "direction": "outflow", "category_id": "food", "amount_vnd": 500000, "note": "Siêu thị" },
+        { "day": 4, "direction": "outflow", "category_id": "food", "amount_vnd": 500000, "note": "Đi chợ" },
+        { "day": 6, "direction": "outflow", "category_id": "food", "amount_vnd": 500000, "note": "Siêu thị" },
+        { "day": 8, "direction": "outflow", "category_id": "food", "amount_vnd": 500000, "note": "Đi chợ" },
+        { "day": 10, "direction": "outflow", "category_id": "food", "amount_vnd": 500000, "note": "Siêu thị" },
+        { "day": 12, "direction": "outflow", "category_id": "food", "amount_vnd": 500000, "note": "Đi chợ" },
+        { "day": 14, "direction": "outflow", "category_id": "food", "amount_vnd": 500000, "note": "Siêu thị" },
+        { "day": 16, "direction": "outflow", "category_id": "food", "amount_vnd": 500000, "note": "Đi chợ" },
+        { "day": 18, "direction": "outflow", "category_id": "food", "amount_vnd": 500000, "note": "Siêu thị" },
+        { "day": 20, "direction": "outflow", "category_id": "food", "amount_vnd": 500000, "note": "Đi chợ" },
+        { "day": 7, "direction": "outflow", "category_id": "living", "amount_vnd": 600000, "note": "Đồ dùng gia đình" },
+        { "day": 15, "direction": "outflow", "category_id": "living", "amount_vnd": 600000, "note": "Bỉm sữa" },
+        { "day": 14, "direction": "outflow", "category_id": "health", "amount_vnd": 500000, "note": "Khám răng" },
+        { "day": 9, "direction": "outflow", "category_id": "transport", "amount_vnd": 400000, "note": "Xăng xe" },
+        { "day": 18, "direction": "outflow", "category_id": "transport", "amount_vnd": 400000, "note": "Xăng xe" }
+      ],
+      "previous_month_entries": [
+        { "day": 25, "direction": "inflow", "category_id": "salary", "amount_vnd": 14000000, "note": "Lương chồng" },
+        { "day": 25, "direction": "inflow", "category_id": "salary", "amount_vnd": 11000000, "note": "Lương vợ" }
+      ],
+      "product": {
+        "name": "Nồi chiên không dầu 5L", "price_vnd": 1490000, "category_id": "living", "reference_url": "",
+        "usage_purpose": "Nấu ăn cho cả nhà", "has_existing_alternative": "no", "urgency": "can_wait"
+      },
+      "expected": { "status": "within_budget", "category_status": "over_limit", "timing_status": "tight" }
+    },
+    {
+      "id": "tu_freelancer",
+      "name": "Tú",
+      "role": "Freelancer, mới ghi sổ từ ngày 15",
+      "tagline": "Sổ mới ghi một phần, khách hẹn trả tiền ngày 28",
+      "as_of_day": 22,
+      "budget": { "total_limit_vnd": 9000000, "category_limits": {} },
+      "coverage": { "status": "partial", "tracking_started_day": 15 },
+      "timing": { "cash_on_hand_vnd": 4400000, "payday": { "day": 28, "next_month": false }, "essential_daily_vnd": null },
+      "entries": [
+        { "day": 18, "direction": "inflow", "category_id": "other_income", "amount_vnd": 7000000, "note": "Thanh toán dự án" },
+        { "day": 16, "direction": "outflow", "category_id": "housing", "amount_vnd": 1200000, "note": "Tiền phòng" },
+        { "day": 17, "direction": "outflow", "category_id": "telecom", "amount_vnd": 250000, "note": "Internet" },
+        { "day": 15, "direction": "outflow", "category_id": "food", "amount_vnd": 100000, "note": "Ăn uống" },
+        { "day": 16, "direction": "outflow", "category_id": "food", "amount_vnd": 100000, "note": "Ăn uống" },
+        { "day": 17, "direction": "outflow", "category_id": "food", "amount_vnd": 100000, "note": "Ăn uống" },
+        { "day": 18, "direction": "outflow", "category_id": "food", "amount_vnd": 100000, "note": "Ăn uống" },
+        { "day": 19, "direction": "outflow", "category_id": "food", "amount_vnd": 100000, "note": "Ăn uống" },
+        { "day": 20, "direction": "outflow", "category_id": "food", "amount_vnd": 100000, "note": "Ăn uống" },
+        { "day": 22, "direction": "outflow", "category_id": "food", "amount_vnd": 100000, "note": "Ăn uống" },
+        { "day": 18, "direction": "outflow", "category_id": "transport", "amount_vnd": 150000, "note": "Gửi xe, xăng" }
+      ],
+      "previous_month_entries": [],
+      "product": {
+        "name": "Màn hình 27 inch", "price_vnd": 3500000, "category_id": "other_expense", "reference_url": "",
+        "usage_purpose": "Làm việc thiết kế", "has_existing_alternative": "yes", "urgency": "unknown"
+      },
+      "expected": { "status": "within_budget", "category_status": "limit_not_set", "timing_status": "tight" }
+    },
+    {
+      "id": "ha_ke_toan",
+      "name": "Hà",
+      "role": "Kế toán",
+      "tagline": "Mua xong là dùng đúng hết ngân sách tháng (còn 0 ₫)",
+      "as_of_day": 20,
+      "budget": { "total_limit_vnd": 6000000, "category_limits": {} },
+      "coverage": { "status": "user_confirmed_complete", "tracking_started_day": null },
+      "timing": { "cash_on_hand_vnd": 3550000, "payday": { "day": 1, "next_month": true }, "essential_daily_vnd": null },
+      "entries": [
+        { "day": 1, "direction": "inflow", "category_id": "salary", "amount_vnd": 9000000, "note": "Lương tháng" },
+        { "day": 2, "direction": "outflow", "category_id": "housing", "amount_vnd": 2500000, "note": "Tiền nhà" },
+        { "day": 5, "direction": "outflow", "category_id": "telecom", "amount_vnd": 250000, "note": "Cước điện thoại" },
+        { "day": 8, "direction": "outflow", "category_id": "utilities", "amount_vnd": 350000, "note": "Điện nước" },
+        { "day": 3, "direction": "outflow", "category_id": "food", "amount_vnd": 400000, "note": "Đi chợ" },
+        { "day": 7, "direction": "outflow", "category_id": "food", "amount_vnd": 400000, "note": "Đi chợ" },
+        { "day": 11, "direction": "outflow", "category_id": "food", "amount_vnd": 400000, "note": "Đi chợ" },
+        { "day": 15, "direction": "outflow", "category_id": "food", "amount_vnd": 400000, "note": "Đi chợ" },
+        { "day": 19, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Đi chợ" },
+        { "day": 4, "direction": "outflow", "category_id": "transport", "amount_vnd": 150000, "note": "Xăng xe" },
+        { "day": 12, "direction": "outflow", "category_id": "transport", "amount_vnd": 150000, "note": "Xăng xe" },
+        { "day": 18, "direction": "outflow", "category_id": "transport", "amount_vnd": 150000, "note": "Xăng xe" }
+      ],
+      "previous_month_entries": [],
+      "product": {
+        "name": "Máy sấy tóc", "price_vnd": 550000, "category_id": "living", "reference_url": "",
+        "usage_purpose": "Máy cũ bị hỏng", "has_existing_alternative": "no", "urgency": "urgent"
+      },
+      "expected": { "status": "at_limit", "category_status": "limit_not_set", "timing_status": "comfortable" }
+    },
+    {
+      "id": "nam_dau_thang",
+      "name": "Nam · ngày 3",
+      "role": "Kỹ sư, vừa nhận lương ngày 1",
+      "tagline": "Đầu tháng có 14,7 triệu — nhưng phải giữ tiền ăn cả tháng và tiền nhà chưa trả",
+      "as_of_day": 3,
+      "budget": { "total_limit_vnd": 12000000, "category_limits": {} },
+      "coverage": { "status": "user_confirmed_complete", "tracking_started_day": null },
+      "timing": { "cash_on_hand_vnd": 14700000, "payday": { "day": 1, "next_month": true }, "essential_daily_vnd": null },
+      "entries": [
+        { "day": 1, "direction": "inflow", "category_id": "salary", "amount_vnd": 15000000, "note": "Lương tháng" },
+        { "day": 2, "direction": "outflow", "category_id": "food", "amount_vnd": 150000, "note": "Ăn uống" },
+        { "day": 3, "direction": "outflow", "category_id": "food", "amount_vnd": 150000, "note": "Ăn uống" }
+      ],
+      "previous_month_entries": [
+        { "day": 1, "direction": "inflow", "category_id": "salary", "amount_vnd": 15000000, "note": "Lương tháng" },
+        { "day": 5, "direction": "outflow", "category_id": "housing", "amount_vnd": 4000000, "note": "Tiền nhà" },
+        { "day": 10, "direction": "outflow", "category_id": "utilities", "amount_vnd": 500000, "note": "Điện nước" },
+        { "day": 10, "direction": "outflow", "category_id": "telecom", "amount_vnd": 200000, "note": "Internet" },
+        { "day": 2, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Ăn uống" },
+        { "day": 4, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Ăn uống" },
+        { "day": 6, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Ăn uống" },
+        { "day": 8, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Ăn uống" },
+        { "day": 10, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Ăn uống" },
+        { "day": 12, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Ăn uống" },
+        { "day": 14, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Ăn uống" },
+        { "day": 16, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Ăn uống" },
+        { "day": 18, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Ăn uống" },
+        { "day": 20, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Ăn uống" },
+        { "day": 22, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Ăn uống" },
+        { "day": 24, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Ăn uống" },
+        { "day": 3, "direction": "outflow", "category_id": "transport", "amount_vnd": 300000, "note": "Xăng xe" },
+        { "day": 11, "direction": "outflow", "category_id": "transport", "amount_vnd": 300000, "note": "Xăng xe" },
+        { "day": 19, "direction": "outflow", "category_id": "transport", "amount_vnd": 300000, "note": "Xăng xe" }
+      ],
+      "product": {
+        "name": "Tai nghe chống ồn", "price_vnd": 3000000, "category_id": "other_expense", "reference_url": "",
+        "usage_purpose": "Làm việc tập trung", "has_existing_alternative": "yes", "urgency": "can_wait"
+      },
+      "expected": { "status": "within_budget", "category_status": "limit_not_set", "timing_status": "comfortable" }
+    },
+    {
+      "id": "nam_cuoi_thang",
+      "name": "Nam · ngày 27",
+      "role": "Kỹ sư, sắp nhận lương",
+      "tagline": "Cuối tháng chỉ còn 6,3 triệu — nhưng chỉ cần giữ tiền ăn vài ngày tới lương",
+      "as_of_day": 27,
+      "budget": { "total_limit_vnd": 12000000, "category_limits": {} },
+      "coverage": { "status": "user_confirmed_complete", "tracking_started_day": null },
+      "timing": { "cash_on_hand_vnd": 6300000, "payday": { "day": 1, "next_month": true }, "essential_daily_vnd": null },
+      "entries": [
+        { "day": 1, "direction": "inflow", "category_id": "salary", "amount_vnd": 15000000, "note": "Lương tháng" },
+        { "day": 5, "direction": "outflow", "category_id": "housing", "amount_vnd": 4000000, "note": "Tiền nhà" },
+        { "day": 10, "direction": "outflow", "category_id": "utilities", "amount_vnd": 500000, "note": "Điện nước" },
+        { "day": 10, "direction": "outflow", "category_id": "telecom", "amount_vnd": 200000, "note": "Internet" },
+        { "day": 2, "direction": "outflow", "category_id": "food", "amount_vnd": 400000, "note": "Ăn uống" },
+        { "day": 5, "direction": "outflow", "category_id": "food", "amount_vnd": 400000, "note": "Ăn uống" },
+        { "day": 8, "direction": "outflow", "category_id": "food", "amount_vnd": 400000, "note": "Ăn uống" },
+        { "day": 11, "direction": "outflow", "category_id": "food", "amount_vnd": 400000, "note": "Ăn uống" },
+        { "day": 14, "direction": "outflow", "category_id": "food", "amount_vnd": 400000, "note": "Ăn uống" },
+        { "day": 17, "direction": "outflow", "category_id": "food", "amount_vnd": 400000, "note": "Ăn uống" },
+        { "day": 20, "direction": "outflow", "category_id": "food", "amount_vnd": 400000, "note": "Ăn uống" },
+        { "day": 24, "direction": "outflow", "category_id": "food", "amount_vnd": 400000, "note": "Ăn uống" },
+        { "day": 3, "direction": "outflow", "category_id": "transport", "amount_vnd": 200000, "note": "Xăng xe" },
+        { "day": 9, "direction": "outflow", "category_id": "transport", "amount_vnd": 200000, "note": "Xăng xe" },
+        { "day": 15, "direction": "outflow", "category_id": "transport", "amount_vnd": 200000, "note": "Xăng xe" },
+        { "day": 21, "direction": "outflow", "category_id": "transport", "amount_vnd": 200000, "note": "Xăng xe" }
+      ],
+      "previous_month_entries": [],
+      "product": {
+        "name": "Tai nghe chống ồn", "price_vnd": 3000000, "category_id": "other_expense", "reference_url": "",
+        "usage_purpose": "Làm việc tập trung", "has_existing_alternative": "yes", "urgency": "can_wait"
+      },
+      "expected": { "status": "within_budget", "category_status": "limit_not_set", "timing_status": "comfortable" }
+    },
+    {
+      "id": "nguoi_moi",
+      "name": "Người mới",
+      "role": "Sổ trống",
+      "tagline": "Tự trải nghiệm từ đầu: chưa có sổ, chưa đặt ngân sách",
+      "as_of_day": null,
+      "budget": null,
+      "coverage": { "status": "unknown", "tracking_started_day": null },
+      "timing": { "cash_on_hand_vnd": null, "payday": null, "essential_daily_vnd": null },
+      "entries": [],
+      "previous_month_entries": [],
+      "product": {
+        "name": "Tai nghe Bluetooth", "price_vnd": 900000, "category_id": "education", "reference_url": "",
+        "usage_purpose": "", "has_existing_alternative": "unknown", "urgency": "unknown"
+      },
+      "expected": { "status": "budget_not_set", "category_status": "limit_not_set", "timing_status": "insufficient_data" }
+    }
+  ]
+}
