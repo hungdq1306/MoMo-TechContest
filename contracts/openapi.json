@@ -1554,6 +1554,368 @@
         "title": "ImageAttachment",
         "type": "object"
       },
+      "InstallmentInput": {
+        "description": "Tuy chon: can nhac tra gop 3/6/12 thang (phi co dinh moi thang tren goc vay, 0 = tra gop 0%).",
+        "properties": {
+          "down_payment_vnd": {
+            "default": 0,
+            "description": "Tien tra truoc khi mua.",
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Down Payment Vnd",
+            "type": "integer"
+          },
+          "income_stable_months": {
+            "anyOf": [
+              {
+                "maximum": 36.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Thu nhap con chac chan bao nhieu thang nua (vd hop dong con 6 thang). null = chua khai.",
+            "title": "Income Stable Months"
+          },
+          "monthly_fee_rate_bps": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Phi/lai moi thang tren so tien vay ban dau, basis point (300 = 3%/thang; 0 = tra gop 0%). null = chua biet -> insufficient_data (khong coi la 0).",
+            "title": "Monthly Fee Rate Bps"
+          },
+          "monthly_income_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Thu nhap moi thang nguoi dung khai; null -> uoc tinh tu so (thang truoc, roi thang nay).",
+            "title": "Monthly Income Vnd"
+          },
+          "terms_months": {
+            "items": {
+              "enum": [
+                3,
+                6,
+                12
+              ],
+              "type": "integer"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Terms Months",
+            "type": "array"
+          }
+        },
+        "title": "InstallmentInput",
+        "type": "object"
+      },
+      "InstallmentPlanResult": {
+        "description": "Mot ky han tra gop: tien gop moi thang, tong chi phi va kha nang chi tra.",
+        "properties": {
+          "down_payment_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Down Payment Vnd",
+            "type": "integer"
+          },
+          "explanation": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Explanation",
+            "type": "array"
+          },
+          "financed_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Financed Vnd",
+            "type": "integer"
+          },
+          "headline": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Headline",
+            "type": "string"
+          },
+          "monthly_fee_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Fee Vnd"
+          },
+          "monthly_left_after_payment_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": -9007199254740991.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Left After Payment Vnd"
+          },
+          "monthly_payment_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Payment Vnd"
+          },
+          "months_after_income_stop": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Months After Income Stop"
+          },
+          "months_within_stable_income": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Months Within Stable Income"
+          },
+          "payment_to_income_bps": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment To Income Bps"
+          },
+          "savings_needed_after_stop_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Savings Needed After Stop Vnd"
+          },
+          "status": {
+            "$ref": "#/components/schemas/InstallmentPlanStatus"
+          },
+          "term_months": {
+            "enum": [
+              3,
+              6,
+              12
+            ],
+            "title": "Term Months",
+            "type": "integer"
+          },
+          "total_cost_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Cost Vnd"
+          },
+          "total_fee_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Fee Vnd"
+          }
+        },
+        "required": [
+          "term_months",
+          "status",
+          "down_payment_vnd",
+          "financed_vnd",
+          "headline"
+        ],
+        "title": "InstallmentPlanResult",
+        "type": "object"
+      },
+      "InstallmentPlanStatus": {
+        "description": "Danh gia mot ky han tra gop so voi thu nhap, chi thiet yeu va thoi gian thu nhap on dinh.",
+        "enum": [
+          "affordable",
+          "tight",
+          "not_affordable",
+          "insufficient_data"
+        ],
+        "title": "InstallmentPlanStatus",
+        "type": "string"
+      },
+      "InstallmentResult": {
+        "description": "Tong hop thu nhap/chi tieu hang thang dung chung cho moi ky han tra gop.",
+        "properties": {
+          "essential_daily_source": {
+            "enum": [
+              "user_input",
+              "ledger_this_month",
+              "ledger_previous_month",
+              "missing"
+            ],
+            "title": "Essential Daily Source",
+            "type": "string"
+          },
+          "income_source": {
+            "enum": [
+              "user_input",
+              "ledger_previous_month",
+              "ledger_this_month",
+              "missing"
+            ],
+            "title": "Income Source",
+            "type": "string"
+          },
+          "income_stable_months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Income Stable Months"
+          },
+          "monthly_essential_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Essential Vnd"
+          },
+          "monthly_fixed_vnd": {
+            "default": 0,
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Monthly Fixed Vnd",
+            "type": "integer"
+          },
+          "monthly_free_cashflow_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": -9007199254740991.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Free Cashflow Vnd"
+          },
+          "monthly_income_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Income Vnd"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/InstallmentPlanResult"
+            },
+            "title": "Plans",
+            "type": "array"
+          },
+          "savings_available_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": -9007199254740991.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Savings Available Vnd"
+          }
+        },
+        "required": [
+          "income_source",
+          "essential_daily_source"
+        ],
+        "title": "InstallmentResult",
+        "type": "object"
+      },
       "LedgerEntry": {
         "description": "Mot khoan thu hoac chi da xac nhan luu trong so.",
         "properties": {
@@ -2333,8 +2695,12 @@
             "title": "Listed Price Vnd"
           },
           "method": {
-            "const": "public_jsonld",
             "default": "public_jsonld",
+            "enum": [
+              "public_jsonld",
+              "public_microdata",
+              "public_opengraph"
+            ],
             "title": "Method",
             "type": "string"
           },
@@ -2384,6 +2750,33 @@
               }
             ],
             "title": "Product Name"
+          },
+          "rating_count": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "So luot danh gia (ratingCount, khong co thi reviewCount).",
+            "title": "Rating Count"
+          },
+          "rating_value": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Diem danh gia tong hop quy ve thang 5 (AggregateRating do trang cong bo).",
+            "title": "Rating Value"
           },
           "raw_price": {
             "anyOf": [
@@ -2674,6 +3067,17 @@
             "title": "Entries",
             "type": "array"
           },
+          "installment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InstallmentInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Tuy chon: can nhac tra gop 3/6/12 thang theo thu nhap va thoi gian thu nhap on dinh."
+          },
           "missing_product_info": {
             "items": {
               "type": "string"
@@ -2839,6 +3243,17 @@
             "format": "date-time",
             "title": "Generated At",
             "type": "string"
+          },
+          "installment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InstallmentResult"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Chi co khi request gui installment va gia da xac nhan."
           },
           "missing_data": {
             "items": {

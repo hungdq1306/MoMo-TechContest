@@ -14,6 +14,7 @@ import {
   type MonthCoverageInfo,
   type MonthCoverageStatus,
   type MonthlyBudgetConfig,
+  type PurchaseCheckRequest,
   type PurchaseCheckResponse,
 } from "../../api/types";
 import type { AppTabId } from "../../components/AppNav";
@@ -93,6 +94,21 @@ export interface PurchaseCheckDraft {
   essentialDailyText?: string;
   /** Chỉ hồ sơ mẫu: ngày giả lập (YYYY-MM-DD); rỗng = hôm nay. */
   simulatedAsOf?: string;
+  // Trả góp 3/6/12 tháng (tùy chọn, contract purchase-check.installment)
+  installmentEnabled?: boolean;
+  downPaymentText?: string;
+  /** Phí/lãi mỗi tháng (%), ví dụ "0", "1,5", "3". Rỗng = chưa biết (không coi là 0%). */
+  feeRateText?: string;
+  monthlyIncomeText?: string;
+  incomeStableMonthsText?: string;
+}
+
+/** "1,5" | "1.5" | "3" -> basis point (150 | 300); null nếu rỗng; NaN nếu sai. */
+export function parsePercentToBps(raw: string): number | null {
+  const s = raw.trim().replace(",", ".");
+  if (!s) return null;
+  if (!/^\d{1,2}(\.\d{1,2})?$/.test(s)) return Number.NaN;
+  return Math.round(Number(s) * 100);
 }
 
 export interface ActiveDemoPersona {
@@ -934,6 +950,33 @@ export function useCanMuaApp() {
     if (parsedCash.error) errors.cashOnHandText = parsedCash.error;
     const parsedDaily = parseVndInput(purchaseDraft.essentialDailyText ?? "");
     if (parsedDaily.error) errors.essentialDailyText = parsedDaily.error;
+    let installmentPayload: PurchaseCheckRequest["installment"] = null;
+    if (purchaseDraft.installmentEnabled) {
+      const down = parseVndInput(purchaseDraft.downPaymentText ?? "");
+      const income = parseVndInput(purchaseDraft.monthlyIncomeText ?? "");
+      const feeBps = parsePercentToBps(purchaseDraft.feeRateText ?? "");
+      const stableText = (purchaseDraft.incomeStableMonthsText ?? "").trim();
+      const stable = stableText === "" ? null : Number(stableText);
+      if (down.error) errors.downPaymentText = down.error;
+      if (income.error) errors.monthlyIncomeText = income.error;
+      if (feeBps !== null && (Number.isNaN(feeBps) || feeBps > 1000)) {
+        errors.feeRateText = "Phí mỗi tháng từ 0 đến 10%, ví dụ 0 hoặc 1,5.";
+      }
+      if (stable !== null && (!Number.isInteger(stable) || stable < 0 || stable > 36)) {
+        errors.incomeStableMonthsText = "Nhập số tháng từ 0 đến 36.";
+      }
+      const price = parsedPrice.value;
+      if (!down.error && price !== null && (down.value ?? 0) > price) {
+        errors.downPaymentText = "Tiền trả trước không được lớn hơn giá.";
+      }
+      installmentPayload = {
+        terms_months: [3, 6, 12],
+        down_payment_vnd: down.value ?? 0,
+        monthly_fee_rate_bps: feeBps === null || Number.isNaN(feeBps) ? null : feeBps,
+        monthly_income_vnd: income.value,
+        income_stable_months: stable,
+      };
+    }
     const asOfForTiming = purchaseDraft.simulatedAsOf || getTodayVnIso();
     const payday = (purchaseDraft.nextPayday ?? "").trim();
     if (payday && (!isValidDateIso(payday) || payday <= asOfForTiming)) {
@@ -1008,6 +1051,7 @@ export function useCanMuaApp() {
             next_payday: payday || null,
             essential_daily_vnd: parsedDaily.value,
           },
+          installment: installmentPayload,
         },
         controller.signal
       );

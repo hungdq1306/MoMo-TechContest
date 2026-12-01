@@ -6,6 +6,7 @@ import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -125,11 +126,20 @@ def test_deposit_installments_are_not_purchase_price(name, kind):
 
 
 def test_variants_and_unsafe_images_not_silently_chosen():
+    # Moi phien ban cung trang co CUNG gia -> gia khong mo ho, nhung phien ban van phai do nguoi dung chon.
     output = service.normalize_page(page(product(**{"@type": "ProductGroup", "hasVariant": [product(name="A"), product(name="B")],
         "image": ["/book.png", "https://nhanam.vn.evil.test/img.png", "/book.png"]})), result())
-    assert output.price_kind == "range" and output.listed_price_vnd is None
+    assert output.price_kind == "list" and output.listed_price_vnd == 90000
     assert [v.label for v in output.variants] == ["A", "B"]
+    assert "Chưa chọn biến thể sản phẩm." in output.missing_information
     assert len(output.images) == 1 and output.images[0].source_url == "https://nhanam.vn/book.png"
+
+
+def test_variants_with_different_prices_stay_a_range():
+    output = service.normalize_page(page(product(**{"@type": "ProductGroup", "hasVariant": [
+        product(name="A"), product(name="B", offers={"price": "95000", "priceCurrency": "VND"})]})), result())
+    assert output.price_kind == "range" and output.listed_price_vnd is None
+    assert [(v.label, v.listed_price_vnd) for v in output.variants] == [("A", 90000), ("B", 95000)]
 
 
 @pytest.mark.parametrize("status,expected", [(403, "blocked"), (429, "blocked"), (404, "not_found"), (500, "error")])
@@ -277,3 +287,75 @@ def test_jsonld_product_still_wins_over_microdata():
     output = service.normalize_page(html, live_result())
     assert output.product_name == "JSON-LD name" and output.listed_price_vnd == 111000
     assert output.sources[0].label == "Trang sản phẩm đã tải (JSON-LD)"
+
+
+# --------------------------------------------------------------------------- 4 adapter moi (markup that da luoc 2026-12-01)
+
+SITE_CASES = [
+    # (fixture, url trang, ten bat dau, gia, (diem, luot) | None, host anh, platform)
+    ("tiki", "https://tiki.vn/noi-com-dien-tu-tefal-rk818a68-1-8l-thuong-hieu-phap-hang-chinh-hang-p198944761.html",
+     "Nồi cơm điện tử cao tần Tefal RK818A68", 3_500_000, None, "salt.tikicdn.com", "tiki"),
+    ("dienmayxanh", "https://www.dienmayxanh.com/tivi/google-tivi-qled-xiaomi-a-pro-32-inch-l32mb-apsea-2026",
+     "Google Tivi QLED Xiaomi A Pro 32 inch", 5_090_000, (4.9, 18810), "cdn.tgdd.vn", "dienmayxanh"),
+    ("thegioididong", "https://www.thegioididong.com/dtdd/oppo-a6-pro-5g-8gb-256gb",
+     "Điện thoại OPPO A6 Pro 5G", 10_490_000, (4.9, 42191), "cdnv2.tgdd.vn", "thegioididong"),
+    ("fptshop", "https://fptshop.com.vn/dien-thoai/iphone-18-pro-max",
+     "iPhone 18 Pro Max", 41_990_000, (4.9, 2652), "cdn2.fptshop.com.vn", "fptshop"),
+]
+
+
+def site_result(url):
+    return ProductUrlResult(request_id="t", input_revision=1, original_url=url, resolved_url=url,
+                            status="partial", captured_at=datetime.now(timezone.utc))
+
+
+@pytest.mark.parametrize("fixture,url,name,price,rating,img_host,platform", SITE_CASES, ids=[c[0] for c in SITE_CASES])
+def test_real_markup_of_new_sites(fixture, url, name, price, rating, img_host, platform):
+    html = (ROOT / f"fixtures/ingestion/{fixture}_live_trimmed.html").read_text(encoding="utf-8")
+    out = service.normalize_page(html, site_result(url))
+    assert out.reason is None, out.reason
+    assert out.product_name.startswith(name)
+    assert out.listed_price_vnd == price and out.currency == "VND" and out.price_kind == "list"
+    assert (None if out.rating_value is None else (out.rating_value, out.rating_count)) == rating
+    assert out.images and out.images[0].source_url.startswith(f"https://{img_host}/")
+    assert all(urlsplit(i.source_url).hostname in service.IMAGE_HOSTS for i in out.images)
+    assert out.method == "public_jsonld"
+
+    def fetch(u, settings, deadline, **kwargs):
+        return (u, 200, "image/png", b"x") if kwargs.get("image") else (url, 200, "text/html", html.encode())
+    acquired = service.acquire_product(ProductUrlRequest(url=url), "t", Settings(_env_file=None), fetch=fetch)
+    assert acquired.platform == platform and acquired.adapter_version == f"{platform}-structured.v2"
+    assert acquired.listed_price_vnd == price and acquired.analysis_input is not None
+    assert json.loads(acquired.analysis_input.text)["rating_value_of_5"] == (rating[0] if rating else None)
+
+
+def test_tiki_matches_by_product_id_when_slug_changes():
+    html = (ROOT / "fixtures/ingestion/tiki_live_trimmed.html").read_text(encoding="utf-8")
+    other_slug = "https://tiki.vn/slug-cu-khac-p198944761.html"
+    assert service.normalize_page(html, site_result(other_slug)).listed_price_vnd == 3_500_000
+    wrong_id = "https://tiki.vn/noi-com-dien-tu-tefal-rk818a68-1-8l-thuong-hieu-phap-hang-chinh-hang-p111.html"
+    assert service.normalize_page(html, site_result(wrong_id)).product_name is None
+
+
+def test_thegioididong_lists_same_page_colours_but_does_not_choose():
+    html = (ROOT / "fixtures/ingestion/thegioididong_live_trimmed.html").read_text(encoding="utf-8")
+    out = service.normalize_page(html, site_result("https://www.thegioididong.com/dtdd/oppo-a6-pro-5g-8gb-256gb"))
+    assert [v.listed_price_vnd for v in out.variants] == [10_490_000, 10_490_000]  # 2 mau, khong lay ban 12GB trang khac
+    assert "Chưa chọn biến thể sản phẩm." in out.missing_information
+
+
+@pytest.mark.parametrize("url", [
+    "https://tiki.vn.evil.test/a-p1.html", "https://evil.test/tiki.vn/a-p1.html", "http://tiki.vn/a-p1.html",
+    "https://fptshop.com.vn:8443/dien-thoai/x", "https://shopee.vn/a-i.1.2", "https://www.lazada.vn/products/x.html",
+])
+def test_new_allowlist_still_rejects_lookalikes_and_other_marketplaces(url):
+    out = service.acquire_product(ProductUrlRequest(url=url), "t", Settings(_env_file=None),
+                                  fetch=lambda *a, **k: pytest.fail("must not fetch"))
+    assert out.status in ("unsupported", "blocked") and out.analysis_input is None
+
+
+def test_image_hosts_are_exact():
+    assert service.safe_url("https://salt.tikicdn.com/x.png", image=True)
+    for bad in ("https://salt.tikicdn.com.evil.test/x.png", "https://evil.tgdd.vn.test/x.png"):
+        with pytest.raises(service.AcquisitionError):
+            service.safe_url(bad, image=True)

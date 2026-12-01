@@ -28,8 +28,33 @@ from app.schemas.analyze import ImageAttachment, ProductInput
 from app.schemas.common import MAX_SAFE_INT_JS, EvidenceRef, EvidenceSource
 from app.schemas.ingestion import AcquiredImage, ProductUrlRequest, ProductUrlResult, ProductUrlVariant
 
-PAGE_HOSTS = frozenset({"nhanam.vn", "www.nhanam.vn"})
-IMAGE_HOSTS = PAGE_HOSTS | frozenset({"bizweb.dktcdn.net"})
+# Allowlist co dinh (AGENTS.md muc 3, ngoai le product-url). Them host = them test tren markup that da luoc.
+PLATFORM_BY_HOST = {
+    "nhanam.vn": "nhanam", "www.nhanam.vn": "nhanam",
+    "tiki.vn": "tiki",
+    "www.dienmayxanh.com": "dienmayxanh", "dienmayxanh.com": "dienmayxanh",
+    "www.thegioididong.com": "thegioididong", "thegioididong.com": "thegioididong",
+    "fptshop.com.vn": "fptshop", "www.fptshop.com.vn": "fptshop",
+}
+PAGE_HOSTS = frozenset(PLATFORM_BY_HOST)
+IMAGE_HOSTS = PAGE_HOSTS | frozenset({
+    "bizweb.dktcdn.net",          # Nha Nam (Sapo/Bizweb)
+    "salt.tikicdn.com",           # Tiki
+    "cdn.tgdd.vn", "cdnv2.tgdd.vn",  # Dien May Xanh / The Gioi Di Dong
+    "cdn2.fptshop.com.vn",        # FPT Shop
+})
+_TIKI_ID = re.compile(r"-p(\d+)\.html$")
+
+
+def identity_key(url: str) -> str:
+    """Khoa so khop trang san pham. Tiki doi slug theo thoi gian nhung giu ma -p<id>.html."""
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    if PLATFORM_BY_HOST.get(host) == "tiki":
+        match = _TIKI_ID.search(parts.path)
+        if match:
+            return f"tiki:p{match.group(1)}"
+    return urlunsplit(("https", host, parts.path.rstrip("/") or "/", "", ""))
 
 
 class AcquisitionError(Exception):
@@ -348,9 +373,11 @@ def normalize_page(html: str, result: ProductUrlResult) -> ProductUrlResult:
             continue
     current = (result.resolved_url or "").rstrip("/")
 
+    current_key = identity_key(current)
+
     def same_page(identity) -> bool:
         try:
-            return safe_url(urljoin(current, identity)).rstrip("/") == current
+            return identity_key(safe_url(urljoin(current, identity))) == current_key
         except AcquisitionError:
             return False
 
@@ -391,7 +418,20 @@ def normalize_page(html: str, result: ProductUrlResult) -> ProductUrlResult:
     if not isinstance(offers, dict):
         offers = {}
     result.currency = text(offers.get("priceCurrency"), 8)
-    if has_type(offers, "AggregateOffer") or has_type(product, "ProductGroup"):
+    raw_variants = product.get("hasVariant") if isinstance(product.get("hasVariant"), list) else []
+    # Nhom phien ban (The Gioi Di Dong): chi xet phien ban CUNG trang (khac nhau o ?code=mau).
+    page_variants = [v for v in raw_variants[:20] if isinstance(v, dict) and isinstance(v.get("url"), str) and same_page(v["url"])]
+    variant_prices = set()
+    for v in page_variants:
+        v_offer = v.get("offers") if isinstance(v.get("offers"), dict) else {}
+        variant_prices.add(vnd_price(v_offer.get("price"), text(v_offer.get("priceCurrency"), 8)))
+    if has_type(product, "ProductGroup") and page_variants and len(variant_prices) == 1 and None not in variant_prices:
+        # Moi phien ban cua trang nay cung mot gia -> gia khong mo ho; van liet ke phien ban de nguoi dung chon.
+        result.currency = "VND"
+        result.listed_price_vnd = variant_prices.pop()
+        result.raw_price = str(result.listed_price_vnd)
+        result.price_kind = "list"
+    elif has_type(offers, "AggregateOffer") or has_type(product, "ProductGroup"):
         result.price_kind = "range"
         result.raw_price = str(offers.get("lowPrice", "")) + " — " + str(offers.get("highPrice", ""))
     else:
@@ -405,12 +445,28 @@ def normalize_page(html: str, result: ProductUrlResult) -> ProductUrlResult:
         result.price_kind, result.listed_price_vnd = "deposit", None
     if "/tháng" in lower_name or "mỗi tháng" in lower_name:
         result.price_kind, result.listed_price_vnd = "per_installment", None
-    for variant in (product.get("hasVariant", []) if isinstance(product.get("hasVariant"), list) else [] )[:20]:
+    for variant in (page_variants or raw_variants)[:20]:
         if isinstance(variant, dict) and text(variant.get("name"), 300):
-            # Variant identity is displayed but never silently selected/priced.
-            result.variants.append(ProductUrlVariant(label=text(variant.get("name"), 300), sku=text(variant.get("sku"), 100)))
+            # Variant identity is displayed but never silently selected.
+            v_offer = variant.get("offers") if isinstance(variant.get("offers"), dict) else {}
+            result.variants.append(ProductUrlVariant(
+                label=text(variant.get("name"), 300), sku=text(variant.get("sku"), 100),
+                listed_price_vnd=vnd_price(v_offer.get("price"), text(v_offer.get("priceCurrency"), 8))))
+    rating = product.get("aggregateRating") if isinstance(product.get("aggregateRating"), dict) else {}
+    try:
+        best = Decimal(str(rating.get("bestRating") or 5))
+        value = Decimal(str(rating.get("ratingValue"))) if rating.get("ratingValue") is not None else None
+        if value is not None and value.is_finite() and best > 0 and 0 <= value <= best:
+            result.rating_value = float(round(value * 5 / best, 2))
+            count = rating.get("ratingCount") or rating.get("reviewCount")
+            result.rating_count = int(count) if str(count).isdigit() else None
+    except (InvalidOperation, ValueError):
+        pass
+    image_candidates = image_urls(product.get("image"))
+    for v in page_variants:
+        image_candidates += image_urls(v.get("image"))
     seen = set()
-    for candidate in image_urls(product.get("image")):
+    for candidate in image_candidates:
         try:
             url = safe_url(urljoin(current, candidate), image=True)
         except AcquisitionError:
@@ -423,10 +479,14 @@ def normalize_page(html: str, result: ProductUrlResult) -> ProductUrlResult:
     result.sources = [EvidenceSource(source_id=source_id, source_type="reference_url", label=f"Trang sản phẩm đã tải ({method})", reference_url=current)]
     result.sources.extend(EvidenceSource(source_id=item.source_id, source_type="reference_url",
         label=f"URL ảnh trong {method}, chưa tải ảnh", reference_url=item.source_url) for item in result.images)
-    for field in ("product_name", "description", "sku", "variant", "listed_price_vnd"):
+    for field in ("product_name", "description", "sku", "variant", "listed_price_vnd", "rating_value"):
         if getattr(result, field) is not None:
             result.field_evidence[field] = [EvidenceRef(source_id=source_id, provenance="observed", note=f"{method} do trang cung cấp; chưa được người dùng xác nhận.")]
-    result.missing_information = ["Phí vận chuyển và giảm giá có điều kiện chưa được xác nhận.", "Chưa thu thập đánh giá hoặc xác minh người bán."]
+    result.method = {"JSON-LD": "public_jsonld", "microdata": "public_microdata", "Open Graph": "public_opengraph"}[method]
+    result.missing_information = ["Phí vận chuyển và giảm giá có điều kiện chưa được xác nhận."]
+    result.missing_information.append(
+        "Chỉ có điểm đánh giá tổng hợp do trang công bố; chưa đọc nội dung đánh giá hay xác minh người bán."
+        if result.rating_value is not None else "Trang không công bố điểm đánh giá; chưa xác minh người bán.")
     if not result.description:
         result.missing_information.append("Nguồn chưa cung cấp mô tả hoặc thông số sản phẩm.")
     if not result.images:
@@ -470,7 +530,8 @@ def acquire_product(payload: ProductUrlRequest, request_id: str, settings: Setti
         result.status = "unsupported" if exc.reason == "UNSUPPORTED_HOST" else "blocked"
         result.reason = exc.reason
         return result
-    result.platform = "nhanam"
+    result.platform = PLATFORM_BY_HOST.get(urlsplit(url).hostname or "")
+    result.adapter_version = f"{result.platform}-structured.v2"
     result.resolved_url = url
     deadline = time.monotonic() + settings.url_acquisition_budget_seconds
     try:
@@ -506,6 +567,7 @@ def acquire_product(payload: ProductUrlRequest, request_id: str, settings: Setti
                 item.state, item.reason = "unavailable", exc.reason
         # Only acquired facts, no gold labels or financial profile, enter the existing AI path.
         facts = {"name": result.product_name, "description": result.description, "variant": result.variant,
+                 "rating_value_of_5": result.rating_value, "rating_count": result.rating_count,
                  "sku": result.sku, "raw_price": result.raw_price, "currency": result.currency,
                  "price_kind": result.price_kind, "listed_price_vnd": result.listed_price_vnd,
                  "source_url": result.resolved_url, "captured_at": result.captured_at.isoformat()}

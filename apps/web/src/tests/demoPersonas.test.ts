@@ -4,9 +4,9 @@ import { buildPersona, daysInMonthIso, DEMO_PERSONAS } from "../demo/personas";
 const byId = (id: string) => DEMO_PERSONAS.find((p) => p.id === id)!;
 
 describe("Hồ sơ mẫu cho giám khảo", () => {
-  it("có 7 hồ sơ với id duy nhất, Nam là một hồ sơ cả tháng để tua ngày", () => {
-    expect(DEMO_PERSONAS).toHaveLength(7);
-    expect(new Set(DEMO_PERSONAS.map((p) => p.id)).size).toBe(7);
+  it("có 8 hồ sơ với id duy nhất, Nam là một hồ sơ cả tháng để tua ngày", () => {
+    expect(DEMO_PERSONAS).toHaveLength(8);
+    expect(new Set(DEMO_PERSONAS.map((p) => p.id)).size).toBe(8);
     expect(byId("nam_ky_su").extra_checks?.[0].day).toBe(27);
   });
 

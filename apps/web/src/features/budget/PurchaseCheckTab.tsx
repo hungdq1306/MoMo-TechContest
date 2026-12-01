@@ -137,6 +137,194 @@ function TimingResultCard({ timing }: { timing: PurchaseTiming }) {
   );
 }
 
+type InstallmentBlock = NonNullable<PurchaseCheckResponse["installment"]>;
+
+const PLAN_META: Record<NonNullable<InstallmentBlock["plans"]>[number]["status"], { label: string; box: string; badge: string }> = {
+  affordable: { label: "Trả được", box: "border-emerald-300 bg-emerald-50/70", badge: "bg-emerald-700 text-white" },
+  tight: { label: "Sát", box: "border-amber-300 bg-amber-50/80", badge: "bg-amber-500 text-white" },
+  not_affordable: { label: "Không nên", box: "border-rose-300 bg-rose-50/80", badge: "bg-rose-700 text-white" },
+  insufficient_data: { label: "Thiếu dữ liệu", box: "border-slate-300 bg-slate-50", badge: "bg-slate-600 text-white" },
+};
+
+const INCOME_SOURCE_LABEL: Record<InstallmentBlock["income_source"], string> = {
+  user_input: "bạn nhập",
+  ledger_previous_month: "theo sổ tháng trước",
+  ledger_this_month: "theo sổ tháng này",
+  missing: "chưa có",
+};
+
+function InstallmentResultCard({ block }: { block: InstallmentBlock }) {
+  const money = (v: number | null | undefined) => (v === null || v === undefined ? "—" : formatVnd(v));
+  return (
+    <div className="rounded-xl border-2 border-indigo-200 bg-indigo-50/40 p-4 space-y-3">
+      <p className="text-xs font-semibold uppercase tracking-wide text-indigo-900">Trả góp 3 · 6 · 12 tháng</p>
+      <div className="grid gap-2 text-sm sm:grid-cols-4">
+        <div className="rounded-lg bg-white/80 p-2.5">
+          <p className="text-[11px] text-slate-600">Thu nhập/tháng ({INCOME_SOURCE_LABEL[block.income_source]})</p>
+          <p className="font-bold text-slate-900">{money(block.monthly_income_vnd)}</p>
+        </div>
+        <div className="rounded-lg bg-white/80 p-2.5">
+          <p className="text-[11px] text-slate-600">Sinh hoạt + cố định/tháng</p>
+          <p className="font-bold text-slate-900">
+            {block.monthly_essential_vnd === null || block.monthly_essential_vnd === undefined
+              ? "—"
+              : formatVnd(block.monthly_essential_vnd + (block.monthly_fixed_vnd ?? 0))}
+          </p>
+        </div>
+        <div className="rounded-lg bg-white/80 p-2.5">
+          <p className="text-[11px] text-slate-600">Dư mỗi tháng trước khi góp</p>
+          <p className="font-bold text-slate-900">{money(block.monthly_free_cashflow_vnd)}</p>
+        </div>
+        <div className="rounded-lg bg-white/80 p-2.5">
+          <p className="text-[11px] text-slate-600">Thu nhập còn ổn định</p>
+          <p className="font-bold text-slate-900">
+            {block.income_stable_months === null || block.income_stable_months === undefined
+              ? "Chưa khai"
+              : `${block.income_stable_months} tháng`}
+          </p>
+        </div>
+      </div>
+      <div className="grid gap-3 md:grid-cols-3">
+        {(block.plans ?? []).map((plan) => {
+          const meta = PLAN_META[plan.status];
+          return (
+            <div key={plan.term_months} className={`rounded-xl border-2 p-3 space-y-2 ${meta.box}`}>
+              <div className="flex items-center justify-between">
+                <p className="text-base font-extrabold text-slate-900">{plan.term_months} tháng</p>
+                <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${meta.badge}`}>{meta.label}</span>
+              </div>
+              <p className="text-xl font-bold text-slate-900">
+                {money(plan.monthly_payment_vnd)}
+                <span className="text-xs font-medium text-slate-600"> /tháng</span>
+              </p>
+              <dl className="grid grid-cols-2 gap-x-2 gap-y-0.5 text-[11px] text-slate-700">
+                <dt>Tổng phải trả</dt>
+                <dd className="text-right font-semibold">{money(plan.total_cost_vnd)}</dd>
+                <dt>Phí/lãi</dt>
+                <dd className="text-right font-semibold">{money(plan.total_fee_vnd)}</dd>
+                <dt>Góp / thu nhập</dt>
+                <dd className="text-right font-semibold">
+                  {plan.payment_to_income_bps === null || plan.payment_to_income_bps === undefined
+                    ? "—"
+                    : `${(plan.payment_to_income_bps / 100).toFixed(1).replace(".", ",")}%`}
+                </dd>
+                <dt>Còn dư/tháng</dt>
+                <dd className={`text-right font-semibold ${(plan.monthly_left_after_payment_vnd ?? 0) < 0 ? "text-rose-700" : ""}`}>
+                  {money(plan.monthly_left_after_payment_vnd)}
+                </dd>
+                {(plan.months_after_income_stop ?? 0) > 0 && (
+                  <>
+                    <dt className="text-rose-800">Tháng góp khi hết thu nhập</dt>
+                    <dd className="text-right font-semibold text-rose-800">{plan.months_after_income_stop}</dd>
+                  </>
+                )}
+              </dl>
+              <p className="text-xs font-semibold text-slate-900">{plan.headline}</p>
+              {(plan.explanation?.length ?? 0) > 0 && (
+                <ul className="list-disc space-y-0.5 pl-4 text-[11px] text-slate-600">
+                  {(plan.explanation ?? []).map((line, idx) => (
+                    <li key={idx}>{line}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {(block.notes?.length ?? 0) > 0 && (
+        <ul className="list-disc space-y-0.5 pl-5 text-[11px] text-slate-600">
+          {(block.notes ?? []).map((n, idx) => (
+            <li key={idx}>{n}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function InstallmentInputs({
+  draft,
+  fieldErrors,
+  onUpdateDraft,
+}: {
+  draft: PurchaseCheckDraft;
+  fieldErrors: Record<string, string>;
+  onUpdateDraft: (updater: (prev: PurchaseCheckDraft) => PurchaseCheckDraft) => void;
+}) {
+  const set = (key: keyof PurchaseCheckDraft, value: string | boolean) =>
+    onUpdateDraft((prev) => ({ ...prev, [key]: value }));
+  const chip = (active: boolean) =>
+    `rounded-lg border px-2 py-1 text-[11px] font-semibold ${
+      active ? "border-indigo-600 bg-indigo-600 text-white" : "border-indigo-200 bg-white text-indigo-900 hover:bg-indigo-50"
+    }`;
+  const input =
+    "mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#A50064] focus:outline-none";
+  return (
+    <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-3">
+      <label className="flex items-center gap-2 text-sm font-bold text-slate-900">
+        <input
+          type="checkbox"
+          checked={Boolean(draft.installmentEnabled)}
+          onChange={(e) => set("installmentEnabled", e.target.checked)}
+          className="h-4 w-4 accent-indigo-700"
+        />
+        Cân nhắc trả góp 3 · 6 · 12 tháng (tùy chọn)
+      </label>
+      <p className="text-xs text-slate-600">
+        Món giá trị cao có thể trả góp. App so tiền góp mỗi tháng với phần dư sau sinh hoạt, và kiểm tra nếu kỳ góp dài hơn thời
+        gian thu nhập còn ổn định thì tiền tiết kiệm có đủ trả nốt không.
+      </p>
+      {draft.installmentEnabled && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="text-xs font-semibold text-slate-700">
+            Trả trước (VND)
+            <input inputMode="numeric" value={draft.downPaymentText ?? ""} placeholder="VD: 8.000.000 (để trống = 0)"
+              onChange={(e) => set("downPaymentText", e.target.value)} className={input} />
+            {fieldErrors.downPaymentText && <span className="mt-1 block font-medium text-rose-700">{fieldErrors.downPaymentText}</span>}
+          </label>
+          <div className="text-xs font-semibold text-slate-700">
+            Phí/lãi mỗi tháng trên số tiền vay (%)
+            <div className="mt-1 flex gap-2">
+              <input inputMode="decimal" value={draft.feeRateText ?? ""} placeholder="Chưa biết"
+                onChange={(e) => set("feeRateText", e.target.value)} className={`${input} mt-0`} aria-label="Phí mỗi tháng (%)" />
+            </div>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {([["0", "0% (góp 0%)"], ["1,5", "1,5%"], ["3", "3% (Ví Trả Sau)"]] as const).map(([v, label]) => (
+                <button key={v} type="button" className={chip((draft.feeRateText ?? "") === v)} onClick={() => set("feeRateText", v)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            {fieldErrors.feeRateText && <span className="mt-1 block font-medium text-rose-700">{fieldErrors.feeRateText}</span>}
+          </div>
+          <label className="text-xs font-semibold text-slate-700">
+            Thu nhập mỗi tháng (VND)
+            <input inputMode="numeric" value={draft.monthlyIncomeText ?? ""} placeholder="Để trống: lấy từ sổ"
+              onChange={(e) => set("monthlyIncomeText", e.target.value)} className={input} />
+            {fieldErrors.monthlyIncomeText && <span className="mt-1 block font-medium text-rose-700">{fieldErrors.monthlyIncomeText}</span>}
+          </label>
+          <div className="text-xs font-semibold text-slate-700">
+            Thu nhập còn ổn định trong bao lâu? (tháng)
+            <input inputMode="numeric" value={draft.incomeStableMonthsText ?? ""} placeholder="VD: hợp đồng còn 6 tháng"
+              onChange={(e) => set("incomeStableMonthsText", e.target.value)} className={input} aria-label="Số tháng thu nhập ổn định" />
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {([["3", "3 tháng"], ["6", "6 tháng"], ["12", "12 tháng"], ["36", "Lâu dài"]] as const).map(([v, label]) => (
+                <button key={v} type="button" className={chip((draft.incomeStableMonthsText ?? "") === v)}
+                  onClick={() => set("incomeStableMonthsText", v)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            {fieldErrors.incomeStableMonthsText && (
+              <span className="mt-1 block font-medium text-rose-700">{fieldErrors.incomeStableMonthsText}</span>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function SimulatedDateControl({
   activeMonth,
   todayVn,
@@ -930,6 +1118,8 @@ export function PurchaseCheckTab({
             </p>
           </div>
 
+          <InstallmentInputs draft={draft} fieldErrors={fieldErrors} onUpdateDraft={onUpdateDraft} />
+
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <button
               type="button"
@@ -1182,6 +1372,7 @@ export function PurchaseCheckTab({
           )}
 
           {checkResult.timing && <TimingResultCard timing={checkResult.timing} />}
+          {checkResult.installment && <InstallmentResultCard block={checkResult.installment} />}
 
           {/* Warnings & Advice */}
           <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-sm text-slate-800">

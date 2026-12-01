@@ -23,6 +23,7 @@ interface PersonaCheck {
   status: string;
   category_status: string;
   timing_status: string;
+  installment_statuses?: Record<string, string>;
 }
 
 export interface DemoPersona {
@@ -38,6 +39,12 @@ export interface DemoPersona {
     opening_cash_vnd: number | null;
     payday: { day: number; next_month: boolean } | null;
     essential_daily_vnd: number | null;
+  };
+  installment?: {
+    down_payment_vnd: number;
+    monthly_fee_rate_bps: number | null;
+    monthly_income_vnd: number | null;
+    income_stable_months: number | null;
   };
   entries: PersonaEntry[];
   previous_month_entries: PersonaEntry[];
@@ -91,7 +98,17 @@ export interface BuiltPersona {
     nextPayday: string;
     essentialDailyText: string;
     simulatedAsOf: string;
+    installmentEnabled: boolean;
+    downPaymentText: string;
+    feeRateText: string;
+    monthlyIncomeText: string;
+    incomeStableMonthsText: string;
   };
+}
+
+/** 300 bps -> "3"; 150 -> "1,5" (định dạng phần trăm kiểu Việt Nam). */
+export function bpsToPercentText(bps: number): string {
+  return (bps / 100).toString().replace(".", ",");
 }
 
 /**
@@ -177,6 +194,16 @@ export function buildPersona(persona: DemoPersona, month: string, day?: number |
       nextPayday: payday,
       essentialDailyText: t.essential_daily_vnd !== null ? formatThousands(t.essential_daily_vnd) : "",
       simulatedAsOf: asOfDate ?? "",
+      installmentEnabled: Boolean(persona.installment),
+      downPaymentText: persona.installment ? formatThousands(persona.installment.down_payment_vnd) : "",
+      feeRateText:
+        persona.installment && persona.installment.monthly_fee_rate_bps !== null
+          ? bpsToPercentText(persona.installment.monthly_fee_rate_bps)
+          : "",
+      monthlyIncomeText:
+        persona.installment?.monthly_income_vnd != null ? formatThousands(persona.installment.monthly_income_vnd) : "",
+      incomeStableMonthsText:
+        persona.installment?.income_stable_months != null ? String(persona.installment.income_stable_months) : "",
     },
   };
 }

@@ -33,6 +33,9 @@ from app.schemas.budget import (
     PurchaseCheckResponse,
     PurchaseCheckStatus,
     FixedBillReserve,
+    InstallmentPlanResult,
+    InstallmentPlanStatus,
+    InstallmentResult,
     PurchaseTimingResult,
     PurchaseTimingStatus,
 )
@@ -946,6 +949,85 @@ def _vi_days(n: int) -> str:
     return f"{n} ngày"
 
 
+INCOME_CATEGORIES = ("salary", "bonus", "other_income")
+
+
+@dataclass
+class _LedgerEstimate:
+    """Uoc tinh tu so dung chung cho can nhac theo thoi diem va tra gop (khong tu bia so mac dinh)."""
+
+    daily: int | None
+    source: str
+    observed_days: int
+    explanation: list[str]
+    this_month_fixed: dict[str, int]
+    prev_month_fixed: dict[str, int]
+    this_month_income: int
+    prev_month_income: int
+
+
+def _ledger_estimate(payload: PurchaseCheckRequest, as_of: date, user_daily: int | None) -> _LedgerEstimate:
+    month_start, next_month_start = _month_bounds(payload.month)
+    prev_month_start = date(month_start.year - (month_start.month == 1), (month_start.month - 2) % 12 + 1, 1)
+    tracking = payload.coverage.tracking_started_on
+    observe_from = max(month_start, tracking) if tracking and tracking <= as_of else month_start
+    observed_days = (as_of - observe_from).days + 1
+
+    this_month_essential = prev_month_essential = this_month_income = prev_month_income = 0
+    this_month_fixed: dict[str, int] = defaultdict(int)
+    prev_month_fixed: dict[str, int] = defaultdict(int)
+    for e in payload.entries:
+        in_month = month_start <= e.occurred_on < next_month_start
+        in_prev = prev_month_start <= e.occurred_on < month_start
+        if e.direction == "inflow":
+            if e.category_id in INCOME_CATEGORIES:
+                if in_month and e.occurred_on <= as_of:
+                    this_month_income = _safe_add_vnd(this_month_income, e.amount_vnd, "entries")
+                elif in_prev:
+                    prev_month_income = _safe_add_vnd(prev_month_income, e.amount_vnd, "entries")
+            continue
+        if e.source_review_id:
+            continue
+        if in_month:
+            if e.category_id in FIXED_MONTHLY_CATEGORIES:
+                if e.occurred_on <= as_of:  # khoan tra sau ngay danh gia chua duoc coi la da tra
+                    this_month_fixed[e.category_id] += e.amount_vnd
+            elif e.category_id in ESSENTIAL_DAILY_CATEGORIES and observe_from <= e.occurred_on <= as_of:
+                this_month_essential = _safe_add_vnd(this_month_essential, e.amount_vnd, "entries")
+        elif in_prev:
+            if e.category_id in FIXED_MONTHLY_CATEGORIES:
+                prev_month_fixed[e.category_id] += e.amount_vnd
+            elif e.category_id in ESSENTIAL_DAILY_CATEGORIES:
+                prev_month_essential = _safe_add_vnd(prev_month_essential, e.amount_vnd, "entries")
+
+    prev_days = (month_start - prev_month_start).days
+    explanation: list[str] = []
+    daily: int | None
+    if user_daily is not None:
+        daily, source = user_daily, "user_input"
+        explanation.append(f"Chi thiết yếu mỗi ngày do bạn nhập: {format_vnd(daily)} ₫.")
+    elif observed_days >= MIN_OBSERVED_DAYS_FOR_RATE and this_month_essential > 0:
+        daily, source = this_month_essential // observed_days, "ledger_this_month"
+        explanation.append(
+            f"Chi thiết yếu (ăn uống, đi lại, sinh hoạt, sức khỏe) {format_vnd(this_month_essential)} ₫ "
+            f"trong {_vi_days(observed_days)} đã ghi tháng này → khoảng {format_vnd(daily)} ₫/ngày."
+        )
+    elif prev_month_essential > 0:
+        daily, source = prev_month_essential // prev_days, "ledger_previous_month"
+        explanation.append(
+            f"Tháng này mới có {_vi_days(observed_days)} dữ liệu nên dùng tháng trước: "
+            f"{format_vnd(prev_month_essential)} ₫ / {_vi_days(prev_days)} → khoảng {format_vnd(daily)} ₫/ngày."
+        )
+    else:
+        daily, source = None, "missing"
+        explanation.append(
+            "Chưa đủ dữ liệu chi thiết yếu (cần ít nhất 7 ngày ghi sổ tháng này hoặc dữ liệu tháng trước). "
+            "Hãy nhập mức chi ăn uống, đi lại mỗi ngày."
+        )
+    return _LedgerEstimate(daily, source, observed_days, explanation, dict(this_month_fixed), dict(prev_month_fixed),
+                           this_month_income, prev_month_income)
+
+
 def evaluate_purchase_timing(
     payload: PurchaseCheckRequest,
     *,
@@ -988,53 +1070,14 @@ def evaluate_purchase_timing(
         explanation.append(f"Chưa có ngày nhận lương: giữ tiền thiết yếu tới hết tháng ({until.strftime('%d/%m')}).")
     days_remaining = (until - as_of).days  # gom ca hom nay (than trong)
 
-    # --- 2. Chi thiet yeu moi ngay
-    prev_month_start = date(month_start.year - (month_start.month == 1), (month_start.month - 2) % 12 + 1, 1)
-    tracking = payload.coverage.tracking_started_on
-    observe_from = max(month_start, tracking) if tracking and tracking <= as_of else month_start
-    observed_days = (as_of - observe_from).days + 1
-
-    this_month_essential = 0
-    prev_month_essential = 0
-    this_month_fixed: dict[str, int] = defaultdict(int)
-    prev_month_fixed: dict[str, int] = defaultdict(int)
-    for e in payload.entries:
-        if e.direction != "outflow" or e.source_review_id:
-            continue
-        if month_start <= e.occurred_on < next_month_start:
-            if e.category_id in FIXED_MONTHLY_CATEGORIES:
-                if e.occurred_on <= as_of:  # khoan tra sau ngay danh gia chua duoc coi la da tra
-                    this_month_fixed[e.category_id] += e.amount_vnd
-            elif e.category_id in ESSENTIAL_DAILY_CATEGORIES and observe_from <= e.occurred_on <= as_of:
-                this_month_essential = _safe_add_vnd(this_month_essential, e.amount_vnd, "entries")
-        elif prev_month_start <= e.occurred_on < month_start:
-            if e.category_id in FIXED_MONTHLY_CATEGORIES:
-                prev_month_fixed[e.category_id] += e.amount_vnd
-            elif e.category_id in ESSENTIAL_DAILY_CATEGORIES:
-                prev_month_essential = _safe_add_vnd(prev_month_essential, e.amount_vnd, "entries")
-
-    prev_days = (month_start - prev_month_start).days
-    if timing.essential_daily_vnd is not None:
-        daily, source = timing.essential_daily_vnd, "user_input"
-        explanation.append(f"Chi thiết yếu mỗi ngày do bạn nhập: {format_vnd(daily)} ₫.")
-    elif observed_days >= MIN_OBSERVED_DAYS_FOR_RATE and this_month_essential > 0:
-        daily, source = this_month_essential // observed_days, "ledger_this_month"
-        explanation.append(
-            f"Chi thiết yếu (ăn uống, đi lại, sinh hoạt, sức khỏe) {format_vnd(this_month_essential)} ₫ "
-            f"trong {_vi_days(observed_days)} đã ghi tháng này → khoảng {format_vnd(daily)} ₫/ngày."
-        )
-    elif prev_month_essential > 0:
-        daily, source = prev_month_essential // prev_days, "ledger_previous_month"
-        explanation.append(
-            f"Tháng này mới có {_vi_days(observed_days)} dữ liệu nên dùng tháng trước: "
-            f"{format_vnd(prev_month_essential)} ₫ / {_vi_days(prev_days)} → khoảng {format_vnd(daily)} ₫/ngày."
-        )
-    else:
-        explanation.append(
-            "Chưa đủ dữ liệu chi thiết yếu (cần ít nhất 7 ngày ghi sổ tháng này hoặc dữ liệu tháng trước). "
-            "Hãy nhập mức chi ăn uống, đi lại mỗi ngày."
-        )
+    # --- 2. Chi thiet yeu moi ngay (helper dung chung voi tra gop)
+    est = _ledger_estimate(payload, as_of, timing.essential_daily_vnd)
+    explanation.extend(est.explanation)
+    observed_days = est.observed_days
+    if est.daily is None:
         return insufficient("Cần biết mỗi ngày bạn chi thiết yếu khoảng bao nhiêu", until=until, observed=observed_days)
+    daily, source = est.daily, est.source
+    this_month_fixed, prev_month_fixed = est.this_month_fixed, est.prev_month_fixed
 
     # --- 3. Khoan co dinh thang truoc co ma thang nay chua thay
     fixed_bills = []
@@ -1111,6 +1154,158 @@ def evaluate_purchase_timing(
     )
 
 
+INSTALLMENT_TIGHT_PAYMENT_TO_INCOME_BPS = 3_000  # gop > 30% thu nhap -> sat
+INSTALLMENT_TIGHT_LEFT_BPS = 1_000  # sau khi gop con du < 10% thu nhap -> sat
+DAYS_PER_MONTH_FOR_ESSENTIALS = 30
+
+
+def _pct(bps: int) -> str:
+    """3147 bps -> '31,5%' (dau phay thap phan kieu Viet Nam)."""
+    return f"{bps / 100:.1f}".replace(".", ",") + "%"
+
+
+def _ceil_div(a: int, b: int) -> int:
+    return -(-a // b)
+
+
+def evaluate_installments(
+    payload: PurchaseCheckRequest,
+    *,
+    price: int,
+    timing_result: PurchaseTimingResult | None,
+    today: date | None = None,
+) -> InstallmentResult:
+    """Tra gop 3/6/12 thang: tien gop co vua phan du moi thang, va con tra duoc khi het thu nhap on dinh?
+
+    Moi phep tinh so nguyen VND. Khong tu dat phi = 0 khi chua biet, khong tu bia thu nhap/chi tieu.
+    """
+    inst = payload.installment
+    assert inst is not None
+    as_of = (payload.timing.as_of_date if payload.timing and payload.timing.as_of_date else None) or (
+        today or datetime.now(BUSINESS_TZ).date())
+    user_daily = payload.timing.essential_daily_vnd if payload.timing else None
+    est = _ledger_estimate(payload, as_of, user_daily)
+    notes: list[str] = []
+
+    if inst.monthly_income_vnd is not None:
+        income, income_source = inst.monthly_income_vnd, "user_input"
+    elif est.prev_month_income > 0:
+        income, income_source = est.prev_month_income, "ledger_previous_month"
+        notes.append(f"Thu nhập tháng lấy theo sổ tháng trước: {format_vnd(income)} ₫.")
+    elif est.this_month_income > 0:
+        income, income_source = est.this_month_income, "ledger_this_month"
+        notes.append(f"Thu nhập tháng lấy theo các khoản thu đã ghi tháng này: {format_vnd(income)} ₫.")
+    else:
+        income, income_source = None, "missing"
+        notes.append("Chưa biết thu nhập mỗi tháng: hãy nhập để đánh giá trả góp.")
+
+    monthly_essential = est.daily * DAYS_PER_MONTH_FOR_ESSENTIALS if est.daily is not None else None
+    if monthly_essential is not None:
+        notes.append(f"Chi thiết yếu ≈ {format_vnd(est.daily)} ₫/ngày × 30 = {format_vnd(monthly_essential)} ₫/tháng.")
+    else:
+        notes.extend(est.explanation)
+    fixed_by_cat = {cat: max(est.prev_month_fixed.get(cat, 0), est.this_month_fixed.get(cat, 0))
+                    for cat in FIXED_MONTHLY_CATEGORIES}
+    monthly_fixed = sum(fixed_by_cat.values())
+    if monthly_fixed:
+        notes.append("Khoản cố định mỗi tháng (nhà ở, điện nước, liên lạc): " + f"{format_vnd(monthly_fixed)} ₫.")
+    free = (income - monthly_essential - monthly_fixed) if income is not None and monthly_essential is not None else None
+    if free is not None:
+        notes.append(f"Phần dư mỗi tháng trước khi góp: {format_vnd(free)} ₫.")
+
+    stable = inst.income_stable_months
+    if stable is None:
+        notes.append("Chưa khai thu nhập còn ổn định bao lâu: tạm coi ổn định suốt kỳ góp — hãy khai nếu hợp đồng/thu nhập có hạn.")
+
+    savings = None
+    if timing_result is not None and timing_result.basis == "cash_on_hand" and timing_result.available_before_vnd is not None:
+        savings = timing_result.available_before_vnd - inst.down_payment_vnd
+        notes.append(
+            f"Tiền dự phòng sau khi giữ tiền thiết yếu tới kỳ lương và trả trước {format_vnd(inst.down_payment_vnd)} ₫: "
+            f"{format_vnd(savings)} ₫."
+        )
+
+    financed = price - inst.down_payment_vnd
+    plans: list[InstallmentPlanResult] = []
+    for n in sorted(set(inst.terms_months)):
+        explanation: list[str] = []
+        base = dict(term_months=n, down_payment_vnd=inst.down_payment_vnd, financed_vnd=financed)
+        if inst.monthly_fee_rate_bps is None:
+            plans.append(InstallmentPlanResult(
+                **base, status=InstallmentPlanStatus.INSUFFICIENT_DATA,
+                headline="Chưa biết phí/lãi trả góp — không coi là 0%",
+                explanation=["Nhập phí mỗi tháng (0% nếu là trả góp 0%) để tính tiền góp."]))
+            continue
+        monthly_fee = _ceil_div(financed * inst.monthly_fee_rate_bps, 10_000)
+        total_fee = monthly_fee * n
+        payment = _ceil_div(financed + total_fee, n)
+        total_cost = inst.down_payment_vnd + financed + total_fee
+        explanation.append(
+            f"Trả trước {format_vnd(inst.down_payment_vnd)} ₫, vay {format_vnd(financed)} ₫, phí {format_vnd(total_fee)} ₫ "
+            f"→ góp {format_vnd(payment)} ₫/tháng × {n} tháng (tổng {format_vnd(total_cost)} ₫)."
+        )
+        plan = dict(base, monthly_fee_vnd=monthly_fee, total_fee_vnd=total_fee, monthly_payment_vnd=payment,
+                    total_cost_vnd=total_cost)
+        if income is None or free is None or monthly_essential is None:
+            plans.append(InstallmentPlanResult(
+                **plan, status=InstallmentPlanStatus.INSUFFICIENT_DATA,
+                headline="Cần thu nhập và mức chi thiết yếu để đánh giá", explanation=explanation))
+            continue
+
+        pti = payment * BPS // income if income > 0 else None
+        left = free - payment
+        within = n if stable is None else min(n, stable)
+        after = 0 if stable is None else max(0, n - stable)
+        need_after = after * (payment + monthly_essential + monthly_fixed)
+        plan.update(payment_to_income_bps=pti, monthly_left_after_payment_vnd=left,
+                    months_within_stable_income=within, months_after_income_stop=after,
+                    savings_needed_after_stop_vnd=need_after)
+
+        status = InstallmentPlanStatus.AFFORDABLE
+        if left < 0:
+            status = InstallmentPlanStatus.NOT_AFFORDABLE
+            headline = f"Góp {format_vnd(payment)} ₫/tháng vượt phần dư mỗi tháng {format_vnd(-left)} ₫"
+        elif savings is not None and savings < 0:
+            status = InstallmentPlanStatus.NOT_AFFORDABLE
+            headline = f"Chưa đủ tiền trả trước {format_vnd(inst.down_payment_vnd)} ₫ sau khi giữ tiền thiết yếu"
+        elif after > 0 and savings is None:
+            status = InstallmentPlanStatus.INSUFFICIENT_DATA
+            headline = f"Còn {after} tháng góp sau khi hết thu nhập ổn định — cần biết tiền đang có"
+            explanation.append("Nhập “Tiền đang có” để kiểm tra tiền tiết kiệm có đủ trả nốt không.")
+        elif after > 0 and savings is not None and savings < need_after:
+            status = InstallmentPlanStatus.NOT_AFFORDABLE
+            monthly_burn = payment + monthly_essential + monthly_fixed
+            covered = max(0, savings) // monthly_burn if monthly_burn else 0
+            headline = (f"Hết thu nhập ổn định sau {stable} tháng, còn {after} tháng góp: "
+                        + (f"tiết kiệm chỉ đủ ~{covered} tháng" if covered > 0 else "tiết kiệm không đủ dù 1 tháng"))
+            explanation.append(
+                f"Sau tháng {stable}: mỗi tháng cần {format_vnd(monthly_burn)} ₫ (góp + sinh hoạt + cố định) × {after} "
+                f"= {format_vnd(need_after)} ₫, đang có dự phòng {format_vnd(savings)} ₫."
+            )
+        elif (pti is not None and pti > INSTALLMENT_TIGHT_PAYMENT_TO_INCOME_BPS) or left * BPS < income * INSTALLMENT_TIGHT_LEFT_BPS:
+            status = InstallmentPlanStatus.TIGHT
+            headline = (f"Trả được nhưng sát: góp {format_vnd(payment)} ₫/tháng"
+                        + (f" = {_pct(pti)} thu nhập" if pti is not None else "")
+                        + f", còn dư {format_vnd(left)} ₫/tháng")
+        else:
+            headline = f"Trả được: góp {format_vnd(payment)} ₫/tháng, vẫn dư {format_vnd(left)} ₫/tháng"
+            if pti is not None:
+                headline += f" (góp = {_pct(pti)} thu nhập)"
+        if after > 0 and status in (InstallmentPlanStatus.AFFORDABLE, InstallmentPlanStatus.TIGHT):
+            explanation.append(
+                f"{after} tháng cuối rơi sau khi hết thu nhập ổn định: cần {format_vnd(need_after)} ₫ từ tiết kiệm "
+                f"(đang có {format_vnd(savings or 0)} ₫).")
+        elif after == 0 and stable is not None:
+            explanation.append(f"Kỳ góp {n} tháng nằm trọn trong {stable} tháng thu nhập ổn định.")
+        plans.append(InstallmentPlanResult(**plan, status=status, headline=headline, explanation=explanation))
+
+    return InstallmentResult(
+        monthly_income_vnd=income, income_source=income_source, monthly_essential_vnd=monthly_essential,
+        essential_daily_source=est.source, monthly_fixed_vnd=monthly_fixed, monthly_free_cashflow_vnd=free,
+        income_stable_months=stable, savings_available_vnd=savings, plans=plans, notes=notes,
+    )
+
+
 def evaluate_purchase_check(
     payload: PurchaseCheckRequest,
     request_id: str,
@@ -1127,6 +1322,9 @@ def evaluate_purchase_check(
             price_delta=0 if response.already_recorded else response.confirmed_price_vnd,
             today=today,
         )
+    if payload.installment is not None and response.confirmed_price_vnd is not None:
+        response.installment = evaluate_installments(
+            payload, price=response.confirmed_price_vnd, timing_result=response.timing, today=today)
     return response
 
 

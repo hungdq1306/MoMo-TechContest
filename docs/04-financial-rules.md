@@ -83,6 +83,17 @@ Mục tiêu: đầu tháng nhiều tiền nhưng còn cả tháng phải chi thi
 - Ví dụ khóa bằng test (tháng 12/2026, hồ sơ Nam tua ngày): ngày 3 có 14.400.000 nhưng phải giữ 150.000 × 29 ngày + 4.700.000 tiền nhà/điện/internet chưa trả = 9.050.000 → dư thật 2.350.000 sau khi mua tai nghe 3tr; ngày 27 chỉ còn 6.300.000 nhưng chỉ giữ ≈ 740k cho 5 ngày → dư thật 2.559.260.
 - **Khoản cố định đã trả** chỉ tính khi ngày trả ≤ `as_of` (tua ngày về trước ngày trả tiền nhà thì tiền nhà lại được giữ).
 
+## 7. Trả góp 3/6/12 tháng (`purchase-check.installment`, 2026-12-01)
+
+Dùng chung ước tính từ sổ với mục 6 (`_ledger_estimate`). Mọi phép tính là số nguyên VND ([finance_engine.py](../apps/api/app/services/finance_engine.py) `evaluate_installments`).
+
+- **Thu nhập/tháng:** người dùng nhập > tổng thu (`salary`, `bonus`, `other_income`) tháng trước > tổng thu tháng này tới `as_of` > thiếu → mọi kỳ hạn `insufficient_data`.
+- **Chi/tháng:** thiết yếu = chi thiết yếu mỗi ngày (mục 6) × 30; cố định = `max(tháng trước, tháng này)` cho `housing`, `utilities`, `telecom`. **Dư mỗi tháng** `F = thu nhập − thiết yếu − cố định`.
+- **Mỗi kỳ hạn n:** vay `V = P − trả trước`; phí tháng `⌈V × bps / 10000⌉`; tổng phí = phí tháng × n; góp `G = ⌈(V + tổng phí) / n⌉`; tổng tiền = trả trước + V + tổng phí. Phí `null` → `insufficient_data`.
+- **Thu nhập ổn định S tháng:** số tháng góp sau khi hết thu nhập `a = max(0, n − S)`; cần `a × (G + thiết yếu + cố định)` từ tiền dự phòng. Dự phòng = *dư thật trước khi mua* (mục 6, chỉ khi có tiền đang có) − trả trước. S chưa khai → giả định ổn định suốt kỳ và ghi chú.
+- **Trạng thái** (xét theo thứ tự): `G > F` → `not_affordable`; dự phòng < 0 (không đủ trả trước) → `not_affordable`; `a > 0` mà chưa biết tiền đang có → `insufficient_data`; `a > 0` và dự phòng < số cần → `not_affordable`; `G > 30%` thu nhập hoặc `F − G < 10%` thu nhập → `tight`; còn lại `affordable`.
+- Ví dụ khóa bằng test (Linh, 41.990.000, trả trước 8tr, 0%, lương 18tr, cố định 5,3tr, thiết yếu 4,5tr → dư 8,2tr, ổn định 6 tháng): 3 tháng góp 11.330.000 > 8,2tr → không nên; 6 tháng 5.665.000 = 31,5% thu nhập → sát; 12 tháng 2.832.500 nhưng 6 tháng cuối cần 75.795.000 trong khi dự phòng 5.300.000 → không nên.
+
 ## 2. Quy tắc ngày, thứ tự sự kiện & Horizon chung
 
 - **Số dư đầu kỳ (`as_of_date`):** `initial_balance_vnd` là số dư đầu ngày `as_of_date` (trước mọi sự kiện của ngày này). Các giao dịch trước `as_of_date` (ví dụ kỳ lặp có `start_date < as_of_date`) **không** được trừ/cộng lại vào mô phỏng.

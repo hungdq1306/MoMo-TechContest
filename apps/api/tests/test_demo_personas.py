@@ -70,6 +70,7 @@ def build_request(persona: dict, month: str, day: int | None = None) -> tuple[Pu
         "timing": {"as_of_date": as_of.isoformat() if sim_day else None, "cash_on_hand_vnd": cash,
                    "next_payday": payday.isoformat() if payday else None,
                    "essential_daily_vnd": t["essential_daily_vnd"]},
+        "installment": persona.get("installment"),
     }
     return PurchaseCheckRequest.model_validate(body), as_of
 
@@ -88,6 +89,9 @@ def test_persona_reaches_expected_statuses_in_any_month(persona, day, exp, month
     assert result.category_status == exp["category_status"], (persona["id"], month, day)
     assert result.timing is not None
     assert result.timing.status == exp["timing_status"], (persona["id"], month, day, result.timing.headline)
+    if "installment_statuses" in exp:
+        got = {str(p.term_months): p.status for p in result.installment.plans}
+        assert got == exp["installment_statuses"], (persona["id"], month, day, got)
 
 
 @pytest.mark.parametrize("month", ["2026-12", "2027-02"])
@@ -132,6 +136,13 @@ def test_hand_computed_numbers_december():
     req, tu = run("tu_freelancer")
     assert req.timing.cash_on_hand_vnd == 4_400_000
     assert tu.timing.observed_days == 8 and tu.timing.essential_daily_vnd == 850_000 // 8
+
+    _, linh = run("linh_hop_dong")
+    plans = {p.term_months: p for p in linh.installment.plans}
+    assert linh.installment.monthly_free_cashflow_vnd == 8_200_000
+    assert (plans[3].monthly_payment_vnd, plans[6].monthly_payment_vnd, plans[12].monthly_payment_vnd) == (
+        11_330_000, 5_665_000, 2_832_500)
+    assert plans[12].months_after_income_stop == 6
 
     _, ha = run("ha_ke_toan")
     assert ha.remaining_after_vnd == 0

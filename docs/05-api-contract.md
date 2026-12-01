@@ -49,6 +49,15 @@ Thay đổi **additive, tương thích ngược**: không gửi `timing` thì re
 - **Hồ sơ mẫu cho giám khảo (7 hồ sơ, tua được ngày giả lập):** [apps/web/src/demo/personas.json](../apps/web/src/demo/personas.json) là dữ liệu đầu vào (không phải fixture/response). Chọn ngày D: chỉ nạp khoản ≤ D, tiền đang có = `opening_cash_vnd` + thu − chi tới D, ngày lương ≤ D lùi sang kỳ sau; frontend chỉ gửi khoản ≤ D. Trạng thái mong đợi khóa bằng [test_demo_personas.py](../apps/api/tests/test_demo_personas.py) cho tháng 28/30/31 ngày và kiểm **mọi ngày** trong tháng.
 - `GET /health`: `capabilities.what_if_live` luôn `false` khi `/what-if` còn 501 (trước đây báo `true` khi có key).
 
+## 1d. Trả góp 3/6/12 tháng trong `purchase-check` + 4 nguồn link mới (2026-12-01)
+
+Additive, tương thích ngược (không gửi `installment` → `installment = null`).
+
+- **Request** `PurchaseCheckRequest.installment` (`InstallmentInput`): `terms_months` ⊆ {3, 6, 12} (mặc định cả 3), `down_payment_vnd` (≤ giá), `monthly_fee_rate_bps` (phí/lãi mỗi tháng trên số tiền vay ban đầu; `0` = trả góp 0%; **`null` = chưa biết → `insufficient_data`, không coi là 0**), `monthly_income_vnd` (null → ước tính từ sổ), `income_stable_months` (0..36; null = chưa khai).
+- **Response** `PurchaseCheckResponse.installment` (`InstallmentResult`): thu nhập + nguồn, chi thiết yếu/tháng, cố định/tháng, dư mỗi tháng, tiền dự phòng (`savings_available_vnd`), `plans[]` (`InstallmentPlanResult`: `status` ∈ `affordable`/`tight`/`not_affordable`/`insufficient_data`, góp/tháng, phí, tổng tiền, % thu nhập, dư sau góp, số tháng góp sau khi hết thu nhập ổn định, tiền cần để trả nốt, `headline`, `explanation`). Quy tắc: [docs/04 mục 7](04-financial-rules.md).
+- **`/product-url`:** thêm nguồn **Tiki, Điện Máy Xanh, Thế Giới Di Động, FPT Shop** (allowlist cố định); `ProductUrlResult` thêm `rating_value` (thang 5) + `rating_count` từ `AggregateRating` công khai; `method` thêm `public_microdata`/`public_opengraph`; `platform`/`adapter_version` theo nguồn. Chi tiết [docs/16](16-product-url-ingestion.md).
+- **Hồ sơ mẫu:** thêm *Linh — hợp đồng còn 6 tháng* (iPhone 41,99tr trả góp; khóa trạng thái 3/6/12 = không nên/sát/không nên).
+
 ## 2. Danh sách Endpoint & Mã trạng thái (OpenAPI)
 
 | Method & Path | Operation ID | Mục đích | Success (MVP) | Lỗi khai báo trong OpenAPI |

@@ -132,3 +132,18 @@ Code ứng dụng vẫn chưa có adapter Shopee/Tiki và endpoint vẫn trả u
 - **Test:** fixture lược từ markup thật [nhanam_live_trimmed.html](../fixtures/ingestion/nhanam_live_trimmed.html) + 12 test parser trong `test_product_url.py`.
 - **Pillow 13** đã thêm vào `apps/api/pyproject.toml` (khóa `uv.lock`) → ảnh được giải mã thật.
 - **Live (máy dev, có DNS):** `python scripts/probe_product_url.py https://nhanam.vn/michel-schogoff-nguoi-dua-thu-cua-sa-hoang` → `ready_for_confirmation`, tên "Người đưa thư của Sa hoàng", 208.000 VND, **2/2 ảnh `downloaded`**. Còn cần chạy lại từ IP Render sau khi deploy.
+
+## Cập nhật B — 2026-12-01: thêm Tiki, Điện Máy Xanh, Thế Giới Di Động, FPT Shop
+
+Cả 4 nguồn đều có **JSON-LD Product công khai** trong HTML trả về (không cần JavaScript, không gọi API nội bộ). Allowlist host trang + CDN ảnh cố định trong `PLATFORM_BY_HOST` / `IMAGE_HOSTS`.
+
+| Nguồn | Điểm riêng đã xử lý | Live từ máy dev (2026-12-01) |
+| --- | --- | --- |
+| Tiki (`salt.tikicdn.com`) | `url` trong JSON-LD đổi slug so với trang → so khớp theo mã `-p<id>.html` | `ready_for_confirmation`, 3.500.000 VND, không công bố điểm, 1/1 ảnh |
+| Điện Máy Xanh (`cdn.tgdd.vn`, `cdnv2.tgdd.vn`) | chuẩn | `ready_for_confirmation`, 5.090.000 VND, 4,9★ (18.810), 3/3 ảnh |
+| Thế Giới Di Động (cùng CDN) | `ProductGroup`; chỉ xét phiên bản **cùng trang** (khác `?code=` màu); cùng giá → lấy giá nhưng vẫn bắt chọn phiên bản; khác giá → `range` | `partial` (2 màu), 10.490.000 VND, 4,9★ (42.191), 2/2 ảnh |
+| FPT Shop (`cdn2.fptshop.com.vn`) | `url` Product null → 1 Product duy nhất trên trang | `ready_for_confirmation`, 41.990.000 VND, 4,9★ (2.652), 1/1 ảnh |
+
+- **Đánh giá:** chỉ đọc **điểm tổng hợp** `AggregateRating` (quy về thang 5 + số lượt), không đọc nội dung từng đánh giá hay tên người đánh giá.
+- **Test:** fixture lược từ markup thật `fixtures/ingestion/{tiki,dienmayxanh,thegioididong,fptshop}_live_trimmed.html` + test giả mạo host/CDN (`tiki.vn.evil.test`, cổng lạ, http) và Shopee/Lazada vẫn `unsupported`.
+- **Chưa làm / không làm:** Shopee (SPA, cần API nội bộ), Lazada (không có giá trong JSON-LD, có chống bot), TikTok Shop (trang chống bot), Sendo (không phản hồi). Các nguồn có Cloudflare (FPT Shop, có thể Tiki) cần dò lại từ IP Render sau deploy. Trước khi phát hành chính thức nhóm cần xem điều khoản/robots của từng nguồn và cập nhật ngoại lệ trong AGENTS.md (chủ repo sửa tay).

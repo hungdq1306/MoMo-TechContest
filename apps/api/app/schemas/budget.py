@@ -111,6 +111,20 @@ TimingBasis = Literal["cash_on_hand", "budget", "none"]
 MAX_PAYDAY_HORIZON_DAYS = 62
 
 
+class InstallmentPlanStatus(StrEnum):
+    """Danh gia mot ky han tra gop so voi thu nhap, chi thiet yeu va thoi gian thu nhap on dinh."""
+
+    AFFORDABLE = "affordable"
+    TIGHT = "tight"
+    NOT_AFFORDABLE = "not_affordable"
+    INSUFFICIENT_DATA = "insufficient_data"
+
+
+InstallmentTerm = Literal[3, 6, 12]
+IncomeSource = Literal["user_input", "ledger_previous_month", "ledger_this_month", "missing"]
+MAX_INCOME_STABLE_MONTHS = 36
+
+
 class CategoryCheckStatus(StrEnum):
     """Trang thai rieng cua han muc danh muc khi Can mua."""
 
@@ -288,12 +302,19 @@ class PurchaseCheckRequest(BaseModel):
     timing: PurchaseTimingInput | None = Field(
         default=None, description="Tuy chon: can nhac theo thoi diem (tien thiet yeu toi ngay luong)."
     )
+    installment: InstallmentInput | None = Field(
+        default=None, description="Tuy chon: can nhac tra gop 3/6/12 thang theo thu nhap va thoi gian thu nhap on dinh."
+    )
 
     @model_validator(mode="after")
     def validate_consistency(self) -> "PurchaseCheckRequest":
         _validate_unique_entries(self.entries)
         if self.budget is not None and self.budget.month != self.month:
             raise ValueError("budget.month phai khop voi month dang kiem tra.")
+        inst = self.installment
+        price = self.confirmed_product.confirmed_price_vnd
+        if inst is not None and price is not None and inst.down_payment_vnd > price:
+            raise ValueError("installment.down_payment_vnd khong duoc lon hon gia da xac nhan.")
         t = self.timing
         if t is not None and t.as_of_date is not None:
             if t.as_of_date.strftime("%Y-%m") != self.month:
@@ -355,6 +376,60 @@ class PurchaseTimingResult(BaseModel):
     explanation: list[str] = Field(default_factory=list)
 
 
+class InstallmentInput(BaseModel):
+    """Tuy chon: can nhac tra gop 3/6/12 thang (phi co dinh moi thang tren goc vay, 0 = tra gop 0%)."""
+
+    terms_months: list[InstallmentTerm] = Field(default_factory=lambda: [3, 6, 12], min_length=1, max_length=3)
+    down_payment_vnd: NonNegativeMoneyVnd = Field(default=0, description="Tien tra truoc khi mua.")
+    monthly_fee_rate_bps: int | None = Field(
+        default=None, ge=0, le=1_000,
+        description="Phi/lai moi thang tren so tien vay ban dau, basis point (300 = 3%/thang; 0 = tra gop 0%). "
+        "null = chua biet -> insufficient_data (khong coi la 0).",
+    )
+    monthly_income_vnd: NonNegativeMoneyVnd | None = Field(
+        default=None, description="Thu nhap moi thang nguoi dung khai; null -> uoc tinh tu so (thang truoc, roi thang nay)."
+    )
+    income_stable_months: int | None = Field(
+        default=None, ge=0, le=MAX_INCOME_STABLE_MONTHS,
+        description="Thu nhap con chac chan bao nhieu thang nua (vd hop dong con 6 thang). null = chua khai.",
+    )
+
+
+class InstallmentPlanResult(BaseModel):
+    """Mot ky han tra gop: tien gop moi thang, tong chi phi va kha nang chi tra."""
+
+    term_months: InstallmentTerm
+    status: InstallmentPlanStatus
+    down_payment_vnd: NonNegativeMoneyVnd
+    financed_vnd: NonNegativeMoneyVnd
+    monthly_fee_vnd: NonNegativeMoneyVnd | None = None
+    total_fee_vnd: NonNegativeMoneyVnd | None = None
+    monthly_payment_vnd: NonNegativeMoneyVnd | None = None
+    total_cost_vnd: NonNegativeMoneyVnd | None = None
+    payment_to_income_bps: int | None = Field(default=None, ge=0)
+    monthly_left_after_payment_vnd: SignedMoneyVnd | None = None
+    months_within_stable_income: int | None = Field(default=None, ge=0)
+    months_after_income_stop: int | None = Field(default=None, ge=0)
+    savings_needed_after_stop_vnd: NonNegativeMoneyVnd | None = None
+    headline: str = Field(min_length=1, max_length=300)
+    explanation: list[str] = Field(default_factory=list)
+
+
+class InstallmentResult(BaseModel):
+    """Tong hop thu nhap/chi tieu hang thang dung chung cho moi ky han tra gop."""
+
+    monthly_income_vnd: NonNegativeMoneyVnd | None = None
+    income_source: IncomeSource
+    monthly_essential_vnd: NonNegativeMoneyVnd | None = None
+    essential_daily_source: EssentialDailySource
+    monthly_fixed_vnd: NonNegativeMoneyVnd = 0
+    monthly_free_cashflow_vnd: SignedMoneyVnd | None = None
+    income_stable_months: int | None = None
+    savings_available_vnd: SignedMoneyVnd | None = None
+    plans: list[InstallmentPlanResult] = Field(default_factory=list)
+    notes: list[str] = Field(default_factory=list)
+
+
 class PurchaseAdvice(BaseModel):
     """Goi y hanh dong co dieu kien sinh tu rules/template xac dinh."""
 
@@ -394,4 +469,7 @@ class PurchaseCheckResponse(BaseModel):
     generated_at: datetime
     timing: PurchaseTimingResult | None = Field(
         default=None, description="Chi co khi request gui timing va gia da xac nhan."
+    )
+    installment: InstallmentResult | None = Field(
+        default=None, description="Chi co khi request gui installment va gia da xac nhan."
     )

@@ -103,7 +103,7 @@ export function ProductUrlCapture({ draft, onUpdate }: Props) {
       </button>
       {pending && <button type="button" onClick={cancel} className="rounded-xl border px-3 py-2 text-sm">Hủy</button>}
     </div>
-    <p className="text-xs text-slate-600">Đang hỗ trợ thử nghiệm JSON-LD trên Nhã Nam. Các nguồn khác có thể tiếp tục bằng ảnh hoặc mô tả bên dưới.</p>
+    <p className="text-xs text-slate-600">Đọc được link sản phẩm từ <strong>Tiki, Điện Máy Xanh, Thế Giới Di Động, FPT Shop, Nhã Nam</strong>. Shopee, Lazada, TikTok Shop không cho đọc tự động — hãy chụp ảnh hoặc dán mô tả bên dưới.</p>
     {error && <p role="alert" className="text-sm text-amber-900">{error} Bạn có thể nhập tay, thêm ảnh hoặc dán mô tả.</p>}
     {result && <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm space-y-2">
       <p className="font-semibold">{result.analysis_input ? "Đã lấy nháp — cần bạn kiểm tra và xác nhận" : "Nguồn chưa cung cấp được dữ liệu sử dụng"}</p>
@@ -113,7 +113,8 @@ export function ProductUrlCapture({ draft, onUpdate }: Props) {
         key={image.image_id} src={`data:${image.mime_type};base64,${image.data_base64}`}
         alt={result.product_name ?? "Ảnh sản phẩm đã tải"} className="h-24 w-24 rounded-lg border border-slate-200 bg-white object-contain" />)}</div>
       {result.product_name && <p>{result.product_name}</p>}
-      {result.raw_price && <p>Giá từ nguồn: {result.raw_price} {result.currency ?? "(chưa rõ tiền tệ)"}</p>}
+      {result.raw_price && <p>Giá từ nguồn: {result.listed_price_vnd != null ? `${result.listed_price_vnd.toLocaleString("vi-VN")} ₫` : `${result.raw_price} ${result.currency ?? "(chưa rõ tiền tệ)"}`}</p>}
+      {result.rating_value != null && <p>Đánh giá: <strong>{result.rating_value.toLocaleString("vi-VN")}★</strong>{result.rating_count != null ? ` (${result.rating_count.toLocaleString("vi-VN")} lượt)` : ""} — điểm tổng hợp do trang công bố.</p>}
       {(result.variants?.length ?? 0) > 0 && <p>Các phiên bản nguồn cung cấp: {result.variants?.map(v => v.label).join("; ")}. Hãy nhập phiên bản và giá tương ứng phía dưới.</p>}
       {(result.images ?? []).some(i => i.state !== "downloaded") && <p className="text-xs">Một số ảnh chưa tải/giải mã được. Bạn có thể thêm ảnh chụp bên dưới; AI không được coi là đã xem ảnh chỉ từ URL.</p>}
       {[...(result.missing_information ?? []), ...(result.warnings ?? [])].map((message, index) => <p className="text-xs" key={index}>{message}</p>)}

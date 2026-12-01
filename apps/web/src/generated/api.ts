@@ -805,6 +805,114 @@ export interface components {
             mime_type: "image/jpeg" | "image/png" | "image/webp";
         };
         /**
+         * InstallmentInput
+         * @description Tuy chon: can nhac tra gop 3/6/12 thang (phi co dinh moi thang tren goc vay, 0 = tra gop 0%).
+         */
+        InstallmentInput: {
+            /**
+             * Down Payment Vnd
+             * @description Tien tra truoc khi mua.
+             * @default 0
+             */
+            down_payment_vnd: number;
+            /**
+             * Income Stable Months
+             * @description Thu nhap con chac chan bao nhieu thang nua (vd hop dong con 6 thang). null = chua khai.
+             */
+            income_stable_months?: number | null;
+            /**
+             * Monthly Fee Rate Bps
+             * @description Phi/lai moi thang tren so tien vay ban dau, basis point (300 = 3%/thang; 0 = tra gop 0%). null = chua biet -> insufficient_data (khong coi la 0).
+             */
+            monthly_fee_rate_bps?: number | null;
+            /**
+             * Monthly Income Vnd
+             * @description Thu nhap moi thang nguoi dung khai; null -> uoc tinh tu so (thang truoc, roi thang nay).
+             */
+            monthly_income_vnd?: number | null;
+            /** Terms Months */
+            terms_months?: (3 | 6 | 12)[];
+        };
+        /**
+         * InstallmentPlanResult
+         * @description Mot ky han tra gop: tien gop moi thang, tong chi phi va kha nang chi tra.
+         */
+        InstallmentPlanResult: {
+            /** Down Payment Vnd */
+            down_payment_vnd: number;
+            /** Explanation */
+            explanation?: string[];
+            /** Financed Vnd */
+            financed_vnd: number;
+            /** Headline */
+            headline: string;
+            /** Monthly Fee Vnd */
+            monthly_fee_vnd?: number | null;
+            /** Monthly Left After Payment Vnd */
+            monthly_left_after_payment_vnd?: number | null;
+            /** Monthly Payment Vnd */
+            monthly_payment_vnd?: number | null;
+            /** Months After Income Stop */
+            months_after_income_stop?: number | null;
+            /** Months Within Stable Income */
+            months_within_stable_income?: number | null;
+            /** Payment To Income Bps */
+            payment_to_income_bps?: number | null;
+            /** Savings Needed After Stop Vnd */
+            savings_needed_after_stop_vnd?: number | null;
+            status: components["schemas"]["InstallmentPlanStatus"];
+            /**
+             * Term Months
+             * @enum {integer}
+             */
+            term_months: 3 | 6 | 12;
+            /** Total Cost Vnd */
+            total_cost_vnd?: number | null;
+            /** Total Fee Vnd */
+            total_fee_vnd?: number | null;
+        };
+        /**
+         * InstallmentPlanStatus
+         * @description Danh gia mot ky han tra gop so voi thu nhap, chi thiet yeu va thoi gian thu nhap on dinh.
+         * @enum {string}
+         */
+        InstallmentPlanStatus: "affordable" | "tight" | "not_affordable" | "insufficient_data";
+        /**
+         * InstallmentResult
+         * @description Tong hop thu nhap/chi tieu hang thang dung chung cho moi ky han tra gop.
+         */
+        InstallmentResult: {
+            /**
+             * Essential Daily Source
+             * @enum {string}
+             */
+            essential_daily_source: "user_input" | "ledger_this_month" | "ledger_previous_month" | "missing";
+            /**
+             * Income Source
+             * @enum {string}
+             */
+            income_source: "user_input" | "ledger_previous_month" | "ledger_this_month" | "missing";
+            /** Income Stable Months */
+            income_stable_months?: number | null;
+            /** Monthly Essential Vnd */
+            monthly_essential_vnd?: number | null;
+            /**
+             * Monthly Fixed Vnd
+             * @default 0
+             */
+            monthly_fixed_vnd: number;
+            /** Monthly Free Cashflow Vnd */
+            monthly_free_cashflow_vnd?: number | null;
+            /** Monthly Income Vnd */
+            monthly_income_vnd?: number | null;
+            /** Notes */
+            notes?: string[];
+            /** Plans */
+            plans?: components["schemas"]["InstallmentPlanResult"][];
+            /** Savings Available Vnd */
+            savings_available_vnd?: number | null;
+        };
+        /**
          * LedgerEntry
          * @description Mot khoan thu hoac chi da xac nhan luu trong so.
          */
@@ -1080,9 +1188,9 @@ export interface components {
             /**
              * Method
              * @default public_jsonld
-             * @constant
+             * @enum {string}
              */
-            method: "public_jsonld";
+            method: "public_jsonld" | "public_microdata" | "public_opengraph";
             /** Missing Information */
             missing_information?: string[];
             /** Original Url */
@@ -1097,6 +1205,16 @@ export interface components {
             price_kind: "exact" | "list" | "range" | "deposit" | "per_installment" | "conditional" | "unknown";
             /** Product Name */
             product_name?: string | null;
+            /**
+             * Rating Count
+             * @description So luot danh gia (ratingCount, khong co thi reviewCount).
+             */
+            rating_count?: number | null;
+            /**
+             * Rating Value
+             * @description Diem danh gia tong hop quy ve thang 5 (AggregateRating do trang cong bo).
+             */
+            rating_value?: number | null;
             /** Raw Price */
             raw_price?: string | null;
             /** Reason */
@@ -1197,6 +1315,8 @@ export interface components {
             coverage?: components["schemas"]["MonthCoverageInfo"];
             /** Entries */
             entries?: components["schemas"]["LedgerEntry"][];
+            /** @description Tuy chon: can nhac tra gop 3/6/12 thang theo thu nhap va thoi gian thu nhap on dinh. */
+            installment?: components["schemas"]["InstallmentInput"] | null;
             /** Missing Product Info */
             missing_product_info?: string[];
             /** Month */
@@ -1247,6 +1367,8 @@ export interface components {
              * Format: date-time
              */
             generated_at: string;
+            /** @description Chi co khi request gui installment va gia da xac nhan. */
+            installment?: components["schemas"]["InstallmentResult"] | null;
             /** Missing Data */
             missing_data?: string[];
             /** Month */

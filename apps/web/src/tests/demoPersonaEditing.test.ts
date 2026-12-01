@@ -111,3 +111,49 @@ describe("Sửa hồ sơ mẫu", () => {
     expect(localStorage.getItem("can_mua_ledger_v1")).toBeNull();
   });
 });
+
+describe("Trả góp trong Cân mua", () => {
+  it("hồ sơ Linh gửi trả góp 3/6/12 tháng, phí 0%, thu nhập ổn định 6 tháng", async () => {
+    const { hook, purchaseCalls } = setup();
+    act(() => hook.result.current.loadDemoPersona("linh_hop_dong"));
+    await waitFor(() => expect(hook.result.current.purchaseDraft.installmentEnabled).toBe(true));
+    expect(hook.result.current.purchaseDraft.feeRateText).toBe("0");
+    act(() => {
+      void hook.result.current.submitPurchaseCheck();
+    });
+    await waitFor(() => expect(purchaseCalls.length).toBeGreaterThan(0));
+    expect(purchaseCalls[purchaseCalls.length - 1].installment).toEqual({
+      terms_months: [3, 6, 12],
+      down_payment_vnd: 8_000_000,
+      monthly_fee_rate_bps: 0,
+      monthly_income_vnd: null,
+      income_stable_months: 6,
+    });
+  });
+
+  it("phí trống là chưa biết (không coi là 0%), '1,5' đổi thành 150 bps, phí sai báo lỗi", async () => {
+    const { parsePercentToBps } = await import("../features/budget/useCanMuaApp");
+    expect(parsePercentToBps("")).toBeNull();
+    expect(parsePercentToBps("1,5")).toBe(150);
+    expect(parsePercentToBps("3")).toBe(300);
+    expect(Number.isNaN(parsePercentToBps("abc") as number)).toBe(true);
+
+    const { hook, purchaseCalls } = setup();
+    act(() => hook.result.current.loadDemoPersona("linh_hop_dong"));
+    await waitFor(() => expect(hook.result.current.purchaseDraft.installmentEnabled).toBe(true));
+    act(() => hook.result.current.updatePurchaseDraft((p) => ({ ...p, feeRateText: "" })));
+    act(() => {
+      void hook.result.current.submitPurchaseCheck();
+    });
+    await waitFor(() => expect(purchaseCalls.length).toBeGreaterThan(0));
+    expect(purchaseCalls[purchaseCalls.length - 1].installment?.monthly_fee_rate_bps).toBeNull();
+
+    act(() => hook.result.current.updatePurchaseDraft((p) => ({ ...p, feeRateText: "50" })));
+    const before = purchaseCalls.length;
+    await act(async () => {
+      await hook.result.current.submitPurchaseCheck();
+    });
+    expect(hook.result.current.purchaseFieldErrors.feeRateText).toBeTruthy();
+    expect(purchaseCalls.length).toBe(before);
+  });
+});

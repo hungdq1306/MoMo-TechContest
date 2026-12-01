@@ -202,6 +202,44 @@
       ]
     },
     {
+      "id": "linh_hop_dong",
+      "name": "Linh",
+      "role": "Nhân viên hợp đồng, còn 6 tháng",
+      "tagline": "Muốn mua iPhone 41,99 triệu trả góp: góp 12 tháng nhìn nhẹ nhất nhưng hết hợp đồng giữa chừng",
+      "as_of_day": 20,
+      "budget": {"total_limit_vnd": 16000000, "category_limits": {}},
+      "coverage": {"status": "user_confirmed_complete", "tracking_started_day": null},
+      "timing": {"opening_cash_vnd": 6000000, "payday": {"day": 5, "next_month": false}, "essential_daily_vnd": null},
+      "installment": {"down_payment_vnd": 8000000, "monthly_fee_rate_bps": 0, "monthly_income_vnd": null, "income_stable_months": 6},
+      "entries": [
+        {"day": 5, "direction": "inflow", "category_id": "salary", "amount_vnd": 18000000, "note": "Lương tháng"},
+        {"day": 6, "direction": "outflow", "category_id": "housing", "amount_vnd": 4500000, "note": "Tiền nhà"},
+        {"day": 10, "direction": "outflow", "category_id": "utilities", "amount_vnd": 600000, "note": "Điện nước"},
+        {"day": 10, "direction": "outflow", "category_id": "telecom", "amount_vnd": 200000, "note": "Internet, điện thoại"},
+        {"day": 2, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Ăn uống"},
+        {"day": 4, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Ăn uống"},
+        {"day": 6, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Ăn uống"},
+        {"day": 8, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Ăn uống"},
+        {"day": 10, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Ăn uống"},
+        {"day": 12, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Ăn uống"},
+        {"day": 14, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Ăn uống"},
+        {"day": 16, "direction": "outflow", "category_id": "food", "amount_vnd": 300000, "note": "Ăn uống"},
+        {"day": 3, "direction": "outflow", "category_id": "transport", "amount_vnd": 200000, "note": "Xăng xe"},
+        {"day": 9, "direction": "outflow", "category_id": "transport", "amount_vnd": 200000, "note": "Xăng xe"},
+        {"day": 16, "direction": "outflow", "category_id": "transport", "amount_vnd": 200000, "note": "Xăng xe"}
+      ],
+      "previous_month_entries": [
+        {"day": 5, "direction": "inflow", "category_id": "salary", "amount_vnd": 18000000, "note": "Lương tháng"},
+        {"day": 6, "direction": "outflow", "category_id": "housing", "amount_vnd": 4500000, "note": "Tiền nhà"},
+        {"day": 10, "direction": "outflow", "category_id": "utilities", "amount_vnd": 600000, "note": "Điện nước"},
+        {"day": 10, "direction": "outflow", "category_id": "telecom", "amount_vnd": 200000, "note": "Internet, điện thoại"},
+        {"day": 15, "direction": "outflow", "category_id": "food", "amount_vnd": 3600000, "note": "Ăn uống cả tháng"},
+        {"day": 16, "direction": "outflow", "category_id": "transport", "amount_vnd": 900000, "note": "Xăng xe cả tháng"}
+      ],
+      "product": {"name": "iPhone 18 Pro Max (FPT Shop)", "price_vnd": 41990000, "category_id": "other_expense", "reference_url": "https://fptshop.com.vn/dien-thoai/iphone-18-pro-max", "usage_purpose": "Đổi điện thoại cũ đã chậm", "has_existing_alternative": "yes", "urgency": "can_wait"},
+      "expected": {"status": "over_budget", "category_status": "limit_not_set", "timing_status": "eats_into_essentials", "installment_statuses": {"3": "not_affordable", "6": "tight", "12": "not_affordable"}}
+    },
+    {
       "id": "nguoi_moi",
       "name": "Người mới",
       "role": "Sổ trống",
