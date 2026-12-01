@@ -3,7 +3,8 @@
 
 Kiem tra:
 - GET /api/v1/health -> 200 JSON (stage, capabilities, khong secret)
-- POST /api/v1/simulate voi payload hop le -> 200 SimulationResult (5 phuong an, T-03)
+- POST /api/v1/simulate voi payload hop le -> 200 SimulationResult (5 phuong an, T-03, contract v0.2)
+- POST /api/v1/credit-presets/vi-tra-sau -> 200 dieu khoan dien san (v0.2)
 - POST /api/v1/analyze -> 200 live neu co key/model, nguoc lai 503 PROVIDER_NOT_CONFIGURED (T-04)
 - POST /api/v1/what-if voi payload hop le -> 501 ApiError NOT_IMPLEMENTED
 - GET /api/khong-ton-tai -> 404 JSON ApiError code NOT_FOUND (khong phai index.html)
@@ -71,11 +72,23 @@ def run_smoke_checks(base_url: str, check_static: bool) -> None:
     st_sim, _, sim_body = http_call("POST", f"{base_url}/api/v1/simulate", ready_fixture["simulate_request"])
     assert st_sim == 200, f"POST /api/v1/simulate expected 200, got {st_sim}: {sim_body.decode('utf-8', errors='replace')[:500]}"
     sim_json = json.loads(sim_body.decode("utf-8"))
-    assert sim_json["contract_version"] == "v0.1"
+    assert sim_json["contract_version"] == "v0.2"
     assert [p["plan_code"] for p in sim_json["plans"]] == [
         "no_purchase", "cash_now", "pay_later_1", "installments_3", "installments_6"
     ]
     print(f"[SMOKE OK] POST /api/v1/simulate -> 200 (overall_status={sim_json['overall_status']}, end={sim_json['simulation_end_date']})")
+
+    # Preset Vi Tra Sau (v0.2): thuan tinh toan, 9.000.000 -> phi 3 ky 810.000, 6 ky 1.620.000.
+    st_pre, _, pre_body = http_call(
+        "POST",
+        f"{base_url}/api/v1/credit-presets/vi-tra-sau",
+        {"price_vnd": 9_000_000, "purchase_date": "2026-12-05", "due_day": 10},
+    )
+    assert st_pre == 200, f"POST /api/v1/credit-presets/vi-tra-sau expected 200, got {st_pre}: {pre_body[:300]!r}"
+    pre_json = json.loads(pre_body.decode("utf-8"))
+    assert pre_json["payment_terms"]["installments_3"]["total_fee_vnd"] == 810_000
+    assert pre_json["payment_terms"]["installments_6"]["total_fee_vnd"] == 1_620_000
+    print("[SMOKE OK] POST /api/v1/credit-presets/vi-tra-sau -> 200 (phi 3 ky 810.000, 6 ky 1.620.000)")
 
     # /analyze (T-04): co key/model -> 200 tu AI that; thieu -> 503 PROVIDER_NOT_CONFIGURED (khong fallback fixture).
     st_an, _, an_body = http_call("POST", f"{base_url}/api/v1/analyze", ready_fixture["analyze_request"], timeout=60)

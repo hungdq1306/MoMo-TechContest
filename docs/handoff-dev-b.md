@@ -1,7 +1,7 @@
 # Bàn giao cho Developer B (Backend, Engine, AI, Contract & Infra)
 
 - **Owner:** Developer B
-- **Cập nhật lần cuối:** 2026-11-30
+- **Cập nhật lần cuối:** 2026-12-01
 - **Liên kết chính:** [AGENTS.md](../AGENTS.md) · [docs/03-ai-pipeline.md](03-ai-pipeline.md) · [docs/04-financial-rules.md](04-financial-rules.md) · [docs/05-api-contract.md](05-api-contract.md) · [docs/07-team-plan.md](07-team-plan.md) · [docs/11-deployment-runbook.md](11-deployment-runbook.md)
 
 ## 0. Trạng thái hiện tại (2026-11-30, nhánh `feat/b-finance-engine`)
@@ -15,6 +15,7 @@
 | `T-08` | Đang làm | [render.yaml](../render.yaml) sẵn sàng; cần tạo Blueprint trên Render + nhập `GEMINI_API_KEY`, rồi `smoke.py --base-url`. |
 | `T-09` (phần B) | Một phần | Test ngẫu nhiên 300 input + live AI đa dạng; còn E2E cùng UI của A. |
 | `T-11` | Chưa | Release gate cùng A (Ngày 3). |
+| Contract v0.2 | Xong (backend) | [docs/15](15-contract-v0.2-proposal.md): DTI, đường băng, buffer, dự phòng gợi ý, hạn mức, preset Ví Trả Sau. 86 test pass. Chờ A làm UI. |
 | `T-D4-02` | Chưa | Chỉ làm sau khi web live + hồ sơ nộp qua gate. |
 
 Chi tiết kết quả kiểm chứng: [docs/14-verification.md](14-verification.md) mục 0.

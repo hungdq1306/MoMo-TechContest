@@ -154,6 +154,8 @@ def test_golden_case_total_spend_equals_price_plus_fee_and_no_float() -> None:
         "scenario_ready_within_reserve.json",
         "scenario_below_reserve.json",
         "scenario_incomplete_terms_missing_fee.json",
+        "scenario_income_stops.json",
+        "scenario_vi_tra_sau_over_limit.json",
     ],
 )
 def test_api_fixtures_summary_values_match_engine(fixture_name: str) -> None:
@@ -164,9 +166,14 @@ def test_api_fixtures_summary_values_match_engine(fixture_name: str) -> None:
     assert result["overall_status"] == expected["overall_status"]
     assert result["simulation_end_date"] == expected["simulation_end_date"]
     assert result["missing_fields"] == expected["missing_fields"]
+    for key in ("income_stop_date", "suggested_reserve_floor_vnd"):  # v0.2
+        if key in expected:
+            assert result[key] == expected[key], (fixture_name, key)
     for exp_plan in expected["plans"]:
         got = _plan(result, exp_plan["plan_code"])
-        for key in (*SUMMARY_KEYS, "missing_fields"):
+        v02_keys = tuple(k for k in ("max_debt_to_income_bps", "runway_days_after_income_stop")
+                         if k in exp_plan)
+        for key in (*SUMMARY_KEYS, "missing_fields", *v02_keys):
             assert got[key] == exp_plan[key], (fixture_name, exp_plan["plan_code"], key)
         # Fixture chi liet ke mot so thang/ngay minh hoa: moi muc co mat phai khop engine.
         got_months = {m["month"]: m for m in got["month_summaries"]}
@@ -413,7 +420,7 @@ def test_simulate_route_returns_200_with_request_id() -> None:
     assert resp.status_code == 200, resp.text
     data = resp.json()
     assert data["request_id"] == "req_golden_route"
-    assert data["contract_version"] == "v0.1"
+    assert data["contract_version"] == "v0.2"
     assert data["simulation_end_date"] == "2027-07-05"
     assert len(data["plans"]) == 5
 

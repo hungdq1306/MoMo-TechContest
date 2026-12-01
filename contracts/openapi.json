@@ -468,6 +468,48 @@
         "title": "CreditOptionTerms",
         "type": "object"
       },
+      "CreditPresetInfo": {
+        "description": "Thong tin bieu phi da dung de dien san (de UI hien thi minh bach).",
+        "properties": {
+          "fee_basis": {
+            "const": "original_principal",
+            "default": "original_principal",
+            "title": "Fee Basis",
+            "type": "string"
+          },
+          "min_installment_amount_vnd": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Min Installment Amount Vnd",
+            "type": "integer"
+          },
+          "monthly_fee_rate_bps": {
+            "description": "Phi chuyen doi tra gop moi thang, basis point (300 = 3%).",
+            "minimum": 0.0,
+            "title": "Monthly Fee Rate Bps",
+            "type": "integer"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "preset_code": {
+            "const": "momo_vi_tra_sau",
+            "default": "momo_vi_tra_sau",
+            "title": "Preset Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "monthly_fee_rate_bps",
+          "min_installment_amount_vnd"
+        ],
+        "title": "CreditPresetInfo",
+        "type": "object"
+      },
       "DailyBalancePoint": {
         "description": "Diem du lieu dong tien theo ngay co su kien.",
         "properties": {
@@ -880,6 +922,20 @@
             "title": "Existing Debt Events",
             "type": "array"
           },
+          "income_stable_months": {
+            "anyOf": [
+              {
+                "maximum": 12.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "v0.2: thu nhap chi chac chan trong N thang ke tu as_of_date. Neu co, engine gia dinh moi khoan dinh ky category=income (inflow) dung tu as_of_date + N thang va tinh duong bang.",
+            "title": "Income Stable Months"
+          },
           "initial_balance_vnd": {
             "maximum": 9007199254740991.0,
             "minimum": 0.0,
@@ -905,6 +961,14 @@
             "maximum": 9007199254740991.0,
             "minimum": 0.0,
             "title": "Reserve Floor Vnd",
+            "type": "integer"
+          },
+          "spending_buffer_pct": {
+            "default": 0,
+            "description": "v0.2: cong them X% vao moi khoan chi category=living_expense de tinh phat sinh; lam tron len.",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Spending Buffer Pct",
             "type": "integer"
           }
         },
@@ -1253,6 +1317,20 @@
       "PaymentTerms": {
         "description": "Dieu khoan mua sam gom ngay mua va cac phuong an tin dung.",
         "properties": {
+          "credit_limit_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "v0.2: han muc tra sau con lai. Phuong an tin dung co gia + phi > han muc -> not_applicable. null = khong kiem tra.",
+            "title": "Credit Limit Vnd"
+          },
           "installments_3": {
             "anyOf": [
               {
@@ -1366,6 +1444,19 @@
             "title": "Is Assumed Terms",
             "type": "boolean"
           },
+          "max_debt_to_income_bps": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "v0.2: ty le no/thu nhap cao nhat theo thang (basis point, 3513 = 35,13%). Chi xet thang co thu nhap > 0; null neu khong co thang nao co thu nhap hoac phuong an khong duoc mo phong.",
+            "title": "Max Debt To Income Bps"
+          },
           "min_balance_date": {
             "anyOf": [
               {
@@ -1418,6 +1509,19 @@
           "plan_label": {
             "title": "Plan Label",
             "type": "string"
+          },
+          "runway_days_after_income_stop": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "v0.2: so ngay tu income_stop_date toi ngay dau tien so du duoi du phong. null = khong co income_stable_months, phuong an khong duoc mo phong, hoac khong thung trong khung mo phong.",
+            "title": "Runway Days After Income Stop"
           },
           "status": {
             "$ref": "#/components/schemas/PlanStatus"
@@ -1551,9 +1655,11 @@
           },
           "category": {
             "default": "income",
+            "description": "v0.2: 'existing_debt' = khoan no dang tra gop hang thang (tinh vao DTI va du phong goi y).",
             "enum": [
               "income",
               "living_expense",
+              "existing_debt",
               "other"
             ],
             "title": "Category",
@@ -1789,8 +1895,8 @@
             "type": "array"
           },
           "contract_version": {
-            "const": "v0.1",
-            "default": "v0.1",
+            "const": "v0.2",
+            "default": "v0.2",
             "title": "Contract Version",
             "type": "string"
           },
@@ -1804,6 +1910,19 @@
             "format": "date-time",
             "title": "Generated At",
             "type": "string"
+          },
+          "income_stop_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "v0.2: ngay thu nhap dinh ky duoc gia dinh dung (as_of_date + income_stable_months).",
+            "title": "Income Stop Date"
           },
           "input_revision": {
             "minimum": 1.0,
@@ -1848,6 +1967,14 @@
             "format": "date",
             "title": "Simulation Start Date",
             "type": "string"
+          },
+          "suggested_reserve_floor_vnd": {
+            "default": 0,
+            "description": "v0.2: goi y du phong = 3 x chi tieu thiet yeu hang thang (living_expense sau buffer + existing_debt dinh ky). Chi goi y; engine van dung reserve_floor_vnd nguoi dung nhap.",
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Suggested Reserve Floor Vnd",
+            "type": "integer"
           }
         },
         "required": [
@@ -1861,6 +1988,85 @@
           "generated_at"
         ],
         "title": "SimulationResult",
+        "type": "object"
+      },
+      "ViTraSauPresetRequest": {
+        "description": "Dau vao de dien san dieu khoan Vi Tra Sau.",
+        "properties": {
+          "credit_limit_vnd": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Han muc tra sau con lai; chuyen tiep vao payment_terms.credit_limit_vnd.",
+            "title": "Credit Limit Vnd"
+          },
+          "due_day": {
+            "anyOf": [
+              {
+                "maximum": 31.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ngay den han thanh toan Vi Tra Sau do nguoi dung xem trong app MoMo. null -> cac phuong an thieu first_due_date va /simulate tra incomplete_terms (khong doan).",
+            "title": "Due Day"
+          },
+          "price_vnd": {
+            "description": "Gia thuc tra da xac nhan cua san pham.",
+            "exclusiveMinimum": 0.0,
+            "maximum": 9007199254740991.0,
+            "title": "Price Vnd",
+            "type": "integer"
+          },
+          "purchase_date": {
+            "format": "date",
+            "title": "Purchase Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "price_vnd",
+          "purchase_date"
+        ],
+        "title": "ViTraSauPresetRequest",
+        "type": "object"
+      },
+      "ViTraSauPresetResult": {
+        "description": "Ket qua: PaymentTerms dien san (is_assumed_terms=true) + thong tin bieu phi.",
+        "properties": {
+          "contract_version": {
+            "const": "v0.2",
+            "default": "v0.2",
+            "title": "Contract Version",
+            "type": "string"
+          },
+          "payment_terms": {
+            "$ref": "#/components/schemas/PaymentTerms"
+          },
+          "preset": {
+            "$ref": "#/components/schemas/CreditPresetInfo"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "payment_terms",
+          "preset"
+        ],
+        "title": "ViTraSauPresetResult",
         "type": "object"
       },
       "WhatIfRequest": {
@@ -2092,6 +2298,98 @@
         "summary": "Trich xuat thong tin san pham, bang chung va cau hoi nhu cau",
         "tags": [
           "analysis"
+        ]
+      }
+    },
+    "/api/v1/credit-presets/vi-tra-sau": {
+      "post": {
+        "description": "Thuan tinh toan theo bieu phi cong bo; khong goi AI, khong goi MoMo, khong fetch URL.",
+        "operationId": "build_vi_tra_sau_terms",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViTraSauPresetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViTraSauPresetResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Khong tim thay tai nguyen"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Payload vuot gioi han 10 MiB"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Loi validate ho so, ngay hoac dieu khoan"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Vuot gioi han tan suat xu ly"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Dich vu tam gian doan"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Qua thoi gian xu ly"
+          }
+        },
+        "summary": "Dien san dieu khoan Vi Tra Sau cho 3 phuong an tin dung",
+        "tags": [
+          "credit-presets"
         ]
       }
     },

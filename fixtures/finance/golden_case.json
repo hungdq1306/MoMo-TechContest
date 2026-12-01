@@ -130,7 +130,7 @@
   },
   "expected_response": {
     "request_id": "req_golden_001",
-    "contract_version": "v0.1",
+    "contract_version": "v0.2",
     "input_revision": 1,
     "overall_status": "ready",
     "simulation_start_date": "2027-01-01",

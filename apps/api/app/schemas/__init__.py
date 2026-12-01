@@ -1,6 +1,7 @@
 """Export cac DTO cong khai cua API."""
 
 from app.schemas.analyze import AnalysisResult, EvidenceItem, ExtractedProductDraft, FollowUpQuestion, ImageAttachment, NeedsAssessment, NeedsContext, ProductInput
+from app.schemas.credit_preset import CreditPresetInfo, ViTraSauPresetRequest, ViTraSauPresetResult
 from app.schemas.common import ApiError, ApiErrorCode, ApiErrorDetail, EvidenceRef, EvidenceSource, FieldError, ProvenanceKind
 from app.schemas.health import CapabilityStatus, HealthResponse
 from app.schemas.simulate import CashEvent, ConfirmedProduct, CreditOptionTerms, DailyBalancePoint, FinancialProfile, MonthlyCashSummary, PaymentTerms, PlanCode, PlanSimulationResult, RecurringFlow, ScheduledPayment, SimulateRequest, SimulationResult
@@ -14,6 +15,7 @@ __all__ = [
     "CapabilityStatus",
     "CashEvent",
     "ConfirmedProduct",
+    "CreditPresetInfo",
     "CreditOptionTerms",
     "DailyBalancePoint",
     "EvidenceItem",
@@ -39,6 +41,8 @@ __all__ = [
     "ScheduledPayment",
     "SimulateRequest",
     "SimulationResult",
+    "ViTraSauPresetRequest",
+    "ViTraSauPresetResult",
     "WhatIfRequest",
     "WhatIfResult",
 ]

@@ -1,7 +1,7 @@
-# Hợp đồng API v0.1 — Cân Mua
+# Hợp đồng API v0.1 / v0.2 — Cân Mua
 
 - **Owner:** Developer B
-- **Cập nhật lần cuối:** 2026-11-27
+- **Cập nhật lần cuối:** 2026-12-01
 - **Single Source of Truth:** Pydantic DTOs & FastAPI routes trong [apps/api/app/](../apps/api/app/main.py)
 - **Snapshot & Generated Types (không sửa tay):**
   - OpenAPI JSON: [contracts/openapi.json](../contracts/openapi.json)
@@ -16,6 +16,7 @@
 | `POST /api/v1/analyze` | `scaffolded` (Contract + 501) | `implemented` (Task `T-04`, Gemini live) | Schema không đổi; thiếu key/model -> `503 PROVIDER_NOT_CONFIGURED`, timeout -> `504`, output sai schema 2 lần -> `503 PROVIDER_BAD_OUTPUT`. Chỉ đổi `summary`/`description` OpenAPI |
 | `POST /api/v1/simulate` | `scaffolded` (Contract + 501) | `implemented` (Task `T-03`, 200 thật) | Schema không đổi; chỉ cập nhật `summary`/`description` OpenAPI (bỏ chữ "stub 501") |
 | `POST /api/v1/what-if` | `scaffolded` (Contract + 501) | `planned` (Should `T-D4-02`) | Chỉ hoạt động sau khi Must đạt gate |
+| `POST /api/v1/credit-presets/vi-tra-sau` | — | `implemented` (v0.2) | Thuần tính toán, điền sẵn `PaymentTerms` theo biểu phí Ví Trả Sau; không AI, không gọi MoMo, không fetch URL, không rate limit AI |
 | Catch-all `ALL /api/{path}` | `implemented` (404 JSON) | `implemented` | Đảm bảo không fallback ra `index.html` |
 
 ## 1. Quy ước chung & Versioning
@@ -24,6 +25,23 @@
 - **Naming:** Tất cả JSON keys dùng `snake_case`, enum và `operation_id` giữ ổn định (`get_health`, `analyze_product`, `simulate_plans`, `propose_what_if_patch`).
 - **Quy trình thay đổi contract:** Sau mốc H2 ngày 1, mọi sửa đổi DTO phải cập nhật Pydantic schema -> chạy `python scripts/export_contracts.py` -> cập nhật fixtures -> chạy `python scripts/check_contracts.py` và `python scripts/validate_fixtures.py` -> thông báo cho Developer A trước khi merge.
 - **Không sao chép schema thủ công:** Chi tiết từng trường, kiểu dữ liệu, min/max và enum xem trực tiếp trong [contracts/openapi.json](../contracts/openapi.json) hoặc [apps/web/src/generated/api.ts](../apps/web/src/generated/api.ts).
+
+## 1b. Thay đổi contract v0.2 (2026-12-01)
+
+Đề xuất và lý do: [docs/15-contract-v0.2-proposal.md](15-contract-v0.2-proposal.md). Quy tắc tính: [docs/04 mục 5](04-financial-rules.md).
+
+- **Tương thích ngược:** mọi trường request mới đều tùy chọn; request v0.1 cho kết quả số giống hệt.
+- **`contract_version`:** chỉ `SimulationResult` và `ViTraSauPresetResult` mang `"v0.2"` (2 endpoint có thay đổi). `HealthResponse`, `AnalysisResult`, `WhatIfResult` giữ `"v0.1"` vì schema không đổi. URL prefix giữ `/api/v1`.
+- **Request `/simulate`:**
+  - `RecurringFlow.category` thêm `"existing_debt"`.
+  - `FinancialProfile.income_stable_months` (`1..12 | null`), `FinancialProfile.spending_buffer_pct` (`0..50`, mặc định `0`).
+  - `PaymentTerms.credit_limit_vnd` (`>= 0 | null`).
+- **Response `/simulate`:**
+  - `SimulationResult.income_stop_date`, `SimulationResult.suggested_reserve_floor_vnd`.
+  - `PlanSimulationResult.max_debt_to_income_bps`, `PlanSimulationResult.runway_days_after_income_stop`.
+  - Phương án vượt hạn mức dùng `status = "not_applicable"` + `warnings` có sẵn; cảnh báo trả tối thiểu nằm trong `warnings`.
+- **Endpoint mới:** `POST /api/v1/credit-presets/vi-tra-sau` (`operation_id = build_vi_tra_sau_terms`): `ViTraSauPresetRequest` -> `ViTraSauPresetResult { request_id, contract_version, payment_terms, preset }`.
+- **Fixture mới:** [scenario_income_stops.json](../fixtures/api/scenario_income_stops.json), [scenario_vi_tra_sau_over_limit.json](../fixtures/api/scenario_vi_tra_sau_over_limit.json). 4 fixture `simulate_response` cũ chỉ đổi `contract_version` sang `"v0.2"`.
 
 ## 2. Danh sách Endpoint & Mã trạng thái
 
@@ -68,3 +86,5 @@ Các mã `error.code` chuẩn hóa:
 - Thiếu cấu hình key/model (`503`): [scenario_provider_unavailable.json](../fixtures/api/scenario_provider_unavailable.json)
 - Quá thời gian AI (`504`): [scenario_provider_timeout.json](../fixtures/api/scenario_provider_timeout.json)
 - What-if cần làm rõ: [scenario_what_if_clarification.json](../fixtures/api/scenario_what_if_clarification.json)
+- v0.2 thu nhập dừng + đường băng: [scenario_income_stops.json](../fixtures/api/scenario_income_stops.json)
+- v0.2 preset Ví Trả Sau + vượt hạn mức + DTI + buffer: [scenario_vi_tra_sau_over_limit.json](../fixtures/api/scenario_vi_tra_sau_over_limit.json)
