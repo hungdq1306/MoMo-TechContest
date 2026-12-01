@@ -26,7 +26,7 @@ Golden Case P0 (`B = 5.000.000`, `E = 3.200.000`, `I = 8.000.000`, `L_education 
 # Quy tắc tài chính & Golden Case — Cân Mua
 
 - **Owner:** Developer B
-- **Cập nhật lần cuối:** 2026-11-27
+- **Cập nhật lần cuối:** 2026-12-01
 - **Liên kết liên quan:** [apps/api/app/schemas/simulate.py](../apps/api/app/schemas/simulate.py) · [fixtures/finance/golden_case.json](../fixtures/finance/golden_case.json) · [fixtures/finance/edge_cases.json](../fixtures/finance/edge_cases.json)
 
 ## Bảng trạng thái triển khai
@@ -36,6 +36,7 @@ Golden Case P0 (`B = 5.000.000`, `E = 3.200.000`, `I = 8.000.000`, `L_education 
 | Đặc tả công thức, lịch ngày & Golden Case tính tay | `verified` | Tài liệu này & [golden_case.json](../fixtures/finance/golden_case.json) |
 | Ràng buộc schema & validate ranh giới input | `implemented` | [simulate.py](../apps/api/app/schemas/simulate.py) |
 | Engine tính toán thuần Python (`simulate_cashflow`) | `implemented` | [finance_engine.py](../apps/api/app/services/finance_engine.py) · test [test_finance_engine.py](../apps/api/tests/test_finance_engine.py) (golden + EC-01..EC-14) |
+| Quy tắc v0.2: DTI, thu nhập ổn định N tháng + đường băng, buffer chi tiêu, dự phòng gợi ý, hạn mức, preset Ví Trả Sau | `implemented` | Mục 5 bên dưới · [credit_presets.py](../apps/api/app/services/credit_presets.py) · test [test_contract_v02.py](../apps/api/tests/test_contract_v02.py) |
 
 ## 1. Quy tắc số học & Năm kịch bản
 
@@ -51,6 +52,22 @@ Golden Case P0 (`B = 5.000.000`, `E = 3.200.000`, `I = 8.000.000`, `L_education 
 - **Xử lý thiếu dữ liệu & điều khoản không hỗ trợ:**
   - Nếu `total_fee_vnd` hoặc `first_due_date` hoặc `fee_collection_mode` là `null` -> chỉ riêng phương án đó trả `status = "incomplete_terms"`, **tuyệt đối không coi `null` là `0`**. Các phương án khác đủ dữ liệu vẫn chạy bình thường.
   - Nếu `fee_collection_mode == "unsupported"` (ví dụ lãi dư nợ giảm dần, APR, trả trước một phần) -> trả `status = "unsupported_terms"`; không tự chế công thức lender. Người dùng có thể chủ động chọn nhập kịch bản giả định có gắn cờ `is_assumed_terms = true`.
+
+## 5. Quy tắc bổ sung contract v0.2 (xem [docs/15](15-contract-v0.2-proposal.md))
+
+Mọi trường mới đều tùy chọn; để mặc định thì kết quả số **giống hệt v0.1** (có test so sánh 120 input ngẫu nhiên).
+
+- **Phân loại dòng tiền cho DTI:**
+  - *Thu nhập:* `inflow` có `category = "income"` (định kỳ hoặc một lần).
+  - *Nợ:* `outflow` có `category = "existing_debt"` (định kỳ hoặc một lần), mọi `outflow` trong `existing_debt_events`, và mọi kỳ trả của phương án tín dụng (kể cả phí `upfront`). `cash_now` **không** tính là nợ.
+- **`max_debt_to_income_bps`:** với mỗi tháng dương lịch có thu nhập $> 0$: $\lfloor 	ext{nợ} 	imes 10000 / 	ext{thu nhập} floor$; lấy tháng cao nhất. Không tháng nào có thu nhập -> `null`. Nếu có tháng phải trả nợ mà thu nhập bằng 0, phương án có thêm cảnh báo.
+- **`income_stable_months = N`:** `income_stop_date = add_months_anchored(as_of_date, N)`. Mọi lần phát sinh của khoản **định kỳ** `inflow` + `income` vào ngày $\ge$ `income_stop_date` bị bỏ (thu nhập một lần và thu nhập `other` giữ nguyên). Horizon chung $= \max(	ext{horizon v0.1},\ 	ext{as\_of} + \min(12, N + 3)\ 	ext{tháng})$. Ngày `income_stop_date` luôn có mặt trong `daily_series`.
+- **`runway_days_after_income_stop`:** số ngày từ `income_stop_date` tới ngày đầu tiên ($\ge$ mốc) có `intraday_min < reserve_floor_vnd`; `null` nếu không thủng trong horizon. Nếu đã dưới dự phòng ngay tại mốc -> `0`.
+- **`spending_buffer_pct = X`:** mọi `outflow` có `category = "living_expense"` (định kỳ và một lần) đổi thành $\lceil a 	imes (100 + X) / 100 ceil$. Nợ, thu nhập và khoản khác không đổi.
+- **`suggested_reserve_floor_vnd`:** $3 	imes$ tổng số tiền tháng của các khoản **định kỳ** `outflow` loại `living_expense` (sau buffer) và `existing_debt` còn hiệu lực tại `as_of_date`. Chỉ là gợi ý; engine vẫn dùng `reserve_floor_vnd` người dùng nhập.
+- **`credit_limit_vnd = L`:** phương án tín dụng có $P + (F 	ext{ hoặc } 0) > L$ -> `status = "not_applicable"` + cảnh báo "Vượt hạn mức", không mô phỏng. Phí `null` mà $P \le L$ -> vẫn `incomplete_terms` (không kết luận khi chưa biết phí).
+- **Cảnh báo trả tối thiểu (`pay_later_1`):** nếu ngày đến hạn có `below_zero = true` (số dư không đủ trả hết) -> thêm cảnh báo về việc chỉ trả tối thiểu và phí chuyển kỳ.
+- **Preset Ví Trả Sau** (`POST /api/v1/credit-presets/vi-tra-sau`): phí tháng $= \lceil P 	imes 300 / 10000 ceil$; `installments_3` có $F = 3 	imes$ phí tháng, `installments_6` có $F = 6 	imes$ phí tháng, `pay_later_1` có $F = 0$; tất cả `spread_even`, `is_assumed_terms = true`. Kỳ đầu = `due_day` của tháng kế tiếp sau ngày mua (sao kê chốt ngày 01), clamp cuối tháng. Thiếu `due_day` -> `first_due_date = null` -> `/simulate` trả `incomplete_terms`. $P < 100.000$ -> 2 phương án trả góp `not_applicable`.
 
 ## 2. Quy tắc ngày, thứ tự sự kiện & Horizon chung
 

@@ -20,7 +20,9 @@ from app.schemas.budget import (
     SnapshotRevisions,
 )
 from app.schemas.common import ApiError, ApiErrorCode, ApiErrorDetail, EvidenceRef, EvidenceSource, FieldError, ProvenanceKind
+from app.schemas.credit_preset import CreditPresetInfo, ViTraSauPresetRequest, ViTraSauPresetResult
 from app.schemas.health import CapabilityStatus, HealthResponse
+from app.schemas.ingestion import ProductUrlRequest, ProductUrlResult
 from app.schemas.simulate import CashEvent, ConfirmedProduct, CreditOptionTerms, DailyBalancePoint, FinancialProfile, MonthlyCashSummary, PaymentTerms, PlanCode, PlanSimulationResult, RecurringFlow, ScheduledPayment, SimulateRequest, SimulationResult
 from app.schemas.what_if import ScenarioPatch, ScenarioPatchOperation, WhatIfRequest, WhatIfResult
 
@@ -40,6 +42,7 @@ __all__ = [
     "CategoryCheckStatus",
     "CategoryLedgerSummary",
     "ConfirmedProduct",
+    "CreditPresetInfo",
     "CreditOptionTerms",
     "DailyBalancePoint",
     "DailyLedgerTotal",
@@ -75,8 +78,8 @@ __all__ = [
     "SimulateRequest",
     "SimulationResult",
     "SnapshotRevisions",
+    "ViTraSauPresetRequest",
+    "ViTraSauPresetResult",
     "WhatIfRequest",
     "WhatIfResult",
 ]
-
-from app.schemas.ingestion import ProductUrlRequest, ProductUrlResult

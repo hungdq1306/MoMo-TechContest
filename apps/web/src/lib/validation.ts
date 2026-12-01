@@ -46,7 +46,7 @@ export interface RecurringFlowDraft {
   anchorDayText: string;
   startDate: string;
   endDate: string;
-  category: "income" | "living_expense" | "other";
+  category: "income" | "living_expense" | "existing_debt" | "other";
 }
 
 export interface CashEventDraft {
@@ -441,6 +441,7 @@ export function validateAndBuildFinancePayload(draft: Step3Draft): {
       recurring_flows: recurringFlows,
       one_off_events: oneOffEvents,
       existing_debt_events: existingDebtEvents,
+      spending_buffer_pct: 0,
     },
     paymentTerms: {
       purchase_date: draft.purchaseDate.trim(),

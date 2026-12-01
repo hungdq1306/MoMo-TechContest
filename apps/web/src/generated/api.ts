@@ -47,6 +47,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/credit-presets/vi-tra-sau": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dien san dieu khoan Vi Tra Sau cho 3 phuong an tin dung
+         * @description Thuan tinh toan theo bieu phi cong bo; khong goi AI, khong goi MoMo, khong fetch URL.
+         */
+        post: operations["build_vi_tra_sau_terms"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -481,6 +501,33 @@ export interface components {
             unsupported_reason?: string | null;
         };
         /**
+         * CreditPresetInfo
+         * @description Thong tin bieu phi da dung de dien san (de UI hien thi minh bach).
+         */
+        CreditPresetInfo: {
+            /**
+             * Fee Basis
+             * @default original_principal
+             * @constant
+             */
+            fee_basis: "original_principal";
+            /** Min Installment Amount Vnd */
+            min_installment_amount_vnd: number;
+            /**
+             * Monthly Fee Rate Bps
+             * @description Phi chuyen doi tra gop moi thang, basis point (300 = 3%).
+             */
+            monthly_fee_rate_bps: number;
+            /** Notes */
+            notes?: string[];
+            /**
+             * Preset Code
+             * @default momo_vi_tra_sau
+             * @constant
+             */
+            preset_code: "momo_vi_tra_sau";
+        };
+        /**
          * DailyBalancePoint
          * @description Diem du lieu dong tien theo ngay co su kien.
          */
@@ -655,6 +702,11 @@ export interface components {
             currency: "VND";
             /** Existing Debt Events */
             existing_debt_events?: components["schemas"]["CashEvent"][];
+            /**
+             * Income Stable Months
+             * @description v0.2: thu nhap chi chac chan trong N thang ke tu as_of_date. Neu co, engine gia dinh moi khoan dinh ky category=income (inflow) dung tu as_of_date + N thang va tinh duong bang.
+             */
+            income_stable_months?: number | null;
             /** Initial Balance Vnd */
             initial_balance_vnd: number;
             /** One Off Events */
@@ -663,6 +715,12 @@ export interface components {
             recurring_flows?: components["schemas"]["RecurringFlow"][];
             /** Reserve Floor Vnd */
             reserve_floor_vnd: number;
+            /**
+             * Spending Buffer Pct
+             * @description v0.2: cong them X% vao moi khoan chi category=living_expense de tinh phat sinh; lam tron len.
+             * @default 0
+             */
+            spending_buffer_pct: number;
         };
         /**
          * FollowUpQuestion
@@ -854,6 +912,11 @@ export interface components {
          * @description Dieu khoan mua sam gom ngay mua va cac phuong an tin dung.
          */
         PaymentTerms: {
+            /**
+             * Credit Limit Vnd
+             * @description v0.2: han muc tra sau con lai. Phuong an tin dung co gia + phi > han muc -> not_applicable. null = khong kiem tra.
+             */
+            credit_limit_vnd?: number | null;
             installments_3?: components["schemas"]["CreditOptionTerms"] | null;
             installments_6?: components["schemas"]["CreditOptionTerms"] | null;
             pay_later_1?: components["schemas"]["CreditOptionTerms"] | null;
@@ -889,6 +952,11 @@ export interface components {
              * @default false
              */
             is_assumed_terms: boolean;
+            /**
+             * Max Debt To Income Bps
+             * @description v0.2: ty le no/thu nhap cao nhat theo thang (basis point, 3513 = 35,13%). Chi xet thang co thu nhap > 0; null neu khong co thang nao co thu nhap hoac phuong an khong duoc mo phong.
+             */
+            max_debt_to_income_bps?: number | null;
             /** Min Balance Date */
             min_balance_date?: string | null;
             /** Min Balance Vnd */
@@ -902,6 +970,11 @@ export interface components {
             plan_code: components["schemas"]["PlanCode"];
             /** Plan Label */
             plan_label: string;
+            /**
+             * Runway Days After Income Stop
+             * @description v0.2: so ngay tu income_stop_date toi ngay dau tien so du duoi du phong. null = khong co income_stable_months, phuong an khong duoc mo phong, hoac khong thung trong khung mo phong.
+             */
+            runway_days_after_income_stop?: number | null;
             status: components["schemas"]["PlanStatus"];
             /** Total Cost Vnd */
             total_cost_vnd?: number | null;
@@ -1199,10 +1272,11 @@ export interface components {
             anchor_day: number;
             /**
              * Category
+             * @description v0.2: 'existing_debt' = khoan no dang tra gop hang thang (tinh vao DTI va du phong goi y).
              * @default income
              * @enum {string}
              */
-            category: "income" | "living_expense" | "other";
+            category: "income" | "living_expense" | "existing_debt" | "other";
             /**
              * Direction
              * @enum {string}
@@ -1305,10 +1379,10 @@ export interface components {
             assumptions?: string[];
             /**
              * Contract Version
-             * @default v0.1
+             * @default v0.2
              * @constant
              */
-            contract_version: "v0.1";
+            contract_version: "v0.2";
             /**
              * Currency
              * @default VND
@@ -1320,6 +1394,11 @@ export interface components {
              * Format: date-time
              */
             generated_at: string;
+            /**
+             * Income Stop Date
+             * @description v0.2: ngay thu nhap dinh ky duoc gia dinh dung (as_of_date + income_stable_months).
+             */
+            income_stop_date?: string | null;
             /** Input Revision */
             input_revision: number;
             /** Missing Fields */
@@ -1341,6 +1420,12 @@ export interface components {
              * Format: date
              */
             simulation_start_date: string;
+            /**
+             * Suggested Reserve Floor Vnd
+             * @description v0.2: goi y du phong = 3 x chi tieu thiet yeu hang thang (living_expense sau buffer + existing_debt dinh ky). Chi goi y; engine van dung reserve_floor_vnd nguoi dung nhap.
+             * @default 0
+             */
+            suggested_reserve_floor_vnd: number;
         };
         /**
          * SnapshotRevisions
@@ -1362,6 +1447,48 @@ export interface components {
              * @default 1
              */
             product_revision: number;
+        };
+        /**
+         * ViTraSauPresetRequest
+         * @description Dau vao de dien san dieu khoan Vi Tra Sau.
+         */
+        ViTraSauPresetRequest: {
+            /**
+             * Credit Limit Vnd
+             * @description Han muc tra sau con lai; chuyen tiep vao payment_terms.credit_limit_vnd.
+             */
+            credit_limit_vnd?: number | null;
+            /**
+             * Due Day
+             * @description Ngay den han thanh toan Vi Tra Sau do nguoi dung xem trong app MoMo. null -> cac phuong an thieu first_due_date va /simulate tra incomplete_terms (khong doan).
+             */
+            due_day?: number | null;
+            /**
+             * Price Vnd
+             * @description Gia thuc tra da xac nhan cua san pham.
+             */
+            price_vnd: number;
+            /**
+             * Purchase Date
+             * Format: date
+             */
+            purchase_date: string;
+        };
+        /**
+         * ViTraSauPresetResult
+         * @description Ket qua: PaymentTerms dien san (is_assumed_terms=true) + thong tin bieu phi.
+         */
+        ViTraSauPresetResult: {
+            /**
+             * Contract Version
+             * @default v0.2
+             * @constant
+             */
+            contract_version: "v0.2";
+            payment_terms: components["schemas"]["PaymentTerms"];
+            preset: components["schemas"]["CreditPresetInfo"];
+            /** Request Id */
+            request_id: string;
         };
         /**
          * WhatIfRequest
@@ -1555,6 +1682,84 @@ export interface operations {
             };
             /** @description Loi validate du lieu so, ngay hoac ngan sach */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    build_vi_tra_sau_terms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ViTraSauPresetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ViTraSauPresetResult"];
+                };
+            };
+            /** @description Khong tim thay tai nguyen */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload vuot gioi han 10 MiB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Loi validate ho so, ngay hoac dieu khoan */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Vuot gioi han tan suat xu ly */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Dich vu tam gian doan */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Qua thoi gian xu ly */
+            504: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,0 +1,1415 @@
+{
+  "fixture_id": "scenario_vi_tra_sau_over_limit",
+  "provenance": "test_fixture",
+  "description": "v0.2: dieu khoan dien san tu preset Vi Tra Sau (9.000.000, han muc 10.000.000); gop 6 ky 10.620.000 vuot han muc -> not_applicable. Co no gop xe (DTI) va buffer chi tieu 10%.",
+  "vi_tra_sau_preset_request": {
+    "price_vnd": 9000000,
+    "purchase_date": "2026-12-05",
+    "due_day": 10,
+    "credit_limit_vnd": 10000000
+  },
+  "vi_tra_sau_preset_response": {
+    "request_id": "req_fix_vts_preset_001",
+    "contract_version": "v0.2",
+    "payment_terms": {
+      "purchase_date": "2026-12-05",
+      "credit_limit_vnd": 10000000,
+      "pay_later_1": {
+        "plan_code": "pay_later_1",
+        "applicability": "applicable",
+        "term_months": 1,
+        "first_due_date": "2027-01-10",
+        "due_anchor_day": 10,
+        "total_fee_vnd": 0,
+        "fee_collection_mode": "spread_even",
+        "is_assumed_terms": true,
+        "unsupported_reason": null
+      },
+      "installments_3": {
+        "plan_code": "installments_3",
+        "applicability": "applicable",
+        "term_months": 3,
+        "first_due_date": "2027-01-10",
+        "due_anchor_day": 10,
+        "total_fee_vnd": 810000,
+        "fee_collection_mode": "spread_even",
+        "is_assumed_terms": true,
+        "unsupported_reason": null
+      },
+      "installments_6": {
+        "plan_code": "installments_6",
+        "applicability": "applicable",
+        "term_months": 6,
+        "first_due_date": "2027-01-10",
+        "due_anchor_day": 10,
+        "total_fee_vnd": 1620000,
+        "fee_collection_mode": "spread_even",
+        "is_assumed_terms": true,
+        "unsupported_reason": null
+      }
+    },
+    "preset": {
+      "preset_code": "momo_vi_tra_sau",
+      "monthly_fee_rate_bps": 300,
+      "fee_basis": "original_principal",
+      "min_installment_amount_vnd": 100000,
+      "notes": [
+        "Phi theo bieu phi Vi Tra Sau MoMo cong bo (3%/thang tren goc ban dau cho chuyen doi tra gop, 0% cho tra sau dung han); vui long doi chieu trong ung dung truoc khi quyet dinh.",
+        "Gia dinh: sao ke chot ngay 01 thang ke tiep sau ngay mua; ky tra dau tien la ngay den han cua sao ke do."
+      ]
+    }
+  },
+  "simulate_request": {
+    "input_revision": 1,
+    "profile": {
+      "as_of_date": "2026-12-01",
+      "initial_balance_vnd": 12000000,
+      "reserve_floor_vnd": 4000000,
+      "recurring_flows": [
+        {
+          "flow_id": "luong",
+          "label": "Luong",
+          "direction": "inflow",
+          "amount_vnd": 15000000,
+          "anchor_day": 5,
+          "start_date": "2026-12-01",
+          "end_date": null,
+          "category": "income"
+        },
+        {
+          "flow_id": "an_o",
+          "label": "An o sinh hoat",
+          "direction": "outflow",
+          "amount_vnd": 7000000,
+          "anchor_day": 10,
+          "start_date": "2026-12-01",
+          "end_date": null,
+          "category": "living_expense"
+        },
+        {
+          "flow_id": "gop_xe",
+          "label": "Gop xe may",
+          "direction": "outflow",
+          "amount_vnd": 2000000,
+          "anchor_day": 15,
+          "start_date": "2026-12-01",
+          "end_date": null,
+          "category": "existing_debt"
+        }
+      ],
+      "one_off_events": [],
+      "existing_debt_events": [],
+      "spending_buffer_pct": 10
+    },
+    "confirmed_product": {
+      "product_name": "Noi chien khong dau 5L",
+      "confirmed_price_vnd": 9000000,
+      "is_price_confirmed": true
+    },
+    "payment_terms": {
+      "purchase_date": "2026-12-05",
+      "credit_limit_vnd": 10000000,
+      "pay_later_1": {
+        "plan_code": "pay_later_1",
+        "applicability": "applicable",
+        "term_months": 1,
+        "first_due_date": "2027-01-10",
+        "due_anchor_day": 10,
+        "total_fee_vnd": 0,
+        "fee_collection_mode": "spread_even",
+        "is_assumed_terms": true,
+        "unsupported_reason": null
+      },
+      "installments_3": {
+        "plan_code": "installments_3",
+        "applicability": "applicable",
+        "term_months": 3,
+        "first_due_date": "2027-01-10",
+        "due_anchor_day": 10,
+        "total_fee_vnd": 810000,
+        "fee_collection_mode": "spread_even",
+        "is_assumed_terms": true,
+        "unsupported_reason": null
+      },
+      "installments_6": {
+        "plan_code": "installments_6",
+        "applicability": "applicable",
+        "term_months": 6,
+        "first_due_date": "2027-01-10",
+        "due_anchor_day": 10,
+        "total_fee_vnd": 1620000,
+        "fee_collection_mode": "spread_even",
+        "is_assumed_terms": true,
+        "unsupported_reason": null
+      }
+    }
+  },
+  "simulate_response": {
+    "request_id": "req_fix_vts_001",
+    "contract_version": "v0.2",
+    "input_revision": 1,
+    "overall_status": "ready",
+    "simulation_start_date": "2026-12-01",
+    "simulation_end_date": "2027-06-01",
+    "reserve_floor_vnd": 4000000,
+    "currency": "VND",
+    "plans": [
+      {
+        "plan_code": "no_purchase",
+        "plan_label": "Khong mua",
+        "status": "ready",
+        "is_assumed_terms": false,
+        "total_cost_vnd": 0,
+        "total_fee_vnd": 0,
+        "min_balance_vnd": 12000000,
+        "min_balance_date": "2026-12-01",
+        "ending_balance_vnd": 43800000,
+        "first_breach_date": null,
+        "first_negative_date": null,
+        "payment_schedule": [],
+        "daily_series": [
+          {
+            "date": "2026-12-01",
+            "opening_balance_vnd": 12000000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 12000000,
+            "intraday_min_balance_vnd": 12000000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2026-12-05",
+            "opening_balance_vnd": 12000000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 27000000,
+            "intraday_min_balance_vnd": 12000000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2026-12-10",
+            "opening_balance_vnd": 27000000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 7700000,
+            "closing_balance_vnd": 19300000,
+            "intraday_min_balance_vnd": 19300000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2026-12-15",
+            "opening_balance_vnd": 19300000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 2000000,
+            "closing_balance_vnd": 17300000,
+            "intraday_min_balance_vnd": 17300000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-01-05",
+            "opening_balance_vnd": 17300000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 32300000,
+            "intraday_min_balance_vnd": 17300000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-01-10",
+            "opening_balance_vnd": 32300000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 7700000,
+            "closing_balance_vnd": 24600000,
+            "intraday_min_balance_vnd": 24600000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-01-15",
+            "opening_balance_vnd": 24600000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 2000000,
+            "closing_balance_vnd": 22600000,
+            "intraday_min_balance_vnd": 22600000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-02-05",
+            "opening_balance_vnd": 22600000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 37600000,
+            "intraday_min_balance_vnd": 22600000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-02-10",
+            "opening_balance_vnd": 37600000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 7700000,
+            "closing_balance_vnd": 29900000,
+            "intraday_min_balance_vnd": 29900000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-02-15",
+            "opening_balance_vnd": 29900000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 2000000,
+            "closing_balance_vnd": 27900000,
+            "intraday_min_balance_vnd": 27900000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-03-05",
+            "opening_balance_vnd": 27900000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 42900000,
+            "intraday_min_balance_vnd": 27900000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-03-10",
+            "opening_balance_vnd": 42900000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 7700000,
+            "closing_balance_vnd": 35200000,
+            "intraday_min_balance_vnd": 35200000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-03-15",
+            "opening_balance_vnd": 35200000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 2000000,
+            "closing_balance_vnd": 33200000,
+            "intraday_min_balance_vnd": 33200000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-04-05",
+            "opening_balance_vnd": 33200000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 48200000,
+            "intraday_min_balance_vnd": 33200000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-04-10",
+            "opening_balance_vnd": 48200000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 7700000,
+            "closing_balance_vnd": 40500000,
+            "intraday_min_balance_vnd": 40500000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-04-15",
+            "opening_balance_vnd": 40500000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 2000000,
+            "closing_balance_vnd": 38500000,
+            "intraday_min_balance_vnd": 38500000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-05-05",
+            "opening_balance_vnd": 38500000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 53500000,
+            "intraday_min_balance_vnd": 38500000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-05-10",
+            "opening_balance_vnd": 53500000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 7700000,
+            "closing_balance_vnd": 45800000,
+            "intraday_min_balance_vnd": 45800000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-05-15",
+            "opening_balance_vnd": 45800000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 2000000,
+            "closing_balance_vnd": 43800000,
+            "intraday_min_balance_vnd": 43800000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-06-01",
+            "opening_balance_vnd": 43800000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 43800000,
+            "intraday_min_balance_vnd": 43800000,
+            "breached_reserve": false,
+            "below_zero": false
+          }
+        ],
+        "month_summaries": [
+          {
+            "month": "2026-12",
+            "opening_balance_vnd": 12000000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 9700000,
+            "closing_balance_vnd": 17300000,
+            "min_balance_vnd": 12000000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "month": "2027-01",
+            "opening_balance_vnd": 17300000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 9700000,
+            "closing_balance_vnd": 22600000,
+            "min_balance_vnd": 17300000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "month": "2027-02",
+            "opening_balance_vnd": 22600000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 9700000,
+            "closing_balance_vnd": 27900000,
+            "min_balance_vnd": 22600000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "month": "2027-03",
+            "opening_balance_vnd": 27900000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 9700000,
+            "closing_balance_vnd": 33200000,
+            "min_balance_vnd": 27900000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "month": "2027-04",
+            "opening_balance_vnd": 33200000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 9700000,
+            "closing_balance_vnd": 38500000,
+            "min_balance_vnd": 33200000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "month": "2027-05",
+            "opening_balance_vnd": 38500000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 9700000,
+            "closing_balance_vnd": 43800000,
+            "min_balance_vnd": 38500000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "month": "2027-06",
+            "opening_balance_vnd": 43800000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 43800000,
+            "min_balance_vnd": 43800000,
+            "breached_reserve": false,
+            "below_zero": false
+          }
+        ],
+        "missing_fields": [],
+        "assumptions": [],
+        "warnings": [],
+        "max_debt_to_income_bps": 1333,
+        "runway_days_after_income_stop": null
+      },
+      {
+        "plan_code": "cash_now",
+        "plan_label": "Tra thang ngay",
+        "status": "ready",
+        "is_assumed_terms": false,
+        "total_cost_vnd": 9000000,
+        "total_fee_vnd": 0,
+        "min_balance_vnd": 3000000,
+        "min_balance_date": "2026-12-05",
+        "ending_balance_vnd": 34800000,
+        "first_breach_date": "2026-12-05",
+        "first_negative_date": null,
+        "payment_schedule": [
+          {
+            "installment_number": 1,
+            "due_date": "2026-12-05",
+            "principal_vnd": 9000000,
+            "fee_vnd": 0,
+            "total_due_vnd": 9000000,
+            "label": "Tra thang"
+          }
+        ],
+        "daily_series": [
+          {
+            "date": "2026-12-01",
+            "opening_balance_vnd": 12000000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 12000000,
+            "intraday_min_balance_vnd": 12000000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2026-12-05",
+            "opening_balance_vnd": 12000000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 9000000,
+            "closing_balance_vnd": 18000000,
+            "intraday_min_balance_vnd": 3000000,
+            "breached_reserve": true,
+            "below_zero": false
+          },
+          {
+            "date": "2026-12-10",
+            "opening_balance_vnd": 18000000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 7700000,
+            "closing_balance_vnd": 10300000,
+            "intraday_min_balance_vnd": 10300000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2026-12-15",
+            "opening_balance_vnd": 10300000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 2000000,
+            "closing_balance_vnd": 8300000,
+            "intraday_min_balance_vnd": 8300000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-01-05",
+            "opening_balance_vnd": 8300000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 23300000,
+            "intraday_min_balance_vnd": 8300000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-01-10",
+            "opening_balance_vnd": 23300000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 7700000,
+            "closing_balance_vnd": 15600000,
+            "intraday_min_balance_vnd": 15600000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-01-15",
+            "opening_balance_vnd": 15600000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 2000000,
+            "closing_balance_vnd": 13600000,
+            "intraday_min_balance_vnd": 13600000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-02-05",
+            "opening_balance_vnd": 13600000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 28600000,
+            "intraday_min_balance_vnd": 13600000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-02-10",
+            "opening_balance_vnd": 28600000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 7700000,
+            "closing_balance_vnd": 20900000,
+            "intraday_min_balance_vnd": 20900000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-02-15",
+            "opening_balance_vnd": 20900000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 2000000,
+            "closing_balance_vnd": 18900000,
+            "intraday_min_balance_vnd": 18900000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-03-05",
+            "opening_balance_vnd": 18900000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 33900000,
+            "intraday_min_balance_vnd": 18900000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-03-10",
+            "opening_balance_vnd": 33900000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 7700000,
+            "closing_balance_vnd": 26200000,
+            "intraday_min_balance_vnd": 26200000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-03-15",
+            "opening_balance_vnd": 26200000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 2000000,
+            "closing_balance_vnd": 24200000,
+            "intraday_min_balance_vnd": 24200000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-04-05",
+            "opening_balance_vnd": 24200000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 39200000,
+            "intraday_min_balance_vnd": 24200000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-04-10",
+            "opening_balance_vnd": 39200000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 7700000,
+            "closing_balance_vnd": 31500000,
+            "intraday_min_balance_vnd": 31500000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-04-15",
+            "opening_balance_vnd": 31500000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 2000000,
+            "closing_balance_vnd": 29500000,
+            "intraday_min_balance_vnd": 29500000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-05-05",
+            "opening_balance_vnd": 29500000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 44500000,
+            "intraday_min_balance_vnd": 29500000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-05-10",
+            "opening_balance_vnd": 44500000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 7700000,
+            "closing_balance_vnd": 36800000,
+            "intraday_min_balance_vnd": 36800000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-05-15",
+            "opening_balance_vnd": 36800000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 2000000,
+            "closing_balance_vnd": 34800000,
+            "intraday_min_balance_vnd": 34800000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-06-01",
+            "opening_balance_vnd": 34800000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 34800000,
+            "intraday_min_balance_vnd": 34800000,
+            "breached_reserve": false,
+            "below_zero": false
+          }
+        ],
+        "month_summaries": [
+          {
+            "month": "2026-12",
+            "opening_balance_vnd": 12000000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 18700000,
+            "closing_balance_vnd": 8300000,
+            "min_balance_vnd": 3000000,
+            "breached_reserve": true,
+            "below_zero": false
+          },
+          {
+            "month": "2027-01",
+            "opening_balance_vnd": 8300000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 9700000,
+            "closing_balance_vnd": 13600000,
+            "min_balance_vnd": 8300000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "month": "2027-02",
+            "opening_balance_vnd": 13600000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 9700000,
+            "closing_balance_vnd": 18900000,
+            "min_balance_vnd": 13600000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "month": "2027-03",
+            "opening_balance_vnd": 18900000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 9700000,
+            "closing_balance_vnd": 24200000,
+            "min_balance_vnd": 18900000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "month": "2027-04",
+            "opening_balance_vnd": 24200000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 9700000,
+            "closing_balance_vnd": 29500000,
+            "min_balance_vnd": 24200000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "month": "2027-05",
+            "opening_balance_vnd": 29500000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 9700000,
+            "closing_balance_vnd": 34800000,
+            "min_balance_vnd": 29500000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "month": "2027-06",
+            "opening_balance_vnd": 34800000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 34800000,
+            "min_balance_vnd": 34800000,
+            "breached_reserve": false,
+            "below_zero": false
+          }
+        ],
+        "missing_fields": [],
+        "assumptions": [],
+        "warnings": [
+          "Cham duoi nguong du phong 4.000.000 VND tu ngay 2026-12-05."
+        ],
+        "max_debt_to_income_bps": 1333,
+        "runway_days_after_income_stop": null
+      },
+      {
+        "plan_code": "pay_later_1",
+        "plan_label": "Tra sau 1 ky",
+        "status": "ready",
+        "is_assumed_terms": true,
+        "total_cost_vnd": 9000000,
+        "total_fee_vnd": 0,
+        "min_balance_vnd": 12000000,
+        "min_balance_date": "2026-12-01",
+        "ending_balance_vnd": 34800000,
+        "first_breach_date": null,
+        "first_negative_date": null,
+        "payment_schedule": [
+          {
+            "installment_number": 1,
+            "due_date": "2027-01-10",
+            "principal_vnd": 9000000,
+            "fee_vnd": 0,
+            "total_due_vnd": 9000000,
+            "label": "Ky 1/1"
+          }
+        ],
+        "daily_series": [
+          {
+            "date": "2026-12-01",
+            "opening_balance_vnd": 12000000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 12000000,
+            "intraday_min_balance_vnd": 12000000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2026-12-05",
+            "opening_balance_vnd": 12000000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 27000000,
+            "intraday_min_balance_vnd": 12000000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2026-12-10",
+            "opening_balance_vnd": 27000000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 7700000,
+            "closing_balance_vnd": 19300000,
+            "intraday_min_balance_vnd": 19300000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2026-12-15",
+            "opening_balance_vnd": 19300000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 2000000,
+            "closing_balance_vnd": 17300000,
+            "intraday_min_balance_vnd": 17300000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-01-05",
+            "opening_balance_vnd": 17300000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 32300000,
+            "intraday_min_balance_vnd": 17300000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-01-10",
+            "opening_balance_vnd": 32300000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 16700000,
+            "closing_balance_vnd": 15600000,
+            "intraday_min_balance_vnd": 15600000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-01-15",
+            "opening_balance_vnd": 15600000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 2000000,
+            "closing_balance_vnd": 13600000,
+            "intraday_min_balance_vnd": 13600000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-02-05",
+            "opening_balance_vnd": 13600000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 28600000,
+            "intraday_min_balance_vnd": 13600000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-02-10",
+            "opening_balance_vnd": 28600000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 7700000,
+            "closing_balance_vnd": 20900000,
+            "intraday_min_balance_vnd": 20900000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-02-15",
+            "opening_balance_vnd": 20900000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 2000000,
+            "closing_balance_vnd": 18900000,
+            "intraday_min_balance_vnd": 18900000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-03-05",
+            "opening_balance_vnd": 18900000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 33900000,
+            "intraday_min_balance_vnd": 18900000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-03-10",
+            "opening_balance_vnd": 33900000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 7700000,
+            "closing_balance_vnd": 26200000,
+            "intraday_min_balance_vnd": 26200000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-03-15",
+            "opening_balance_vnd": 26200000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 2000000,
+            "closing_balance_vnd": 24200000,
+            "intraday_min_balance_vnd": 24200000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-04-05",
+            "opening_balance_vnd": 24200000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 39200000,
+            "intraday_min_balance_vnd": 24200000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-04-10",
+            "opening_balance_vnd": 39200000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 7700000,
+            "closing_balance_vnd": 31500000,
+            "intraday_min_balance_vnd": 31500000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-04-15",
+            "opening_balance_vnd": 31500000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 2000000,
+            "closing_balance_vnd": 29500000,
+            "intraday_min_balance_vnd": 29500000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-05-05",
+            "opening_balance_vnd": 29500000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 44500000,
+            "intraday_min_balance_vnd": 29500000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-05-10",
+            "opening_balance_vnd": 44500000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 7700000,
+            "closing_balance_vnd": 36800000,
+            "intraday_min_balance_vnd": 36800000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-05-15",
+            "opening_balance_vnd": 36800000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 2000000,
+            "closing_balance_vnd": 34800000,
+            "intraday_min_balance_vnd": 34800000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-06-01",
+            "opening_balance_vnd": 34800000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 34800000,
+            "intraday_min_balance_vnd": 34800000,
+            "breached_reserve": false,
+            "below_zero": false
+          }
+        ],
+        "month_summaries": [
+          {
+            "month": "2026-12",
+            "opening_balance_vnd": 12000000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 9700000,
+            "closing_balance_vnd": 17300000,
+            "min_balance_vnd": 12000000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "month": "2027-01",
+            "opening_balance_vnd": 17300000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 18700000,
+            "closing_balance_vnd": 13600000,
+            "min_balance_vnd": 13600000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "month": "2027-02",
+            "opening_balance_vnd": 13600000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 9700000,
+            "closing_balance_vnd": 18900000,
+            "min_balance_vnd": 13600000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "month": "2027-03",
+            "opening_balance_vnd": 18900000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 9700000,
+            "closing_balance_vnd": 24200000,
+            "min_balance_vnd": 18900000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "month": "2027-04",
+            "opening_balance_vnd": 24200000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 9700000,
+            "closing_balance_vnd": 29500000,
+            "min_balance_vnd": 24200000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "month": "2027-05",
+            "opening_balance_vnd": 29500000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 9700000,
+            "closing_balance_vnd": 34800000,
+            "min_balance_vnd": 29500000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "month": "2027-06",
+            "opening_balance_vnd": 34800000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 34800000,
+            "min_balance_vnd": 34800000,
+            "breached_reserve": false,
+            "below_zero": false
+          }
+        ],
+        "missing_fields": [],
+        "assumptions": [
+          "Dieu khoan la gia dinh do nguoi dung tu nhap, khong phai dieu khoan da xac minh tu ben cho vay.",
+          "Phi 0 VND duoc xac nhan ro rang (khac voi thieu phi)."
+        ],
+        "warnings": [],
+        "max_debt_to_income_bps": 7333,
+        "runway_days_after_income_stop": null
+      },
+      {
+        "plan_code": "installments_3",
+        "plan_label": "Tra gop 3 ky",
+        "status": "ready",
+        "is_assumed_terms": true,
+        "total_cost_vnd": 9810000,
+        "total_fee_vnd": 810000,
+        "min_balance_vnd": 12000000,
+        "min_balance_date": "2026-12-01",
+        "ending_balance_vnd": 33990000,
+        "first_breach_date": null,
+        "first_negative_date": null,
+        "payment_schedule": [
+          {
+            "installment_number": 1,
+            "due_date": "2027-01-10",
+            "principal_vnd": 3000000,
+            "fee_vnd": 270000,
+            "total_due_vnd": 3270000,
+            "label": "Ky 1/3"
+          },
+          {
+            "installment_number": 2,
+            "due_date": "2027-02-10",
+            "principal_vnd": 3000000,
+            "fee_vnd": 270000,
+            "total_due_vnd": 3270000,
+            "label": "Ky 2/3"
+          },
+          {
+            "installment_number": 3,
+            "due_date": "2027-03-10",
+            "principal_vnd": 3000000,
+            "fee_vnd": 270000,
+            "total_due_vnd": 3270000,
+            "label": "Ky 3/3"
+          }
+        ],
+        "daily_series": [
+          {
+            "date": "2026-12-01",
+            "opening_balance_vnd": 12000000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 12000000,
+            "intraday_min_balance_vnd": 12000000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2026-12-05",
+            "opening_balance_vnd": 12000000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 27000000,
+            "intraday_min_balance_vnd": 12000000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2026-12-10",
+            "opening_balance_vnd": 27000000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 7700000,
+            "closing_balance_vnd": 19300000,
+            "intraday_min_balance_vnd": 19300000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2026-12-15",
+            "opening_balance_vnd": 19300000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 2000000,
+            "closing_balance_vnd": 17300000,
+            "intraday_min_balance_vnd": 17300000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-01-05",
+            "opening_balance_vnd": 17300000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 32300000,
+            "intraday_min_balance_vnd": 17300000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-01-10",
+            "opening_balance_vnd": 32300000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 10970000,
+            "closing_balance_vnd": 21330000,
+            "intraday_min_balance_vnd": 21330000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-01-15",
+            "opening_balance_vnd": 21330000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 2000000,
+            "closing_balance_vnd": 19330000,
+            "intraday_min_balance_vnd": 19330000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-02-05",
+            "opening_balance_vnd": 19330000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 34330000,
+            "intraday_min_balance_vnd": 19330000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-02-10",
+            "opening_balance_vnd": 34330000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 10970000,
+            "closing_balance_vnd": 23360000,
+            "intraday_min_balance_vnd": 23360000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-02-15",
+            "opening_balance_vnd": 23360000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 2000000,
+            "closing_balance_vnd": 21360000,
+            "intraday_min_balance_vnd": 21360000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-03-05",
+            "opening_balance_vnd": 21360000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 36360000,
+            "intraday_min_balance_vnd": 21360000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-03-10",
+            "opening_balance_vnd": 36360000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 10970000,
+            "closing_balance_vnd": 25390000,
+            "intraday_min_balance_vnd": 25390000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-03-15",
+            "opening_balance_vnd": 25390000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 2000000,
+            "closing_balance_vnd": 23390000,
+            "intraday_min_balance_vnd": 23390000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-04-05",
+            "opening_balance_vnd": 23390000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 38390000,
+            "intraday_min_balance_vnd": 23390000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-04-10",
+            "opening_balance_vnd": 38390000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 7700000,
+            "closing_balance_vnd": 30690000,
+            "intraday_min_balance_vnd": 30690000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-04-15",
+            "opening_balance_vnd": 30690000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 2000000,
+            "closing_balance_vnd": 28690000,
+            "intraday_min_balance_vnd": 28690000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-05-05",
+            "opening_balance_vnd": 28690000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 43690000,
+            "intraday_min_balance_vnd": 28690000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-05-10",
+            "opening_balance_vnd": 43690000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 7700000,
+            "closing_balance_vnd": 35990000,
+            "intraday_min_balance_vnd": 35990000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-05-15",
+            "opening_balance_vnd": 35990000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 2000000,
+            "closing_balance_vnd": 33990000,
+            "intraday_min_balance_vnd": 33990000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "date": "2027-06-01",
+            "opening_balance_vnd": 33990000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 33990000,
+            "intraday_min_balance_vnd": 33990000,
+            "breached_reserve": false,
+            "below_zero": false
+          }
+        ],
+        "month_summaries": [
+          {
+            "month": "2026-12",
+            "opening_balance_vnd": 12000000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 9700000,
+            "closing_balance_vnd": 17300000,
+            "min_balance_vnd": 12000000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "month": "2027-01",
+            "opening_balance_vnd": 17300000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 12970000,
+            "closing_balance_vnd": 19330000,
+            "min_balance_vnd": 17300000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "month": "2027-02",
+            "opening_balance_vnd": 19330000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 12970000,
+            "closing_balance_vnd": 21360000,
+            "min_balance_vnd": 19330000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "month": "2027-03",
+            "opening_balance_vnd": 21360000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 12970000,
+            "closing_balance_vnd": 23390000,
+            "min_balance_vnd": 21360000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "month": "2027-04",
+            "opening_balance_vnd": 23390000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 9700000,
+            "closing_balance_vnd": 28690000,
+            "min_balance_vnd": 23390000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "month": "2027-05",
+            "opening_balance_vnd": 28690000,
+            "total_inflow_vnd": 15000000,
+            "total_outflow_vnd": 9700000,
+            "closing_balance_vnd": 33990000,
+            "min_balance_vnd": 28690000,
+            "breached_reserve": false,
+            "below_zero": false
+          },
+          {
+            "month": "2027-06",
+            "opening_balance_vnd": 33990000,
+            "total_inflow_vnd": 0,
+            "total_outflow_vnd": 0,
+            "closing_balance_vnd": 33990000,
+            "min_balance_vnd": 33990000,
+            "breached_reserve": false,
+            "below_zero": false
+          }
+        ],
+        "missing_fields": [],
+        "assumptions": [
+          "Dieu khoan la gia dinh do nguoi dung tu nhap, khong phai dieu khoan da xac minh tu ben cho vay."
+        ],
+        "warnings": [],
+        "max_debt_to_income_bps": 3513,
+        "runway_days_after_income_stop": null
+      },
+      {
+        "plan_code": "installments_6",
+        "plan_label": "Tra gop 6 ky",
+        "status": "not_applicable",
+        "is_assumed_terms": false,
+        "total_cost_vnd": null,
+        "total_fee_vnd": 1620000,
+        "min_balance_vnd": null,
+        "min_balance_date": null,
+        "ending_balance_vnd": null,
+        "first_breach_date": null,
+        "first_negative_date": null,
+        "payment_schedule": [],
+        "daily_series": [],
+        "month_summaries": [],
+        "missing_fields": [],
+        "assumptions": [],
+        "warnings": [
+          "Vuot han muc tra sau con lai (10.000.000 VND): gia + phi = 10.620.000 VND; khong mo phong phuong an nay."
+        ],
+        "max_debt_to_income_bps": null,
+        "runway_days_after_income_stop": null
+      }
+    ],
+    "assumptions": [
+      "Ket qua tinh tren du lieu do nguoi dung xac nhan; khong bao dam kha nang tra no.",
+      "Cac su kien cung ngay duoc xep theo thu tu bao thu: chi ra truoc, thu vao sau.",
+      "So du ban dau la so du dau ngay as_of_date; giao dich truoc as_of_date khong duoc tinh lai.",
+      "Chi tieu sinh hoat (living_expense) duoc cong them 10% de du phong phat sinh (lam tron len).",
+      "Han muc tra sau con lai 10.000.000 VND do nguoi dung nhap."
+    ],
+    "missing_fields": [],
+    "generated_at": "2026-12-01T09:00:00+07:00",
+    "income_stop_date": null,
+    "suggested_reserve_floor_vnd": 29100000
+  }
+}

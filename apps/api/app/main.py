@@ -14,7 +14,7 @@ from app.errors import (
     RequestIdMiddleware,
     register_exception_handlers,
 )
-from app.routes import analyze, budget, health, product_url, simulate, what_if
+from app.routes import analyze, budget, credit_presets, health, product_url, simulate, what_if
 from app.schemas.common import ApiError, ApiErrorCode
 from app.services.limits import AnalysisGuard
 
@@ -56,6 +56,7 @@ def create_app() -> FastAPI:
     app.include_router(product_url.router, prefix=API_V1_PREFIX)
     app.include_router(simulate.router, prefix=API_V1_PREFIX)
     app.include_router(what_if.router, prefix=API_V1_PREFIX)
+    app.include_router(credit_presets.router, prefix=API_V1_PREFIX)
 
     @app.api_route(
         "/api/{full_path:path}",

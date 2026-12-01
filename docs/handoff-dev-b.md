@@ -1,15 +1,15 @@
-# Bàn giao Backend P0 (Dev B) — Budget Summary & Purchase Check Engine
+# Bàn giao Backend P0 (Dev B) — Budget Summary, Purchase Check & Tương thích v0.2
 
-> **2026-12-01 · budget-first.v1 · ĐÃ PHÊ DUYỆT & TRIỂN KHAI P0.**
+> **2026-12-01 · budget-first.v1 · ĐÃ PHÊ DUYỆT, TRIỂN KHAI P0 & MERGE `feat/b-finance-engine` (`fc9ab43`).**
 
-[Đặc tả đầy đủ](15-product-realignment.md) · [Báo cáo kiểm chứng](14-verification.md)
+[Đặc tả P0 đầy đủ](15-product-realignment.md) · [Product URL](16-product-url-ingestion.md) · [Báo cáo kiểm chứng](14-verification.md)
 
-Phần Backend, Engine, Contract & Fixtures cho hướng P0 đã hoàn tất và đồng bộ với Frontend:
+Phần Backend, Engine, Contract & Fixtures cho hướng P0 (cùng phần mở rộng tương thích `simulate` v0.2 từ `feat/b-finance-engine`) đã được hợp nhất sạch sẽ:
 
-1. **Canonical DTOs (`apps/api/app/schemas/budget.py` & `__init__.py`):** Định nghĩa `LedgerEntry`, `MonthlyBudgetConfig`, `CategoryBudgetLimit`, `MonthCoverageInfo`, `SnapshotRevisions`, `BudgetSummaryRequest/Response`, `PurchaseCheckRequest/Response`, `PurchaseAdvice`; validate `MAX_LEDGER_ENTRIES_PER_REQUEST = 2000`, chống trùng `entry_id`, kiểm tra hướng khớp danh mục & giới hạn số nguyên `MAX_SAFE_INT_JS`.
-2. **Engine dùng chung (`apps/api/app/services/finance_engine.py`):** Thêm `_safe_add_vnd`, `_safe_sub_vnd`, `aggregate_monthly_ledger`, `summarize_monthly_budget`, `evaluate_purchase_check` (đồng nhất công thức `B - E`, `B - E - P`, `L - Ec - P`, xử lý `null` vs `0`, `0` vs `-1`, `already_recorded` theo `source_review_id`, `needs_price_confirmation`, coverage `unknown`/`partial`, gợi ý deterministic tiếng Việt không cần LLM). Giữ nguyên toàn bộ `simulate_cashflow` v0.1.
-3. **Routes & Contracts (`apps/api/app/routes/budget.py`, `main.py`):** Gắn `POST /api/v1/budget-summary` và `POST /api/v1/purchase-check`; đã chạy `python scripts/export_contracts.py` cập nhật [contracts/openapi.json](../contracts/openapi.json) và [apps/web/src/generated/api.ts](../apps/web/src/generated/api.ts).
-4. **Fixtures, Smoke & Tests (`fixtures/api/`, `scripts/`, `apps/api/tests/test_budget_ledger.py`):** Thêm [scenario_budget_summary_golden.json](../fixtures/api/scenario_budget_summary_golden.json) & [scenario_purchase_check_golden.json](../fixtures/api/scenario_purchase_check_golden.json), mở rộng `validate_fixtures.py` & `smoke.py`, test toàn diện trong `test_budget_ledger.py` + regression v0.1. Giữ `GeminiAnalyzer` làm đường tùy chọn (`/analyze`) và `/what-if` ở trạng thái `501`.
+1. **Canonical DTOs & Routes P0 (`apps/api/app/schemas/budget.py`, `routes/budget.py`):** `POST /api/v1/budget-summary` và `POST /api/v1/purchase-check` dùng chung `aggregate_monthly_ledger` trong `finance_engine.py`, validate 2.000 entries, chống trùng `entry_id`, `MAX_SAFE_INT_JS`, và sinh template gợi ý deterministic không cần LLM.
+2. **Product URL Acquisition (`apps/api/app/schemas/ingestion.py`, `routes/product_url.py`, `services/product_url.py`):** Tách acquisition có allowlist host khỏi `/analyze` (xem [16-product-url-ingestion.md](16-product-url-ingestion.md)).
+3. **Engine tương thích `simulate` v0.2 & Preset Ví Trả Sau (từ `fc9ab43` — hoãn UI sang P1):** Bổ sung `existing_debt`, `income_stable_months`, `spending_buffer_pct`, `credit_limit_vnd` vào `simulate` + route `POST /api/v1/credit-presets/vi-tra-sau` tại [credit_presets.py](../apps/api/app/routes/credit_presets.py). Theo [docs/15-product-realignment.md](15-product-realignment.md), luồng UI mặc định P0 giữ nguyên 5 tab thu/chi & ngân sách, **chưa** mở giao diện tín dụng/DTI/Ví Trả Sau.
+4. **Contracts, Fixtures & Tests:** Xuất lại [contracts/openapi.json](../contracts/openapi.json) và [apps/web/src/generated/api.ts](../apps/web/src/generated/api.ts) qua `python scripts/export_contracts.py`; bảo toàn đồng thời [test_budget_ledger.py](../apps/api/tests/test_budget_ledger.py), [test_product_url.py](../apps/api/tests/test_product_url.py) và [test_contract_v02.py](../apps/api/tests/test_contract_v02.py).
 
 ## Lấy thông tin sản phẩm bằng link
 

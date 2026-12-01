@@ -171,7 +171,7 @@
   },
   "simulate_response": {
     "request_id": "req_fix_sim_ready_001",
-    "contract_version": "v0.1",
+    "contract_version": "v0.2",
     "input_revision": 2,
     "overall_status": "ready",
     "simulation_start_date": "2027-01-01",

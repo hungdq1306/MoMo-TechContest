@@ -1,4 +1,4 @@
-"""DTO va rang buoc schema cho endpoint POST /api/v1/simulate."""
+"""DTO va rang buoc schema cho endpoint POST /api/v1/simulate (contract v0.2, xem docs/15)."""
 
 import calendar
 from datetime import date, datetime
@@ -18,6 +18,7 @@ from app.schemas.common import (
 MAX_RECURRING_FLOWS = 20
 MAX_ONE_OFF_AND_DEBT_EVENTS = 200
 MAX_HORIZON_MONTHS = 12
+MAX_SPENDING_BUFFER_PCT = 50
 
 
 def add_months_anchored(base_date: date, months: int, anchor_day: int | None = None) -> date:
@@ -79,7 +80,12 @@ class RecurringFlow(BaseModel):
     anchor_day: int = Field(ge=1, le=31)
     start_date: date
     end_date: date | None = None
-    category: Literal["income", "living_expense", "other"] = "income"
+    category: Literal["income", "living_expense", "existing_debt", "other"] = Field(
+        default="income",
+        description=(
+            "v0.2: 'existing_debt' = khoan no dang tra gop hang thang (tinh vao DTI va du phong goi y)."
+        ),
+    )
 
     @model_validator(mode="after")
     def validate_dates(self) -> "RecurringFlow":
@@ -100,6 +106,23 @@ class FinancialProfile(BaseModel):
     )
     one_off_events: list[CashEvent] = Field(default_factory=list)
     existing_debt_events: list[CashEvent] = Field(default_factory=list)
+    income_stable_months: int | None = Field(
+        default=None,
+        ge=1,
+        le=MAX_HORIZON_MONTHS,
+        description=(
+            "v0.2: thu nhap chi chac chan trong N thang ke tu as_of_date. Neu co, engine gia dinh moi "
+            "khoan dinh ky category=income (inflow) dung tu as_of_date + N thang va tinh duong bang."
+        ),
+    )
+    spending_buffer_pct: int = Field(
+        default=0,
+        ge=0,
+        le=MAX_SPENDING_BUFFER_PCT,
+        description=(
+            "v0.2: cong them X% vao moi khoan chi category=living_expense de tinh phat sinh; lam tron len."
+        ),
+    )
 
     @model_validator(mode="after")
     def validate_event_limits(self) -> "FinancialProfile":
@@ -136,6 +159,13 @@ class PaymentTerms(BaseModel):
     """Dieu khoan mua sam gom ngay mua va cac phuong an tin dung."""
 
     purchase_date: date
+    credit_limit_vnd: NonNegativeMoneyVnd | None = Field(
+        default=None,
+        description=(
+            "v0.2: han muc tra sau con lai. Phuong an tin dung co gia + phi > han muc -> not_applicable. "
+            "null = khong kiem tra."
+        ),
+    )
     pay_later_1: CreditOptionTerms | None = None
     installments_3: CreditOptionTerms | None = None
     installments_6: CreditOptionTerms | None = None
@@ -260,13 +290,29 @@ class PlanSimulationResult(BaseModel):
     missing_fields: list[str] = Field(default_factory=list)
     assumptions: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
+    max_debt_to_income_bps: int | None = Field(
+        default=None,
+        ge=0,
+        description=(
+            "v0.2: ty le no/thu nhap cao nhat theo thang (basis point, 3513 = 35,13%). Chi xet thang co "
+            "thu nhap > 0; null neu khong co thang nao co thu nhap hoac phuong an khong duoc mo phong."
+        ),
+    )
+    runway_days_after_income_stop: int | None = Field(
+        default=None,
+        ge=0,
+        description=(
+            "v0.2: so ngay tu income_stop_date toi ngay dau tien so du duoi du phong. null = khong co "
+            "income_stable_months, phuong an khong duoc mo phong, hoac khong thung trong khung mo phong."
+        ),
+    )
 
 
 class SimulationResult(BaseModel):
     """Ket qua mo phong tong hop cho ca 5 phuong an tren cung horizon."""
 
     request_id: str
-    contract_version: Literal["v0.1"] = "v0.1"
+    contract_version: Literal["v0.2"] = "v0.2"
     input_revision: int = Field(ge=1)
     overall_status: SimulationOverallStatus
     simulation_start_date: date
@@ -277,3 +323,14 @@ class SimulationResult(BaseModel):
     assumptions: list[str] = Field(default_factory=list)
     missing_fields: list[str] = Field(default_factory=list)
     generated_at: datetime
+    income_stop_date: date | None = Field(
+        default=None,
+        description="v0.2: ngay thu nhap dinh ky duoc gia dinh dung (as_of_date + income_stable_months).",
+    )
+    suggested_reserve_floor_vnd: NonNegativeMoneyVnd = Field(
+        default=0,
+        description=(
+            "v0.2: goi y du phong = 3 x chi tieu thiet yeu hang thang (living_expense sau buffer + "
+            "existing_debt dinh ky). Chi goi y; engine van dung reserve_floor_vnd nguoi dung nhap."
+        ),
+    )

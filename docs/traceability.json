@@ -419,16 +419,19 @@
     ],
     "new_runtime_interfaces": {
       "POST /api/v1/budget-summary": "implemented",
-      "POST /api/v1/purchase-check": "implemented"
+      "POST /api/v1/purchase-check": "implemented",
+      "POST /api/v1/product-url": "implemented_offline_dns_blocked_live",
+      "POST /api/v1/credit-presets/vi-tra-sau": "merged_backend_v02_ui_deferred_p1"
     },
     "deferred": [
       "default_credit_comparison_ui",
+      "vi_tra_sau_preset_ui",
       "daily_liquidity_forecast",
       "ai_freeform_what_if",
       "server_database_auth_sync",
       "yearly_reporting"
     ],
-    "checks_this_turn": "check_contracts, validate_fixtures, pytest (65 passed), typecheck, vitest (28 passed), pnpm build + purity scan, smoke.py, Chrome DevTools MCP QA mobile+desktop (no live Gemini key configured)"
+    "checks_this_turn": "Merged origin/feat/b-finance-engine (fc9ab43) with P0 + product-url: check_contracts, validate_fixtures (14 API + golden + 14 edge), pytest (131 passed), typecheck, vitest (8 files, 32 passed), pnpm build + purity scan, smoke.py"
   },
   "maintenance_cleanup": {
     "date": "2026-12-01",

@@ -7,6 +7,10 @@ Nguyen tac (docs/04-financial-rules.md):
 - Vi pham du phong khi balance < reserve_floor_vnd (dau <, khong phai <=).
 - null != 0: thieu phi / ngay den han / cach thu phi -> incomplete_terms cho rieng phuong an do.
 - Ham thuan: khong mutate payload dau vao.
+
+v0.2 (docs/15): no gop dinh ky + DTI, thu nhap on dinh N thang + duong bang, buffer chi tieu va
+du phong goi y, han muc tra sau + canh bao tra toi thieu. Request khong dung truong moi -> ket qua so
+giong het v0.1.
 """
 
 from __future__ import annotations
@@ -39,6 +43,7 @@ from app.schemas.simulate import (
     ScheduledPayment,
     SimulateRequest,
     SimulationResult,
+    MAX_HORIZON_MONTHS,
     add_months_anchored,
 )
 
@@ -46,6 +51,9 @@ from app.schemas.simulate import (
 BUSINESS_TZ = timezone(timedelta(hours=7), name="Asia/Ho_Chi_Minh")
 BASE_HORIZON_MONTHS = 6
 MAX_EXPANDED_EVENTS = 1_000
+POST_INCOME_STOP_MONTHS = 3
+SUGGESTED_RESERVE_MONTHS = 3
+BPS = 10_000
 
 PLAN_LABELS: dict[PlanCode, str] = {
     PlanCode.NO_PURCHASE: "Khong mua",
@@ -85,6 +93,7 @@ class _Flow:
     on: date
     inflow: int
     outflow: int
+    kind: str = "other"  # "income" | "debt" | "other" -> dung cho DTI (v0.2)
 
 
 def format_vnd(amount: int) -> str:
@@ -161,19 +170,45 @@ def _build_credit_schedule(
     return schedule
 
 
-def _expand_recurring(payload: SimulateRequest, start: date, end: date) -> list[_Flow]:
+def _buffered(amount: int, direction: str, category: str, buffer_pct: int) -> int:
+    """Cong buffer % cho khoan chi sinh hoat, lam tron len (than trong)."""
+    if buffer_pct and direction == "outflow" and category == "living_expense":
+        return -(-amount * (100 + buffer_pct) // 100)
+    return amount
+
+
+def _kind(direction: str, category: str, *, debt_list: bool = False) -> str:
+    if direction == "inflow" and category == "income":
+        return "income"
+    if direction == "outflow" and (debt_list or category == "existing_debt"):
+        return "debt"
+    return "other"
+
+
+def _expand_recurring(
+    payload: SimulateRequest,
+    start: date,
+    end: date,
+    *,
+    buffer_pct: int = 0,
+    income_stop: date | None = None,
+) -> list[_Flow]:
     flows: list[_Flow] = []
     for rf in payload.profile.recurring_flows:
         month_start = date(rf.start_date.year, rf.start_date.month, 1)
+        kind = _kind(rf.direction, rf.category)
+        amount = _buffered(rf.amount_vnd, rf.direction, rf.category, buffer_pct)
         k = 0
         while True:
             occurrence = add_months_anchored(month_start, k, anchor_day=rf.anchor_day)
             k += 1
             if occurrence > end or (rf.end_date is not None and occurrence > rf.end_date):
                 break
+            if kind == "income" and income_stop is not None and occurrence >= income_stop:
+                break
             if occurrence < rf.start_date or occurrence < start:
                 continue
-            flows.append(_flow(occurrence, rf.direction, rf.amount_vnd))
+            flows.append(_flow(occurrence, rf.direction, amount, kind))
             if len(flows) > MAX_EXPANDED_EVENTS:
                 raise SimulationLimitError(
                     "profile.recurring_flows",
@@ -182,10 +217,10 @@ def _expand_recurring(payload: SimulateRequest, start: date, end: date) -> list[
     return flows
 
 
-def _flow(on: date, direction: str, amount: int) -> _Flow:
+def _flow(on: date, direction: str, amount: int, kind: str = "other") -> _Flow:
     if direction == "inflow":
-        return _Flow(on=on, inflow=amount, outflow=0)
-    return _Flow(on=on, inflow=0, outflow=amount)
+        return _Flow(on=on, inflow=amount, outflow=0, kind=kind)
+    return _Flow(on=on, inflow=0, outflow=amount, kind=kind)
 
 
 @dataclass
@@ -206,6 +241,7 @@ def _run_ledger(
     end: date,
     initial_balance: int,
     reserve: int,
+    extra_days: tuple[date, ...] = (),
 ) -> _Ledger:
     by_day_in: dict[date, int] = defaultdict(int)
     by_day_out: dict[date, int] = defaultdict(int)
@@ -213,7 +249,9 @@ def _run_ledger(
         by_day_in[f.on] += f.inflow
         by_day_out[f.on] += f.outflow
 
-    days = sorted(set(by_day_in) | set(by_day_out) | {start, end})
+    days = sorted(
+        set(by_day_in) | set(by_day_out) | {start, end} | {d for d in extra_days if start <= d <= end}
+    )
 
     balance = initial_balance
     min_balance = initial_balance
@@ -327,6 +365,46 @@ def _plan_warnings(ledger: _Ledger, reserve: int) -> list[str]:
     return warnings
 
 
+def _max_dti_bps(flows: list[_Flow]) -> tuple[int | None, bool]:
+    """DTI cao nhat theo thang (basis point) tren cac thang co thu nhap > 0.
+
+    Tra them co bao: co thang phai tra no nhung khong co thu nhap.
+    """
+    income: dict[tuple[int, int], int] = defaultdict(int)
+    debt: dict[tuple[int, int], int] = defaultdict(int)
+    for f in flows:
+        key = (f.on.year, f.on.month)
+        if f.kind == "income":
+            income[key] += f.inflow
+        elif f.kind == "debt":
+            debt[key] += f.outflow
+    ratios = [debt.get(k, 0) * BPS // v for k, v in income.items() if v > 0]
+    debt_without_income = any(v > 0 and income.get(k, 0) == 0 for k, v in debt.items())
+    return (max(ratios) if ratios else None), debt_without_income
+
+
+def _runway_days(ledger: _Ledger, income_stop: date | None) -> int | None:
+    if income_stop is None:
+        return None
+    for point in ledger.daily:
+        if point.date >= income_stop and point.breached_reserve:
+            return (point.date - income_stop).days
+    return None
+
+
+def _suggested_reserve(payload: SimulateRequest) -> int:
+    """3 x chi tieu thiet yeu/thang: living_expense (sau buffer) + existing_debt dinh ky con hieu luc."""
+    profile = payload.profile
+    monthly = 0
+    for rf in profile.recurring_flows:
+        if rf.direction != "outflow" or rf.category not in ("living_expense", "existing_debt"):
+            continue
+        if rf.end_date is not None and rf.end_date < profile.as_of_date:
+            continue
+        monthly += _buffered(rf.amount_vnd, rf.direction, rf.category, profile.spending_buffer_pct)
+    return SUGGESTED_RESERVE_MONTHS * monthly
+
+
 def simulate_cashflow(
     payload: SimulateRequest,
     request_id: str,
@@ -383,6 +461,16 @@ def simulate_cashflow(
             )
             continue
 
+        credit_limit = payload.payment_terms.credit_limit_vnd
+        if credit_limit is not None and price + (terms.total_fee_vnd or 0) > credit_limit:
+            statuses[code] = PlanStatus.NOT_APPLICABLE
+            plan_fee[code] = terms.total_fee_vnd
+            plan_warnings[code].append(
+                f"Vuot han muc tra sau con lai ({format_vnd(credit_limit)} VND): gia + phi = "
+                f"{format_vnd(price + (terms.total_fee_vnd or 0))} VND; khong mo phong phuong an nay."
+            )
+            continue
+
         plan_assumed[code] = terms.is_assumed_terms
         if terms.is_assumed_terms:
             plan_assumptions[code].append(
@@ -427,17 +515,38 @@ def simulate_cashflow(
     for code, status in statuses.items():
         if status == PlanStatus.READY and schedules.get(code):
             end = max(end, max(p.due_date for p in schedules[code]))
+    income_stop: date | None = None
+    if profile.income_stable_months is not None:
+        income_stop = add_months_anchored(start, profile.income_stable_months)
+        observe_until = add_months_anchored(
+            start,
+            min(MAX_HORIZON_MONTHS, profile.income_stable_months + POST_INCOME_STOP_MONTHS),
+        )
+        end = max(end, observe_until)
 
     # --- 3. Dong tien nen (khong gom mon moi) ---
-    base_flows = _expand_recurring(payload, start, end)
+    buffer_pct = profile.spending_buffer_pct
+    base_flows = _expand_recurring(
+        payload, start, end, buffer_pct=buffer_pct, income_stop=income_stop
+    )
     dropped_after_horizon = 0
-    for ev in [*profile.one_off_events, *profile.existing_debt_events]:
+    for ev, is_debt_list in [
+        *((e, False) for e in profile.one_off_events),
+        *((e, True) for e in profile.existing_debt_events),
+    ]:
         if ev.event_date < start:
             continue
         if ev.event_date > end:
             dropped_after_horizon += 1
             continue
-        base_flows.append(_flow(ev.event_date, ev.direction, ev.amount_vnd))
+        base_flows.append(
+            _flow(
+                ev.event_date,
+                ev.direction,
+                _buffered(ev.amount_vnd, ev.direction, ev.category, buffer_pct),
+                _kind(ev.direction, ev.category, debt_list=is_debt_list),
+            )
+        )
     max_schedule_len = max((len(s) for s in schedules.values()), default=0)
     if len(base_flows) + max_schedule_len > MAX_EXPANDED_EVENTS:
         raise SimulationLimitError(
@@ -468,8 +577,9 @@ def simulate_cashflow(
             continue
 
         schedule = schedules[code]
+        schedule_kind = "debt" if code in CREDIT_PLANS else "other"
         flows = base_flows + [
-            _Flow(on=p.due_date, inflow=0, outflow=p.total_due_vnd)
+            _Flow(on=p.due_date, inflow=0, outflow=p.total_due_vnd, kind=schedule_kind)
             for p in schedule
             if p.total_due_vnd > 0
         ]
@@ -479,9 +589,24 @@ def simulate_cashflow(
             end=end,
             initial_balance=profile.initial_balance_vnd,
             reserve=reserve,
+            extra_days=(income_stop,) if income_stop else (),
         )
         total_cost = sum(p.total_due_vnd for p in schedule)
         total_fee = sum(p.fee_vnd for p in schedule)
+        dti_bps, debt_without_income = _max_dti_bps(flows)
+        extra_warnings: list[str] = []
+        if debt_without_income:
+            extra_warnings.append(
+                "Co thang phai tra no nhung khong co thu nhap dinh ky trong khung mo phong."
+            )
+        if code == PlanCode.PAY_LATER_1:
+            due = next(p.due_date for p in schedule if p.installment_number == 1)
+            point = next((d for d in ledger.daily if d.date == due), None)
+            if point is not None and point.below_zero:
+                extra_warnings.append(
+                    f"So du du kien khong du tra het vao ngay den han {due.isoformat()}. Neu chi tra "
+                    "toi thieu, phan con lai se bi chuyen ky va chiu phi theo bieu phi cua nha cung cap."
+                )
         plans.append(
             PlanSimulationResult(
                 **base_kwargs,
@@ -495,7 +620,9 @@ def simulate_cashflow(
                 payment_schedule=schedule,
                 daily_series=ledger.daily,
                 month_summaries=ledger.months,
-                warnings=[*plan_warnings[code], *_plan_warnings(ledger, reserve)],
+                warnings=[*plan_warnings[code], *_plan_warnings(ledger, reserve), *extra_warnings],
+                max_debt_to_income_bps=dti_bps,
+                runway_days_after_income_stop=_runway_days(ledger, income_stop),
             )
         )
 
@@ -509,6 +636,19 @@ def simulate_cashflow(
         overall = SimulationOverallStatus.READY
 
     assumptions = [ASSUMPTION_USER_DATA, ASSUMPTION_SAME_DAY, ASSUMPTION_BALANCE_START]
+    if buffer_pct:
+        assumptions.append(
+            f"Chi tieu sinh hoat (living_expense) duoc cong them {buffer_pct}% de du phong phat sinh (lam tron len)."
+        )
+    if income_stop is not None:
+        assumptions.append(
+            f"Gia dinh than trong: thu nhap dinh ky (category=income) dung tu ngay {income_stop.isoformat()} "
+            f"va bang 0 sau moc nay; khung mo phong quan sat {(end - income_stop).days} ngay sau moc."
+        )
+    if payload.payment_terms.credit_limit_vnd is not None:
+        assumptions.append(
+            f"Han muc tra sau con lai {format_vnd(payload.payment_terms.credit_limit_vnd)} VND do nguoi dung nhap."
+        )
     if dropped_after_horizon:
         assumptions.append(
             f"{dropped_after_horizon} su kien sau ngay {end.isoformat()} nam ngoai khung mo phong va khong duoc tinh."
@@ -525,6 +665,8 @@ def simulate_cashflow(
         assumptions=assumptions,
         missing_fields=[m for code in CREDIT_PLANS for m in plan_missing[code]],
         generated_at=generated_at or datetime.now(BUSINESS_TZ),
+        income_stop_date=income_stop,
+        suggested_reserve_floor_vnd=_suggested_reserve(payload),
     )
 
 

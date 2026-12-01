@@ -16,6 +16,8 @@ import json
 from pathlib import Path
 from pydantic import ValidationError
 from app.schemas import (
+    ViTraSauPresetRequest,
+    ViTraSauPresetResult,
     AnalysisResult,
     ApiError,
     BudgetSummaryRequest,
@@ -64,6 +66,14 @@ for fp in api_fixtures:
         WhatIfResult.model_validate(data["what_if_response"])
     if "error_response" in data:
         ApiError.model_validate(data["error_response"])
+    if "vi_tra_sau_preset_request" in data:
+        ViTraSauPresetRequest.model_validate(data["vi_tra_sau_preset_request"])
+    if "vi_tra_sau_preset_response" in data:
+        preset = ViTraSauPresetResult.model_validate(data["vi_tra_sau_preset_response"])
+        if "simulate_request" in data:
+            assert data["simulate_request"]["payment_terms"] == preset.payment_terms.model_dump(mode="json"), (
+                f"{fp.name}: simulate_request.payment_terms phai trung voi preset response"
+            )
     if "invalid_analyze_request" in data:
         try:
             ProductInput.model_validate(data["invalid_analyze_request"])
