@@ -8,10 +8,12 @@ interface DemoPersonaPanelProps {
   ledgerIsEmpty: boolean;
   onLoad: (personaId: string) => void;
   onExit: () => void;
+  onReset?: () => void;
+  onNavigate?: (tab: "ledger" | "calendar" | "budget") => void;
 }
 
 /** Hồ sơ mẫu cho giám khảo: nạp dữ liệu đầu vào, mọi kết quả vẫn do backend thật tính. */
-export function DemoPersonaPanel({ active, ledgerIsEmpty, onLoad, onExit }: DemoPersonaPanelProps) {
+export function DemoPersonaPanel({ active, ledgerIsEmpty, onLoad, onExit, onReset, onNavigate }: DemoPersonaPanelProps) {
   const [open, setOpen] = useState<boolean>(ledgerIsEmpty && active === null);
 
   return (
@@ -27,6 +29,19 @@ export function DemoPersonaPanel({ active, ledgerIsEmpty, onLoad, onExit }: Demo
             {active.asOfDate && <> · ngày giả lập {formatDateVi(active.asOfDate)}</>}
             <span className="block text-[11px] text-violet-800">
               Dữ liệu mẫu chỉ nằm trong phiên này, không ghi đè sổ thật đã lưu. Mọi kết quả vẫn do máy chủ tính thật.
+            </span>
+            <span className="block text-[11px] text-violet-800">
+              Sửa được hồ sơ: thêm/sửa/xóa khoản ở{" "}
+              {onNavigate ? (
+                <>
+                  <button type="button" onClick={() => onNavigate("ledger")} className="font-semibold underline">Thu/chi</button>,{" "}
+                  <button type="button" onClick={() => onNavigate("calendar")} className="font-semibold underline">Lịch</button>,{" "}
+                  <button type="button" onClick={() => onNavigate("budget")} className="font-semibold underline">Ngân sách</button>
+                </>
+              ) : (
+                "Thu/chi, Lịch, Ngân sách"
+              )}
+              ; sửa “Tiền đang có” = đổi tiền đầu tháng. Chỉnh sửa được giữ khi tua ngày giả lập.
             </span>
           </p>
         ) : (
@@ -45,6 +60,15 @@ export function DemoPersonaPanel({ active, ledgerIsEmpty, onLoad, onExit }: Demo
           >
             {open ? "Ẩn danh sách" : active ? "Đổi hồ sơ" : "Chọn hồ sơ"}
           </button>
+          {active && onReset && (
+            <button
+              type="button"
+              onClick={onReset}
+              className="rounded-xl border border-violet-300 bg-white px-3 py-1.5 text-xs font-semibold text-violet-900 hover:bg-violet-100"
+            >
+              Khôi phục hồ sơ gốc
+            </button>
+          )}
           {active && (
             <button
               type="button"

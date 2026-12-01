@@ -43,7 +43,20 @@ import {
   type LegacyMigrationCandidate,
 } from "../../lib/ledgerStorage";
 import { parseVndInput } from "../../lib/money";
-import { buildPersona, DEMO_PERSONAS } from "../../demo/personas";
+import {
+  buildPersona,
+  daysInMonthIso,
+  DEMO_PERSONAS,
+  formatThousands,
+} from "../../demo/personas";
+
+/** Thu − chi của tháng `month` tới hết ngày `asOf` (rỗng = cả tháng) — dùng để suy tiền đang có của hồ sơ mẫu. */
+function demoNetUpTo(entries: LedgerEntry[], month: string, asOf: string): number {
+  return entries.reduce((acc, e) => {
+    if (!e.occurred_on.startsWith(month) || (asOf && e.occurred_on > asOf)) return acc;
+    return acc + (e.direction === "inflow" ? e.amount_vnd : -e.amount_vnd);
+  }, 0);
+}
 import { isValidHttpUrl } from "../../lib/validation";
 
 const DEFAULT_MONTH_COVERAGE: MonthCoverageInfo = {
@@ -164,6 +177,11 @@ export function useCanMuaApp() {
   const [demoPersona, setDemoPersona] = useState<ActiveDemoPersona | null>(null);
   /** Sau khi đổi ngày giả lập: tự chạy lại Cân mua khi state đã cập nhật (debounce khi kéo thanh ngày). */
   const autoCheckAfterDateRef = useRef<boolean>(false);
+  /** Bản làm việc của hồ sơ mẫu: các khoản sau ngày giả lập được cất riêng để tua ngày không mất chỉnh sửa. */
+  const demoFutureEntriesRef = useRef<LedgerEntry[]>([]);
+  /** Tiền đầu tháng của hồ sơ mẫu (null = không khai tiền, tính trên ngân sách). */
+  const demoOpeningCashRef = useRef<number | null>(null);
+  const demoMonthRef = useRef<string>("");
   const demoActiveRef = useRef<boolean>(false);
   demoActiveRef.current = demoPersona !== null;
   const [legacyDismissed, setLegacyDismissed] = useState<boolean>(false);
@@ -702,6 +720,16 @@ export function useCanMuaApp() {
     (updater: (prev: PurchaseCheckDraft) => PurchaseCheckDraft) => {
       setPurchaseDraft((prev) => {
         const next = updater(prev);
+        if (demoActiveRef.current && next.cashOnHandText !== prev.cashOnHandText) {
+          const parsedCash = parseVndInput(next.cashOnHandText ?? "");
+          if (!parsedCash.error) {
+            demoOpeningCashRef.current =
+              parsedCash.value === null
+                ? null
+                : parsedCash.value -
+                  demoNetUpTo(latestStateRef.current.entries, demoMonthRef.current, next.simulatedAsOf ?? "");
+          }
+        }
         if (next.productName !== prev.productName || next.variant !== prev.variant || next.priceText !== prev.priceText) {
           return { ...next, isPriceConfirmed: false };
         }
@@ -1386,6 +1414,15 @@ export function useCanMuaApp() {
     if (!persona) return;
     const month = getCurrentMonthVnIso();
     const built = buildPersona(persona, month, day);
+    if (!keepProduct) {
+      const full = buildPersona(persona, month, daysInMonthIso(month));
+      const asOf = built.asOfDate;
+      demoFutureEntriesRef.current = asOf
+        ? full.entries.filter((e) => e.occurred_on.startsWith(month) && e.occurred_on > asOf)
+        : [];
+      demoOpeningCashRef.current = persona.timing.opening_cash_vnd;
+      demoMonthRef.current = month;
+    }
     summarySeqRef.current += 1;
     summaryControllerRef.current?.abort();
     checkSeqRef.current += 1;
@@ -1452,8 +1489,55 @@ export function useCanMuaApp() {
     (dateIso: string) => {
       autoCheckAfterDateRef.current = true;
       if (demoPersona) {
-        const day = dateIso && isValidDateIso(dateIso) ? Number(dateIso.slice(8, 10)) : demoPersona.defaultDay;
-        applyDemoPersona(demoPersona.id, day, true);
+        const persona = DEMO_PERSONAS.find((p) => p.id === demoPersona.id);
+        if (!persona) return;
+        const month = demoMonthRef.current || activeMonth;
+        const day =
+          dateIso && isValidDateIso(dateIso) && dateIso.startsWith(month)
+            ? Number(dateIso.slice(8, 10))
+            : demoPersona.defaultDay;
+        const at = buildPersona(persona, month, day); // chỉ lấy ngày giả lập + kỳ lương tương ứng
+        const asOf = at.asOfDate;
+        const all = [...latestStateRef.current.entries, ...demoFutureEntriesRef.current];
+        const isAfter = (e: LedgerEntry) =>
+          asOf !== null && e.occurred_on.startsWith(month) && e.occurred_on > asOf;
+        demoFutureEntriesRef.current = all.filter(isAfter);
+        const visible = all.filter((e) => !isAfter(e));
+        const daysWithEntries = all
+          .filter((e) => e.occurred_on.startsWith(month))
+          .map((e) => Number(e.occurred_on.slice(8, 10)));
+        summarySeqRef.current += 1;
+        summaryControllerRef.current?.abort();
+        checkSeqRef.current += 1;
+        checkControllerRef.current?.abort();
+        setDemoPersona((prev) =>
+          prev
+            ? {
+                ...prev,
+                asOfDate: asOf,
+                lastEntryDay: daysWithEntries.length ? Math.max(...daysWithEntries) : null,
+              }
+            : prev
+        );
+        setLedgerState((prev) => ({
+          ...prev,
+          entries: visible,
+          revisions: {
+            ...prev.revisions,
+            ledger_revision: prev.revisions.ledger_revision + 1,
+            product_revision: prev.revisions.product_revision + 1,
+          },
+        }));
+        setPurchaseDraft((prev) => ({
+          ...prev,
+          nextPayday: at.draft.nextPayday,
+          simulatedAsOf: at.draft.simulatedAsOf,
+        }));
+        setCheckResult(null);
+        setCheckError(null);
+        setCheckStale(false);
+        setSummaryResult(null);
+        setSummaryStale(true);
         return;
       }
       updatePurchaseDraft((prev) => ({
@@ -1462,14 +1546,29 @@ export function useCanMuaApp() {
         nextPayday: prev.nextPayday && dateIso && prev.nextPayday <= dateIso ? "" : prev.nextPayday,
       }));
     },
-    [applyDemoPersona, demoPersona, updatePurchaseDraft]
+    [activeMonth, demoPersona, updatePurchaseDraft]
   );
+
+  /** Khôi phục hồ sơ mẫu về dữ liệu gốc (bỏ mọi chỉnh sửa trong phiên). */
+  const resetDemoPersona = useCallback(() => {
+    if (demoPersona) applyDemoPersona(demoPersona.id, null, false);
+  }, [applyDemoPersona, demoPersona]);
+
+  // Hồ sơ mẫu: tiền đang có = tiền đầu tháng + thu − chi tới ngày giả lập, tự cập nhật khi sửa sổ.
+  useEffect(() => {
+    if (!demoPersona || demoOpeningCashRef.current === null) return;
+    const cash = demoOpeningCashRef.current + demoNetUpTo(ledgerState.entries, demoMonthRef.current, purchaseDraft.simulatedAsOf ?? "");
+    const text = formatThousands(Math.max(0, cash));
+    setPurchaseDraft((prev) => (prev.cashOnHandText === text ? prev : { ...prev, cashOnHandText: text }));
+  }, [demoPersona, ledgerState.entries, purchaseDraft.simulatedAsOf]);
 
   const exitDemoPersona = useCallback(() => {
     summarySeqRef.current += 1;
     checkSeqRef.current += 1;
     setDemoPersona(null);
     demoActiveRef.current = false;
+    demoFutureEntriesRef.current = [];
+    demoOpeningCashRef.current = null;
     skipNextPersistRef.current = true;
     setActiveMonth(getCurrentMonthVnIso());
     setLedgerState((prev) => {
@@ -1503,6 +1602,7 @@ export function useCanMuaApp() {
     demoPersona,
     loadDemoPersona,
     exitDemoPersona,
+    resetDemoPersona,
     changeSimulatedDate,
     runtimeConfig,
     isMockDev,
@@ -1510,7 +1610,8 @@ export function useCanMuaApp() {
     setActiveTab,
     activeMonth,
     selectMonth,
-    todayVn: getTodayVnIso(),
+    todayVn:
+      demoPersona && purchaseDraft.simulatedAsOf ? purchaseDraft.simulatedAsOf : getTodayVnIso(),
     ledgerState,
     entriesInActiveMonth,
     currentBudget,

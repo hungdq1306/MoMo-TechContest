@@ -147,6 +147,8 @@ export default function App() {
           ledgerIsEmpty={app.ledgerState.entries.length === 0}
           onLoad={app.loadDemoPersona}
           onExit={app.exitDemoPersona}
+          onReset={app.resetDemoPersona}
+          onNavigate={app.setActiveTab}
         />
 
         {app.activeTab === "ledger" && (
