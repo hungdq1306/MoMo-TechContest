@@ -1003,7 +1003,8 @@ def evaluate_purchase_timing(
             continue
         if month_start <= e.occurred_on < next_month_start:
             if e.category_id in FIXED_MONTHLY_CATEGORIES:
-                this_month_fixed[e.category_id] += e.amount_vnd
+                if e.occurred_on <= as_of:  # khoan tra sau ngay danh gia chua duoc coi la da tra
+                    this_month_fixed[e.category_id] += e.amount_vnd
             elif e.category_id in ESSENTIAL_DAILY_CATEGORIES and observe_from <= e.occurred_on <= as_of:
                 this_month_essential = _safe_add_vnd(this_month_essential, e.amount_vnd, "entries")
         elif prev_month_start <= e.occurred_on < month_start:

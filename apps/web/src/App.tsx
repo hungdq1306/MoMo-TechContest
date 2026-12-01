@@ -213,6 +213,8 @@ export default function App() {
             onStartNewReview={app.startNewPurchaseReview}
             onQuickSetTotalBudget={app.setMonthTotalBudget}
             onNavigateTab={app.setActiveTab}
+            onChangeSimulatedDate={app.changeSimulatedDate}
+            demoPersona={app.demoPersona}
           />
         )}
 

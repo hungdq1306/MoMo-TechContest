@@ -129,3 +129,11 @@ def test_route_returns_timing_block():
     resp = TestClient(create_app()).post("/api/v1/purchase-check", json=body)
     assert resp.status_code == 200, resp.text
     assert resp.json()["timing"]["status"] == "comfortable"
+
+
+def test_fixed_bill_paid_after_as_of_is_still_reserved():
+    prev = [_entry(20, 5, "housing", 4_000_000, month="2026-11")]
+    later_rent = [_entry(31, 15, "housing", 4_000_000)]  # tra ngay 15, danh gia ngay 10
+    t = evaluate_purchase_check(_req([*TEN_DAYS_FOOD, *prev, *later_rent],
+                                     timing={"as_of_date": "2026-12-10", "cash_on_hand_vnd": 9_000_000}), "r").timing
+    assert [(b.category_id, b.amount_vnd) for b in t.fixed_bills] == [("housing", 4_000_000)]

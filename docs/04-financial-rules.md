@@ -80,7 +80,8 @@ Mục tiêu: đầu tháng nhiều tiền nhưng còn cả tháng phải chi thi
 - **Điểm xuất phát:** `cash_on_hand_vnd` nếu có (`basis = cash_on_hand`), không thì ngân sách còn lại `B − E` (`basis = budget`, không phải số dư thật), không có cả hai → `insufficient_data`.
 - `available_before = start − total_reserve`; `available_after = available_before − P` (P = 0 nếu món đã ghi sổ).
 - **Trạng thái:** `available_after < 0` → `eats_into_essentials`; `< 3 × daily` → `tight`; còn lại `comfortable`.
-- Ví dụ khóa bằng test (tháng 12/2026): Nam ngày 3 có 14.700.000 nhưng phải giữ ≈ 4,2tr tiền ăn 29 ngày + 4,7tr tiền nhà/điện/internet chưa trả → dư thật 2.650.000 sau khi mua tai nghe 3tr; Nam ngày 27 chỉ còn 6.300.000 nhưng chỉ giữ ≈ 740k cho 5 ngày → dư thật 2.559.260.
+- Ví dụ khóa bằng test (tháng 12/2026, hồ sơ Nam tua ngày): ngày 3 có 14.400.000 nhưng phải giữ 150.000 × 29 ngày + 4.700.000 tiền nhà/điện/internet chưa trả = 9.050.000 → dư thật 2.350.000 sau khi mua tai nghe 3tr; ngày 27 chỉ còn 6.300.000 nhưng chỉ giữ ≈ 740k cho 5 ngày → dư thật 2.559.260.
+- **Khoản cố định đã trả** chỉ tính khi ngày trả ≤ `as_of` (tua ngày về trước ngày trả tiền nhà thì tiền nhà lại được giữ).
 
 ## 2. Quy tắc ngày, thứ tự sự kiện & Horizon chung
 

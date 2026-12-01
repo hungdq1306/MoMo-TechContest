@@ -87,6 +87,10 @@ export interface ActiveDemoPersona {
   name: string;
   role: string;
   asOfDate: string | null;
+  /** Ngày giả lập mặc định của hồ sơ (để nút "Về ngày mặc định"). */
+  defaultDay: number | null;
+  /** Ngày cuối có khoản ghi trong sổ mẫu (tua quá ngày này thì sổ không có chi tiêu mới). */
+  lastEntryDay: number | null;
 }
 
 function createFreshReviewId(): string {
@@ -158,6 +162,8 @@ export function useCanMuaApp() {
   );
   const [storageNotice, setStorageNotice] = useState<string | null>(null);
   const [demoPersona, setDemoPersona] = useState<ActiveDemoPersona | null>(null);
+  /** Sau khi đổi ngày giả lập: tự chạy lại Cân mua khi state đã cập nhật (debounce khi kéo thanh ngày). */
+  const autoCheckAfterDateRef = useRef<boolean>(false);
   const demoActiveRef = useRef<boolean>(false);
   demoActiveRef.current = demoPersona !== null;
   const [legacyDismissed, setLegacyDismissed] = useState<boolean>(false);
@@ -922,10 +928,13 @@ export function useCanMuaApp() {
 
     // Chỉ gửi tháng đang cân nhắc + tháng trước (đủ cho ước tính chi thiết yếu), tránh chạm cap 2.000 entry.
     const prevMonthForCheck = shiftMonthIso(activeMonth, -1);
+    const simulatedAsOf = purchaseDraft.simulatedAsOf || "";
     const entriesForCheck = ledgerState.entries.filter(
       (e) =>
-        e.occurred_on.startsWith(activeMonth) ||
-        e.occurred_on.startsWith(prevMonthForCheck)
+        (e.occurred_on.startsWith(activeMonth) ||
+          e.occurred_on.startsWith(prevMonthForCheck)) &&
+        // Giả lập ngày: khoản ghi sau ngày đó chưa xảy ra tại thời điểm đánh giá.
+        (!simulatedAsOf || e.occurred_on <= simulatedAsOf)
     );
 
     const alreadyRecordedInEntries = ledgerState.entries.some(
@@ -1370,16 +1379,25 @@ export function useCanMuaApp() {
     e.occurred_on.startsWith(`${activeMonth}-`)
   );
 
-  const loadDemoPersona = useCallback((personaId: string) => {
+  /** Nạp (hoặc tua ngày) hồ sơ mẫu. keepProduct: giữ món hàng người dùng đang cân khi chỉ đổi ngày. */
+  const applyDemoPersona = useCallback(
+    (personaId: string, day: number | null, keepProduct: boolean) => {
     const persona = DEMO_PERSONAS.find((p) => p.id === personaId);
     if (!persona) return;
     const month = getCurrentMonthVnIso();
-    const built = buildPersona(persona, month);
+    const built = buildPersona(persona, month, day);
     summarySeqRef.current += 1;
     summaryControllerRef.current?.abort();
     checkSeqRef.current += 1;
     checkControllerRef.current?.abort();
-    setDemoPersona({ id: persona.id, name: persona.name, role: persona.role, asOfDate: built.asOfDate });
+    setDemoPersona({
+      id: persona.id,
+      name: persona.name,
+      role: persona.role,
+      asOfDate: built.asOfDate,
+      defaultDay: persona.as_of_day,
+      lastEntryDay: built.lastEntryDay,
+    });
     demoActiveRef.current = true;
     setActiveMonth(month);
     setLedgerState((prev) => ({
@@ -1393,21 +1411,59 @@ export function useCanMuaApp() {
       budgetsByMonth: built.budget ? { [month]: built.budget } : {},
       coveragesByMonth: { [month]: built.coverage },
     }));
-    setPurchaseDraft({
-      ...createFreshPurchaseDraft(),
-      ...built.draft,
-      isPriceConfirmed: true,
-    });
+    if (keepProduct) {
+      // Chỉ đổi ngày: giữ món đang cân, cập nhật tiền đang có / ngày lương / ngày giả lập theo sổ tại ngày mới.
+      setPurchaseDraft((prev) => ({
+        ...prev,
+        cashOnHandText: built.draft.cashOnHandText,
+        nextPayday: built.draft.nextPayday,
+        simulatedAsOf: built.draft.simulatedAsOf,
+      }));
+    } else {
+      setPurchaseDraft({
+        ...createFreshPurchaseDraft(),
+        ...built.draft,
+        isPriceConfirmed: true,
+      });
+      setAiAnalysis(null);
+      setAiError(null);
+      setActiveTab("purchase");
+    }
     setPurchaseFieldErrors({});
-    setAiAnalysis(null);
-    setAiError(null);
     setCheckResult(null);
     setCheckError(null);
     setCheckStale(false);
     setSummaryResult(null);
     setSummaryStale(true);
-    setActiveTab("purchase");
-  }, []);
+    },
+    []
+  );
+
+  const loadDemoPersona = useCallback(
+    (personaId: string) => applyDemoPersona(personaId, null, false),
+    [applyDemoPersona]
+  );
+
+  /**
+   * Đổi ngày giả lập. Hồ sơ mẫu: tua cả sổ/tiền đang có tới ngày mới.
+   * Sổ thật: chỉ đổi ngày đánh giá (rỗng = hôm nay), các khoản sau ngày đó không được tính.
+   */
+  const changeSimulatedDate = useCallback(
+    (dateIso: string) => {
+      autoCheckAfterDateRef.current = true;
+      if (demoPersona) {
+        const day = dateIso && isValidDateIso(dateIso) ? Number(dateIso.slice(8, 10)) : demoPersona.defaultDay;
+        applyDemoPersona(demoPersona.id, day, true);
+        return;
+      }
+      updatePurchaseDraft((prev) => ({
+        ...prev,
+        simulatedAsOf: dateIso,
+        nextPayday: prev.nextPayday && dateIso && prev.nextPayday <= dateIso ? "" : prev.nextPayday,
+      }));
+    },
+    [applyDemoPersona, demoPersona, updatePurchaseDraft]
+  );
 
   const exitDemoPersona = useCallback(() => {
     summarySeqRef.current += 1;
@@ -1434,10 +1490,20 @@ export function useCanMuaApp() {
     setSummaryStale(true);
   }, []);
 
+  useEffect(() => {
+    if (!autoCheckAfterDateRef.current || checkPending) return;
+    const timer = setTimeout(() => {
+      autoCheckAfterDateRef.current = false;
+      void submitPurchaseCheck();
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [submitPurchaseCheck, checkPending]);
+
   return {
     demoPersona,
     loadDemoPersona,
     exitDemoPersona,
+    changeSimulatedDate,
     runtimeConfig,
     isMockDev,
     activeTab,

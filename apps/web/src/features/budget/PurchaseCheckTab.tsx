@@ -21,7 +21,7 @@ import { StatusBadge } from "../../components/StatusBadge";
 import { EXPENSE_CATEGORIES, getCategoryMeta } from "../../lib/categories";
 import { formatDateVi, formatMonthVi } from "../../lib/dates";
 import { formatVnd, parseVndInput } from "../../lib/money";
-import type { AppRequestError, PurchaseCheckDraft } from "./useCanMuaApp";
+import type { ActiveDemoPersona, AppRequestError, PurchaseCheckDraft } from "./useCanMuaApp";
 import { ProductUrlCapture } from "./ProductUrlCapture";
 
 interface PurchaseCheckTabProps {
@@ -58,6 +58,9 @@ interface PurchaseCheckTabProps {
   onStartNewReview: () => void;
   onQuickSetTotalBudget: (month: string, totalLimitVnd: number | null) => void;
   onNavigateTab: (tab: "ledger" | "calendar" | "purchase" | "reports" | "budget") => void;
+  /** Đổi ngày giả lập (hồ sơ mẫu: tua cả sổ; sổ thật: đổi ngày đánh giá, rỗng = hôm nay). */
+  onChangeSimulatedDate?: (dateIso: string) => void;
+  demoPersona?: ActiveDemoPersona | null;
 }
 
 type PurchaseTiming = NonNullable<PurchaseCheckResponse["timing"]>;
@@ -134,6 +137,90 @@ function TimingResultCard({ timing }: { timing: PurchaseTiming }) {
   );
 }
 
+function SimulatedDateControl({
+  activeMonth,
+  todayVn,
+  value,
+  demoPersona,
+  onChange,
+}: {
+  activeMonth: string;
+  todayVn: string;
+  value: string;
+  demoPersona: ActiveDemoPersona | null;
+  onChange: (dateIso: string) => void;
+}) {
+  const daysInMonth = new Date(
+    Date.UTC(Number(activeMonth.slice(0, 4)), Number(activeMonth.slice(5, 7)), 0)
+  ).getUTCDate();
+  const toIso = (day: number) => `${activeMonth}-${String(Math.min(Math.max(day, 1), daysInMonth)).padStart(2, "0")}`;
+  const effective = value || (todayVn.startsWith(activeMonth) ? todayVn : toIso(1));
+  const currentDay = Number(effective.slice(8, 10));
+  const quickDays: Array<[string, number]> = [
+    ["Đầu tháng", 3],
+    ["Giữa tháng", 15],
+    ["Cuối tháng", daysInMonth - 3],
+  ];
+  return (
+    <div className="rounded-lg border border-violet-200 bg-white/80 p-3 space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label htmlFor="pc-sim-day" className="text-xs font-semibold text-slate-800">
+          {demoPersona ? "Ngày giả lập (hồ sơ mẫu)" : "Đánh giá vào ngày"}:{" "}
+          <span className="text-sm font-bold text-violet-800">{formatDateVi(effective)}</span>
+          {!value && !demoPersona && <span className="ml-1 font-normal text-slate-500">(hôm nay)</span>}
+        </label>
+        <div className="flex flex-wrap gap-1.5">
+          {quickDays.map(([label, day]) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => onChange(toIso(day))}
+              className={`rounded-lg border px-2 py-1 text-[11px] font-semibold ${
+                currentDay === Math.min(day, daysInMonth)
+                  ? "border-violet-600 bg-violet-600 text-white"
+                  : "border-violet-200 bg-white text-violet-900 hover:bg-violet-50"
+              }`}
+            >
+              {label} ({Math.min(day, daysInMonth)})
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => onChange("")}
+            className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            {demoPersona ? "Về ngày mặc định" : "Hôm nay"}
+          </button>
+        </div>
+      </div>
+      <input
+        id="pc-sim-day"
+        type="range"
+        min={1}
+        max={daysInMonth}
+        step={1}
+        value={currentDay}
+        onChange={(e) => onChange(toIso(Number(e.target.value)))}
+        className="w-full accent-violet-700"
+        aria-valuetext={formatDateVi(effective)}
+      />
+      <div className="flex justify-between text-[10px] text-slate-500">
+        <span>01</span>
+        <span>{daysInMonth}</span>
+      </div>
+      <p className="text-[11px] text-slate-600">
+        {demoPersona
+          ? "Kéo để tua cả tháng: sổ chỉ gồm các khoản tới ngày đã chọn, tiền đang có tự tính lại, qua ngày lương thì giữ tiền tới kỳ lương sau."
+          : "Các khoản ghi sau ngày đã chọn không được tính. Tiền đang có giữ nguyên số bạn nhập."}
+        {demoPersona?.lastEntryDay !== null &&
+          demoPersona?.lastEntryDay !== undefined &&
+          currentDay > demoPersona.lastEntryDay &&
+          ` Sổ mẫu chỉ có dữ liệu tới ngày ${demoPersona.lastEntryDay}, sau đó coi như chưa chi thêm.`}
+      </p>
+    </div>
+  );
+}
+
 function getStatusBadgeMeta(status: PurchaseCheckResponse["status"]): {
   tone: "neutral" | "info" | "success" | "warning" | "danger";
   label: string;
@@ -181,6 +268,8 @@ export function PurchaseCheckTab({
   onStartNewReview,
   onQuickSetTotalBudget,
   onNavigateTab,
+  onChangeSimulatedDate,
+  demoPersona = null,
 }: PurchaseCheckTabProps) {
   const [aiExpanded, setAiExpanded] = useState<boolean>(false);
   const [quickBudgetText, setQuickBudgetText] = useState<string>("");
@@ -773,18 +862,20 @@ export function PurchaseCheckTab({
           </div>
 
           <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-bold text-slate-900">Cân nhắc theo thời điểm (tùy chọn)</p>
-              {draft.simulatedAsOf && (
-                <span className="rounded-full bg-violet-100 px-2.5 py-0.5 text-[11px] font-semibold text-violet-900">
-                  Ngày giả lập (hồ sơ mẫu): {formatDateVi(draft.simulatedAsOf)}
-                </span>
-              )}
-            </div>
+            <p className="text-sm font-bold text-slate-900">Cân nhắc theo thời điểm (tùy chọn)</p>
             <p className="text-xs text-slate-600">
               Đầu tháng nhiều tiền nhưng còn cả tháng phải ăn uống; sát ngày lương thì chỉ cần giữ vài ngày.
               App giữ lại tiền thiết yếu cho những ngày còn lại rồi mới tính phần dư thật.
             </p>
+            {onChangeSimulatedDate && (
+              <SimulatedDateControl
+                activeMonth={activeMonth}
+                todayVn={todayVn}
+                value={draft.simulatedAsOf ?? ""}
+                demoPersona={demoPersona}
+                onChange={onChangeSimulatedDate}
+              />
+            )}
             <div className="grid gap-3 sm:grid-cols-3">
               <label className="text-xs font-semibold text-slate-700">
                 Tiền đang có (VND)
