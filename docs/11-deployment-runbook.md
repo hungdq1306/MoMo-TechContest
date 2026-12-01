@@ -8,6 +8,53 @@ Hạ tầng giữ kiến trúc container duy nhất (`Dockerfile` + `render.yaml
 
 ---
 
+## Kiểm tra mức sẵn sàng deploy — 2026-12-01
+
+Kiểm tra trực tiếp trên `main`, commit `ab20ed4`, working tree sạch trước kiểm tra. Kết luận: **P0 đủ điều kiện đưa lên staging để dùng thử; chưa nghiệm thu production hoặc AI live**. Lần kiểm tra này chỉ cập nhật runbook, không push hoặc tạo dịch vụ hosting.
+
+### Kết quả chạy lại
+
+- `python scripts/doctor.py --role all --stage m0`: đạt; key/model Gemini chưa cấu hình. Đây là kiểm tra M0, không phải gate AI live.
+- `python scripts/check_contracts.py`: OpenAPI và TypeScript generated khớp source.
+- `python scripts/validate_fixtures.py`: đạt toàn bộ fixtures, gồm 14 financial edge cases.
+- `uv run --directory apps/api pytest`: **131 passed**.
+- `pnpm typecheck`, `pnpm --filter @can-mua/web test`, `pnpm build`: đạt; **32 tests / 8 files**. JS chính 760,62 KB, gzip 219,10 KB; có cảnh báo chunk >500 KB, cần cân nhắc lazy-load chart/tab nếu tải đầu chậm trên điện thoại.
+- `python scripts/smoke.py`: đạt API tính toán, ngân sách, cân mua, JSON 404 và static SPA.
+- Chạy lại smoke với `APP_ENV=production`, `STAGE=mvp`: đạt phần không cần AI; `/analyze` trả đúng **503 PROVIDER_NOT_CONFIGURED**, `/what-if` trả **501**, không fallback fixture.
+- Quét bundle build không thấy nhãn `DỮ LIỆU MẪU PHÁT TRIỂN`, `fixture-placeholder` hoặc ID `scenario_ready_within_reserve`. Đây là kiểm tra theo chuỗi, không thay thế kiểm tra toàn bộ bundle hoặc browser QA.
+- `docker info`: không kết nối được `dockerDesktopLinuxEngine`; **chưa build/chạy image Linux thực tế**. Không coi local Python + Vite build là bằng chứng container hoạt động.
+
+### Các giới hạn phải giữ rõ khi dùng thử
+
+1. **AI chưa kiểm chứng live:** cần nhập `GEMINI_API_KEY` trong Render Dashboard và xác minh `AI_MODEL` bằng một request mới. Model trong Blueprint hiện là `gemini-3.5-flash-lite`, chỉ là cấu hình đã có, chưa xác minh khả dụng trong đợt kiểm tra này. `ai_status=ready` chỉ kiểm tra có chuỗi key/model, không chứng minh provider có quota hoặc gọi thành công.
+2. **Capability what-if báo sai khi bật AI:** `routes/health.py` dùng `is_mvp and settings.ai_configured` cho `what_if_live`, nhưng `routes/what_if.py` luôn trả 501. Cần sửa capability trước khi công bố what-if. Không sửa stub thành 200 giả; P0 hiện không phụ thuộc tính năng này.
+3. **Sổ thu/chi lưu ở trình duyệt:** `can_mua_ledger_v1` trong localStorage; chưa có tài khoản, database, backup hoặc đồng bộ thiết bị. Mỗi người có thể mở URL dùng riêng; đổi origin/trình duyệt/thiết bị không tự mang theo sổ cũ, xóa dữ liệu trình duyệt có thể mất sổ.
+4. **URL ingestion chưa nghiệm thu live:** adapter có allowlist Nhã Nam và test offline; xem `16-product-url-ingestion.md`. Không quảng bá hỗ trợ mọi link, Shopee hoặc đã có ảnh/AI live. Quy định URL trong AGENTS.md được cung cấp vẫn hạn chế proxy URL; tài liệu 16 ghi nhận yêu cầu mở rộng trước đó. Cần thống nhất lại quy ước trước khi mở rộng capability này.
+5. **Chưa đo tải hoặc QA trình duyệt trong đợt này:** test frontend chạy jsdom. Rate limit và concurrency nằm trong một process; giữ một worker/instance theo cấu hình hiện tại, chưa chứng minh đáp ứng lượng người dùng lớn.
+6. `scripts/smoke.py` vẫn chấp nhận thiếu key và 501 what-if, kể cả khi dùng `--base-url`; smoke xanh **không phải** nghiệm thu đủ AI/production. Phần kiểm tra static phụ thuộc việc máy chạy script có `apps/web/dist`; cần mở trang public trực tiếp khi nghiệm thu.
+
+### Phương án đề xuất và plugin
+
+**Render Web Service dùng Dockerfile hiện có** là phương án ít thay đổi nhất: một origin phục vụ React/Vite và FastAPI, frontend gọi `/api/v1`; không cần bổ sung CORS, database hoặc worker cho P0. `render.yaml` đã khai báo Singapore, `STAGE=mvp`, health check, secret nhập riêng và giới hạn AI. Blueprint đặt `APP_ENV=staging`, phù hợp đợt dùng thử đầu; không coi đây là production.
+
+- **Render:** đã cài và gọi được API liệt kê workspace; chưa chọn workspace. Có workspace `My Workspace`; cần người dùng xác định workspace đích trước khi thao tác tài nguyên. Không cần cài lại plugin.
+- **GitHub:** đã cài; remote repo là `https://github.com/hungdq1306/MoMo-TechContest`. Chưa xác minh quyền Render đọc repo hoặc commit remote mới nhất.
+- **Vercel:** chưa cài tại thời điểm kiểm tra, chỉ cần nếu chọn phương án frontend riêng. Khi tách cần build tại monorepo root, output `apps/web/dist`, proxy/rewrite `/api/*` đến Render trước SPA fallback; nếu gọi API khác origin trực tiếp phải bổ sung CORS allowlist. Backend hiện chưa có CORS middleware, Vite dev proxy không hoạt động trong production.
+- Không cần Neon/Postgres, Redis hoặc plugin AI Gateway để đưa P0 hiện tại lên staging. Plugin hỗ trợ thao tác tài khoản, không phải dependency để người khác mở website.
+
+Tham khảo đã đối chiếu: [Render Docker](https://render.com/docs/docker), [Render Free](https://render.com/docs/free), [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite). Render Free ngủ sau 15 phút không có traffic, khởi động lại có thể mất khoảng một phút; phù hợp demo/dùng thử, không dùng làm cam kết uptime production.
+
+### Thứ tự hoàn tất trước khi chia sẻ URL
+
+1. Bật Docker Desktop/Linux engine rồi build và chạy image theo mục 2; truyền rõ `STAGE=mvp` khi chạy local image vì Dockerfile không đặt STAGE. Kiểm tra API, static assets và đường dẫn SPA.
+2. Chốt workspace Render, kiểm tra nhánh/commit trên GitHub, dùng Blueprint đã có. Nhập secret trên Dashboard, không gửi hoặc lưu key trong repo/frontend.
+3. Deploy staging; kiểm tra `/health` có `stage=mvp`, mở `/`, xác nhận assets tải được và API sai đường dẫn trả JSON 404.
+4. Chạy `python scripts/smoke.py --base-url https://<service>.onrender.com`; kiểm chứng riêng `/analyze` bằng sản phẩm mới, key/model/quota thật và đường lỗi timeout/quota. Không cần AI để thử phần nhập tay P0.
+5. QA thực tế trên desktop/điện thoại: thêm/sửa/xóa thu chi, reload giữ sổ, ngân sách và báo cáo, cân mua nhập tay, xác nhận mua không ghi trùng; thử mất mạng và API lỗi. Thử link Nhã Nam riêng nếu muốn đưa tính năng đó vào demo.
+6. Chỉ chia sẻ dưới nhãn staging/dùng thử khi các kiểm tra tương ứng đã đạt; ghi rõ dữ liệu cục bộ và các capability chưa nghiệm thu.
+
+---
+
 ## Tham chiếu v0.1 còn phục vụ tương thích và vận hành
 
 > Nội dung dưới bảo toàn từ lúc khảo sát. Yêu cầu wizard hồ sơ/5 phương án không là hướng mặc định mới sau khi đề xuất được duyệt. Chứng cứ test giữ nguyên thời điểm cũ, không tự nghiệm thu BF-*.
