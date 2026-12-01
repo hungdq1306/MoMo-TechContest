@@ -39,9 +39,14 @@ class Settings(BaseSettings):
     max_request_bytes: int = 10 * 1024 * 1024
     max_text_chars: int = 20_000
 
-    # Process-local concurrency & rate limit (planned cho MVP task B3)
+    # Process-local concurrency & rate limit (T-06)
     max_concurrent_analyses: int = 4
     max_analysis_requests_per_minute: int = 20
+    # Chi bat khi chay sau reverse proxy tin cay (Render/Railway/Cloud Run...) de lay IP tu X-Forwarded-For.
+    trust_proxy_headers: bool = False
+
+    # Muc log cho logger "can_mua.*" (khong bao gio log secret/body)
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
     # Static SPA directory (optional override; mac dinh kiem tra apps/web/dist)
     static_dir: str = ""

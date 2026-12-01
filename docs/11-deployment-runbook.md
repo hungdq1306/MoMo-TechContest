@@ -9,8 +9,8 @@
 | Hạng mục | Trạng thái | Ghi chú |
 |---|---|---|
 | Dockerfile multi-stage (Node build + Python uv runtime) | `scaffolded` | Đã viết [Dockerfile](../Dockerfile) dùng `uv sync --frozen --no-dev` |
-| Kiểm thử `docker build` & chạy container local | `blocked` / `not_run` | Docker Desktop Linux engine hiện chưa bật trên máy chạy M0 |
-| Tài khoản hosting container & deploy staging/production | `blocked` | Chưa cấu hình tài khoản cloud/hosting & `GEMINI_API_KEY` trong M0 |
+| Kiểm thử `docker build` & chạy container local | `not_run` | Docker Desktop lưu dữ liệu trên ổ C (đầy) nên chưa build local; đã giả lập stage web build không có `fixtures/` -> build OK, bundle không chứa nhãn mock/fixture (2026-11-30) |
+| Tài khoản hosting container & deploy staging/production | `in_progress` | Chọn **Render** (Blueprint [render.yaml](../render.yaml)); chờ tạo tài khoản, nhập `GEMINI_API_KEY` và deploy lần đầu |
 
 ## 1. Lựa chọn hosting & Kiến trúc triển khai
 
@@ -20,6 +20,16 @@
   1. Một tài khoản hosting có quyền build/deploy từ repo hoặc registry.
   2. `GEMINI_API_KEY` có quota sử dụng thật và `AI_MODEL` đã được Developer B xác minh bằng 1 lần gọi thành công.
   *Lưu ý:* Không tự bịa bảng giá, dung lượng free tier hay URL production giả trước khi deploy thật.
+
+## 1b. Deploy staging lên Render (T-08)
+
+1. Push nhánh chứa `render.yaml` lên GitHub repo của nhóm.
+2. Render Dashboard -> **New -> Blueprint** -> kết nối GitHub repo -> chọn nhánh -> Render đọc [render.yaml](../render.yaml).
+3. Khi được hỏi, nhập `GEMINI_API_KEY` (khai báo `sync: false`, không nằm trong repo). Các biến còn lại (`AI_MODEL`, `APP_ENV=staging`, `STAGE=mvp`, `TRUST_PROXY_HEADERS=true`, giới hạn) lấy từ Blueprint.
+4. Chờ build Docker xong; Render tự kiểm tra `healthCheckPath: /api/v1/health`.
+5. Kiểm chứng từ máy dev: `python scripts/smoke.py --base-url https://<ten-service>.onrender.com` (mở URL trước một lần để đánh thức instance free).
+- **Lưu ý free plan:** instance ngủ sau một thời gian không có request, request đầu tiên sau đó chậm (cold start). Trước khi demo/quay video cần mở trang trước để đánh thức. Kiểm tra lại giới hạn free tier trên trang Render tại thời điểm deploy.
+- **Rollback:** Render Dashboard -> service -> **Events/Deploys** -> chọn deploy trước -> *Rollback*.
 
 ## 2. Build & Chạy Container cục bộ (khi bật Docker Desktop)
 

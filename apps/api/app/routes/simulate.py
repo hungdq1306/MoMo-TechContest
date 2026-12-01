@@ -1,10 +1,11 @@
-"""Route POST /api/v1/simulate (khai bao contract day du, M0 tra 501 NOT_IMPLEMENTED)."""
+"""Route POST /api/v1/simulate: mo phong 5 phuong an bang financial engine thuan Python (T-03)."""
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
-from app.errors import ApiException
-from app.schemas.common import ApiError, ApiErrorCode
+from app.errors import ApiException, get_request_id
+from app.schemas.common import ApiError, ApiErrorCode, FieldError
 from app.schemas.simulate import SimulateRequest, SimulationResult
+from app.services.finance_engine import SimulationLimitError, simulate_cashflow
 
 router = APIRouter(tags=["simulation"])
 
@@ -24,16 +25,19 @@ ERROR_RESPONSES = {
     response_model=SimulationResult,
     responses=ERROR_RESPONSES,
     operation_id="simulate_plans",
-    summary="Mo phong 5 phuong an dong tien tren du lieu da xac nhan (stub 501 o M0)",
+    summary="Mo phong 5 phuong an dong tien tren du lieu da xac nhan",
 )
-async def simulate_plans(_payload: SimulateRequest) -> SimulationResult:
-    """Validate ho so va dieu khoan; tra 501 NOT_IMPLEMENTED trong giai doan M0."""
-    raise ApiException(
-        status_code=501,
-        code=ApiErrorCode.NOT_IMPLEMENTED,
-        message=(
-            "Endpoint /api/v1/simulate moi o trang thai contract scaffold M0; "
-            "financial engine thuoc backlog MVP."
-        ),
-        retryable=False,
-    )
+async def simulate_plans(payload: SimulateRequest, request: Request) -> SimulationResult:
+    """Validate ho so va dieu khoan roi chay financial engine so nguyen VND (T-03)."""
+    try:
+        return simulate_cashflow(payload, get_request_id(request))
+    except SimulationLimitError as exc:
+        raise ApiException(
+            status_code=422,
+            code=ApiErrorCode.VALIDATION_ERROR,
+            message=exc.message,
+            field_errors=[
+                FieldError(field=f"body.{exc.field}", message=exc.message, code="limit_exceeded")
+            ],
+            retryable=False,
+        ) from exc

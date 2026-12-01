@@ -1,10 +1,17 @@
-"""Route POST /api/v1/analyze (khai bao contract day du, M0 tra 501 NOT_IMPLEMENTED)."""
+"""Route POST /api/v1/analyze: trich xuat san pham bang Gemini multimodal (T-04)."""
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, Request
 
-from app.errors import ApiException
+from app.config import get_settings
+from app.errors import ApiException, get_request_id
 from app.schemas.analyze import AnalysisResult, ProductInput
-from app.schemas.common import ApiError, ApiErrorCode
+from app.schemas.common import ApiError
+from app.services.ai_adapter import (
+    AnalyzerError,
+    GeminiAnalyzer,
+    MultimodalAnalyzer,
+    not_configured_error,
+)
 
 router = APIRouter(tags=["analysis"])
 
@@ -18,22 +25,45 @@ ERROR_RESPONSES = {
     504: {"model": ApiError, "description": "Qua thoi gian cho phan hoi tu AI provider"},
 }
 
+_analyzer_cache: dict[tuple[str, str], GeminiAnalyzer] = {}
+
+
+def get_analyzer() -> MultimodalAnalyzer | None:
+    """Tra ve adapter Gemini da cau hinh, hoac None neu thieu key/model (route tra 503)."""
+    settings = get_settings()
+    if not settings.ai_configured:
+        return None
+    key = (settings.gemini_api_key, settings.ai_model)
+    if key not in _analyzer_cache:
+        _analyzer_cache.clear()
+        _analyzer_cache[key] = GeminiAnalyzer(settings)
+    return _analyzer_cache[key]
+
 
 @router.post(
     "/analyze",
     response_model=AnalysisResult,
     responses=ERROR_RESPONSES,
     operation_id="analyze_product",
-    summary="Trich xuat thong tin san pham, bang chung va cau hoi nhu cau (stub 501 o M0)",
+    summary="Trich xuat thong tin san pham, bang chung va cau hoi nhu cau",
 )
-async def analyze_product(_payload: ProductInput) -> AnalysisResult:
-    """Validate dau vao theo contract; tra 501 NOT_IMPLEMENTED trong giai doan M0."""
-    raise ApiException(
-        status_code=501,
-        code=ApiErrorCode.NOT_IMPLEMENTED,
-        message=(
-            "Endpoint /api/v1/analyze moi o trang thai contract scaffold M0; "
-            "chua tich hop AI live."
-        ),
-        retryable=False,
-    )
+async def analyze_product(
+    payload: ProductInput,
+    request: Request,
+    analyzer: MultimodalAnalyzer | None = Depends(get_analyzer),
+) -> AnalysisResult:
+    """Goi Gemini multimodal voi structured output va hau kiem source_id (T-04)."""
+    try:
+        if analyzer is None:
+            # Kiem tra sau validate body: input sai luon la 422; khong fallback fixture.
+            raise not_configured_error()
+        # T-06: rate limit theo client + gioi han so luot AI dong thoi -> 429 RATE_LIMITED.
+        async with request.app.state.analysis_guard.slot(request):
+            return await analyzer.analyze(payload, get_request_id(request))
+    except AnalyzerError as exc:
+        raise ApiException(
+            status_code=exc.status_code,
+            code=exc.code,
+            message=exc.message,
+            retryable=exc.retryable,
+        ) from None

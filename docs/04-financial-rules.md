@@ -10,7 +10,7 @@
 |---|---|---|
 | Đặc tả công thức, lịch ngày & Golden Case tính tay | `verified` | Tài liệu này & [golden_case.json](../fixtures/finance/golden_case.json) |
 | Ràng buộc schema & validate ranh giới input | `implemented` | [simulate.py](../apps/api/app/schemas/simulate.py) |
-| Engine tính toán thuần Python (`simulate_cashflow`) | `planned` | Task MVP `T-03` (Developer B) |
+| Engine tính toán thuần Python (`simulate_cashflow`) | `implemented` | [finance_engine.py](../apps/api/app/services/finance_engine.py) · test [test_finance_engine.py](../apps/api/tests/test_finance_engine.py) (golden + EC-01..EC-14) |
 
 ## 1. Quy tắc số học & Năm kịch bản
 

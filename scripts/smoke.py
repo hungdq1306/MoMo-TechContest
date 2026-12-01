@@ -3,7 +3,9 @@
 
 Kiem tra:
 - GET /api/v1/health -> 200 JSON (stage, capabilities, khong secret)
-- POST /api/v1/analyze, /simulate, /what-if voi payload hop le -> 501 ApiError NOT_IMPLEMENTED
+- POST /api/v1/simulate voi payload hop le -> 200 SimulationResult (5 phuong an, T-03)
+- POST /api/v1/analyze -> 200 live neu co key/model, nguoc lai 503 PROVIDER_NOT_CONFIGURED (T-04)
+- POST /api/v1/what-if voi payload hop le -> 501 ApiError NOT_IMPLEMENTED
 - GET /api/khong-ton-tai -> 404 JSON ApiError code NOT_FOUND (khong phai index.html)
 - Neu co build static (apps/web/dist) -> GET / tra 200 text/html va khong chua nhan mock
 """
@@ -26,14 +28,16 @@ FIXTURE_READY = REPO_ROOT / "fixtures" / "api" / "scenario_ready_within_reserve.
 FIXTURE_WHAT_IF = REPO_ROOT / "fixtures" / "api" / "scenario_what_if_clarification.json"
 
 
-def http_call(method: str, url: str, payload: dict | None = None) -> tuple[int, dict[str, str], bytes]:
+def http_call(
+    method: str, url: str, payload: dict | None = None, timeout: float = 5
+) -> tuple[int, dict[str, str], bytes]:
     data = None if payload is None else json.dumps(payload).encode("utf-8")
     headers = {"Accept": "application/json"}
     if data is not None:
         headers["Content-Type"] = "application/json"
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(req, timeout=5) as resp:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
             return resp.status, {k.lower(): v for k, v in resp.headers.items()}, resp.read()
     except urllib.error.HTTPError as err:
         return err.code, {k.lower(): v for k, v in err.headers.items()}, err.read()
@@ -63,9 +67,28 @@ def run_smoke_checks(base_url: str, check_static: bool) -> None:
     ready_fixture = json.loads(FIXTURE_READY.read_text(encoding="utf-8"))
     whatif_fixture = json.loads(FIXTURE_WHAT_IF.read_text(encoding="utf-8"))
 
+    # /simulate da trien khai that (T-03): phai tra 200 SimulationResult du 5 phuong an.
+    st_sim, _, sim_body = http_call("POST", f"{base_url}/api/v1/simulate", ready_fixture["simulate_request"])
+    assert st_sim == 200, f"POST /api/v1/simulate expected 200, got {st_sim}: {sim_body.decode('utf-8', errors='replace')[:500]}"
+    sim_json = json.loads(sim_body.decode("utf-8"))
+    assert sim_json["contract_version"] == "v0.1"
+    assert [p["plan_code"] for p in sim_json["plans"]] == [
+        "no_purchase", "cash_now", "pay_later_1", "installments_3", "installments_6"
+    ]
+    print(f"[SMOKE OK] POST /api/v1/simulate -> 200 (overall_status={sim_json['overall_status']}, end={sim_json['simulation_end_date']})")
+
+    # /analyze (T-04): co key/model -> 200 tu AI that; thieu -> 503 PROVIDER_NOT_CONFIGURED (khong fallback fixture).
+    st_an, _, an_body = http_call("POST", f"{base_url}/api/v1/analyze", ready_fixture["analyze_request"], timeout=60)
+    an_json = json.loads(an_body.decode("utf-8"))
+    if health_data["capabilities"]["ai_configured"]:
+        assert st_an == 200, f"POST /api/v1/analyze expected 200 (AI configured), got {st_an}: {an_body[:300]!r}"
+        assert an_json["model_id"] and an_json["model_id"] != "fixture-placeholder"
+        print(f"[SMOKE OK] POST /api/v1/analyze -> 200 live (status={an_json['status']}, model={an_json['model_id']})")
+    else:
+        assert st_an == 503 and an_json["error"]["code"] == "PROVIDER_NOT_CONFIGURED", f"got {st_an}: {an_body[:300]!r}"
+        print("[SMOKE OK] POST /api/v1/analyze -> 503 PROVIDER_NOT_CONFIGURED (khong co key, khong fallback)")
+
     for ep, payload in [
-        ("/api/v1/analyze", ready_fixture["analyze_request"]),
-        ("/api/v1/simulate", ready_fixture["simulate_request"]),
         ("/api/v1/what-if", whatif_fixture["what_if_request"]),
     ]:
         st, _, err_body = http_call("POST", f"{base_url}{ep}", payload)

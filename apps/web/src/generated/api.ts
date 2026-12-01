@@ -17,8 +17,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Trich xuat thong tin san pham, bang chung va cau hoi nhu cau (stub 501 o M0)
-         * @description Validate dau vao theo contract; tra 501 NOT_IMPLEMENTED trong giai doan M0.
+         * Trich xuat thong tin san pham, bang chung va cau hoi nhu cau
+         * @description Goi Gemini multimodal voi structured output va hau kiem source_id (T-04).
          */
         post: operations["analyze_product"];
         delete?: never;
@@ -57,8 +57,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Mo phong 5 phuong an dong tien tren du lieu da xac nhan (stub 501 o M0)
-         * @description Validate ho so va dieu khoan; tra 501 NOT_IMPLEMENTED trong giai doan M0.
+         * Mo phong 5 phuong an dong tien tren du lieu da xac nhan
+         * @description Validate ho so va dieu khoan roi chay financial engine so nguyen VND (T-03).
          */
         post: operations["simulate_plans"];
         delete?: never;

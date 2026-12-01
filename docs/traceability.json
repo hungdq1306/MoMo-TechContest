@@ -1,8 +1,8 @@
 {
   "contract_version": "v0.1",
-  "stage": "m0_scaffold",
+  "stage": "mvp_backend",
   "owner": "Developer B",
-  "updated_at": "2026-11-27",
+  "updated_at": "2026-11-30",
   "items": [
     {
       "story_id": "US-01",
@@ -22,8 +22,8 @@
         },
         {
           "target": "apps/api/tests/test_ai_adapter.py",
-          "status": "planned",
-          "scope": "MVP live multimodal extraction & grounding (T-04)"
+          "status": "verified",
+          "scope": "MVP Gemini adapter offline tests (fake generate) + live text/image/prompt-injection calls 2026-11-30 (T-04)"
         }
       ]
     },
@@ -63,8 +63,8 @@
         },
         {
           "target": "apps/api/tests/test_finance_engine.py",
-          "status": "planned",
-          "scope": "MVP recurring/one-off/existing debt separation (T-03)"
+          "status": "verified",
+          "scope": "EC-06 existing debt separation, EC-12 422 bounds, randomized invariants (T-03/T-09)"
         }
       ]
     },
@@ -81,8 +81,8 @@
       "tests": [
         {
           "target": "apps/api/tests/test_ai_adapter.py",
-          "status": "planned",
-          "scope": "Evidence source_id validation and <=3 follow-up questions (T-04)"
+          "status": "verified",
+          "scope": "source_id post-validation drops foreign refs/claims, <=3 follow-up questions (T-04)"
         }
       ]
     },
@@ -105,8 +105,8 @@
         },
         {
           "target": "apps/api/tests/test_finance_engine.py",
-          "status": "planned",
-          "scope": "MVP 5-plan integer engine golden & 14 edge cases (T-03)"
+          "status": "verified",
+          "scope": "Golden case 100% + EC-01..EC-14 + API fixture cross-check (T-03)"
         }
       ]
     },
@@ -125,8 +125,8 @@
       "tests": [
         {
           "target": "apps/api/tests/test_finance_engine.py",
-          "status": "planned",
-          "scope": "Null fee != 0 and partial report continuity (T-03)"
+          "status": "verified",
+          "scope": "Null fee -> incomplete_terms, unsupported_terms, partial report continuity (T-03)"
         }
       ]
     },
@@ -179,12 +179,12 @@
         {
           "target": "apps/api/tests/test_api_m0.py::test_business_endpoints_return_501_for_valid_requests",
           "status": "verified",
-          "scope": "M0 unified ApiError envelope for 501/422/413/404"
+          "scope": "Unified ApiError envelope 422/413/404; only /what-if still 501 (Day 4 Should)"
         },
         {
-          "target": "apps/api/tests/test_rate_limit_and_errors.py",
-          "status": "planned",
-          "scope": "MVP 503/504/429 handling without mock fallback (T-06)"
+          "target": "apps/api/tests/test_limits_and_logging.py",
+          "status": "verified",
+          "scope": "429 rate limit/concurrency + Retry-After, 413/422 envelope, log redaction (T-06); 503/504 no-fallback in test_ai_adapter.py"
         }
       ]
     },
