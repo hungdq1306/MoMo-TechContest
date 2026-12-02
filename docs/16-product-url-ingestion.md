@@ -147,3 +147,41 @@ Cả 4 nguồn đều có **JSON-LD Product công khai** trong HTML trả về (
 - **Đánh giá:** chỉ đọc **điểm tổng hợp** `AggregateRating` (quy về thang 5 + số lượt), không đọc nội dung từng đánh giá hay tên người đánh giá.
 - **Test:** fixture lược từ markup thật `fixtures/ingestion/{tiki,dienmayxanh,thegioididong,fptshop}_live_trimmed.html` + test giả mạo host/CDN (`tiki.vn.evil.test`, cổng lạ, http) và Shopee/Lazada vẫn `unsupported`.
 - **Chưa làm / không làm:** Shopee (SPA, cần API nội bộ), Lazada (không có giá trong JSON-LD, có chống bot), TikTok Shop (trang chống bot), Sendo (không phản hồi). Các nguồn có Cloudflare (FPT Shop, có thể Tiki) cần dò lại từ IP Render sau deploy. Trước khi phát hành chính thức nhóm cần xem điều khoản/robots của từng nguồn và cập nhật ngoại lệ trong AGENTS.md (chủ repo sửa tay).
+
+
+## Kiểm tra lại trước deploy — 2026-12-02
+
+Phạm vi đã kiểm: nhánh `feat/purchase-timing`, HEAD `1ba79fa`, theo dõi `origin/feat/purchase-timing`. `git pull --ff-only` xác nhận nhánh này đã cập nhật; `main` vẫn ở `abf125b` và chưa chứa 7 commit của nhánh tính năng. Không merge/push/deploy trong lượt kiểm tra này. Các kết quả live dưới đây thay thế trạng thái DNS/parser bị chặn của những lượt cũ cho đúng các URL đã thử, không đại diện toàn bộ danh mục mỗi website.
+
+- Môi trường: bootstrap theo lockfile thành công, Pillow 13.0.0 được cài vào API venv; giữ nguyên secret local. Backend chạy `STAGE=mvp`, model `gemini-3.5-flash-lite`.
+- Backend: **244 tests PASS** khi chạy với `STAGE=m0_scaffold`, `GEMINI_API_KEY` và `AI_MODEL` rỗng trong riêng process kiểm thử. `.env` live không bị sửa. Chạy mặc định với `.env` MVP trước đó làm test health M0 sai kỳ vọng stage; đây là phụ thuộc cấu hình local của test, không phải bằng chứng route MVP hỏng.
+- Frontend: **46 tests / 10 files PASS**, typecheck và production build PASS. Vite còn cảnh báo JS chunk khoảng 805 kB (228,5 kB gzip).
+- Contract drift và tất cả fixtures PASS.
+- Đã gọi HTTP `POST /api/v1/product-url` tới server local cho từng URL bên dưới; cả 5 nguồn trả HTTP 200, tên/giá và `analysis_input` dùng được, ảnh có state `downloaded` thật qua Pillow. Không fixture fallback.
+
+Các mẫu live đã chạy:
+
+- Nhã Nam: `https://nhanam.vn/michel-schogoff-nguoi-dua-thu-cua-sa-hoang` — `ready_for_confirmation`, 208.000 VND, 2/2 ảnh.
+- Tiki: `https://tiki.vn/noi-com-dien-tu-tefal-rk818a68-1-8l-thuong-hieu-phap-hang-chinh-hang-p198944761.html` — `ready_for_confirmation`, 3.500.000 VND, 1/1 ảnh.
+- Điện Máy Xanh: `https://www.dienmayxanh.com/tivi/google-tivi-qled-xiaomi-a-pro-32-inch-l32mb-apsea-2026` — `ready_for_confirmation`, 5.090.000 VND, 3/3 ảnh.
+- Thế Giới Di Động: `https://www.thegioididong.com/dtdd/oppo-a6-pro-5g-8gb-256gb` — `partial`, 10.490.000 VND, 2 màu cần xác nhận, 2/2 ảnh.
+- FPT Shop: `https://fptshop.com.vn/dien-thoai/iphone-18-pro-max` — `ready_for_confirmation`, 41.990.000 VND, 1/1 ảnh.
+
+Luồng HTTP nối tiếp đã kiểm: link Nhã Nam → `analysis_input` chứa 2 ảnh tải thật → `/analyze` HTTP 200, `needs_confirmation`, model `gemini-3.5-flash-lite` → `/purchase-check` HTTP 200. Bước xác nhận trong probe được mô phỏng bằng payload test, không phải thao tác người dùng trên trình duyệt. Dùng ledger tổng hợp golden: ngân sách còn trước mua 1.800.000 VND, giá xác nhận thử 208.000 VND, còn sau mua đúng 1.592.000 VND. Giá trang chỉ là giá niêm yết; demo vẫn phải kiểm phí giao hàng/giảm giá và xác nhận tổng thực trả. Không lưu raw AI, ảnh base64 hoặc FinancialProfile vào báo cáo.
+
+HTTP guard cũng đã kiểm: Shopee, Lazada và URL loopback trả `unsupported / UNSUPPORTED_HOST`, không có `analysis_input`. `python scripts/smoke.py --base-url http://127.0.0.1:8000` PASS gồm AI thật, timing, ngân sách, mô phỏng, static SPA và JSON 404; `/what-if` vẫn trả 501 theo phạm vi hiện có.
+
+Gate còn lại trước phát hành: Docker Desktop Linux engine chưa chạy (`docker info` không kết nối được named pipe), nên chưa build/chạy image. Chrome DevTools không kết nối được (thiếu DevToolsActivePort / 403), nên chưa QA trình duyệt trong lượt này. Chưa deploy hoặc kiểm lại acquisition/ảnh/Gemini từ IP hosting. Khi deploy cần chọn nhánh tính năng đã kiểm hoặc merge theo quy trình review; deploy `main` hiện tại sẽ chưa có các adapter mới. Chưa xác minh production chịu tải, quota hoặc độ ổn định của nguồn trên nhiều URL.
+
+
+## Kiểm chứng sau deploy Render — 2026-12-02
+
+Bản `1ba79fa` đã live tại https://can-mua-staging.onrender.com, service `srv-dc7spp59el5s7394m6h0`, deploy `dep-dc7sppl9el5s7394m810`. Đã gọi API qua public URL, nên việc fetch nguồn và ảnh diễn ra từ runtime Render, không dùng fetch local hoặc fixture.
+
+- Nhã Nam, cùng URL Người đưa thư của Sa hoàng ở trên: `ready_for_confirmation`, nguồn HTTP 200, 208.000 VND, 2/2 ảnh `downloaded`.
+- Tiki, cùng URL nồi cơm Tefal: `blocked / SOURCE_HTTP_403`, không có giá/ảnh dùng được.
+- Điện Máy Xanh, cùng URL tivi Xiaomi: `error / FETCH_TIMEOUT`, không có HTTP response nguồn được ghi nhận.
+- Thế Giới Di Động, cùng URL OPPO: `error / FETCH_TIMEOUT`, không có HTTP response nguồn được ghi nhận.
+- FPT Shop, cùng URL iPhone: `blocked / SOURCE_HTTP_403`, không có giá/ảnh dùng được.
+
+Đây là một lượt thử mỗi nguồn từ IP hosting; không suy thành cấm vĩnh viễn hoặc độ phủ toàn nền tảng. Bốn nguồn còn lại không được xem là live-ready trên Render từ bằng chứng local. Nhã Nam đã chạy tiếp `/analyze` bằng `analysis_input` chứa 2 ảnh thật, Gemini 3.5 Flash Lite HTTP 200 `needs_confirmation`, rồi `/purchase-check` bằng xác nhận mô phỏng và ledger tổng hợp: 1.800.000 - 208.000 = 1.592.000 VND. Smoke public và JS/CSS assets đều đạt. Chưa QA tương tác trên trình duyệt; xem runbook mục deploy 2026-12-02 để vận hành và giới hạn còn lại.

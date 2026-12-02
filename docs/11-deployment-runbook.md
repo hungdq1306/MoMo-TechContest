@@ -1,10 +1,27 @@
 # Triển khai & Release Gates P0 — Cân Mua
 
-> **2026-12-01 · budget-first.v1 · ĐÃ PHÊ DUYỆT & TRIỂN KHAI P0 (CHƯA PUBLISH LÊN RENDER).**
+> **2026-12-02 · budget-first.v1 · ĐÃ DEPLOY RENDER STAGING; giới hạn ingestion theo IP hosting được ghi bên dưới.**
 
 [Đặc tả đầy đủ](15-product-realignment.md) · [Báo cáo kiểm chứng](14-verification.md)
 
-Hạ tầng giữ kiến trúc container duy nhất (`Dockerfile` + `render.yaml`, một origin phục vụ `/api/v1/*` và `apps/web/dist`). Đã bổ sung kiểm tra `/api/v1/budget-summary` và `/api/v1/purchase-check` trong `scripts/smoke.py`. Các cổng P1 (DB/auth/sync) không được thêm; dữ liệu trình duyệt (`can_mua_ledger_v1`) là cục bộ theo thiết bị. Chưa thực hiện commit, push hay deploy URL công khai.
+Hạ tầng giữ kiến trúc container duy nhất (`Dockerfile` + `render.yaml`, một origin phục vụ `/api/v1/*` và `apps/web/dist`). Đã bổ sung kiểm tra `/api/v1/budget-summary` và `/api/v1/purchase-check` trong `scripts/smoke.py`. Các cổng P1 (DB/auth/sync) không được thêm; dữ liệu trình duyệt (`can_mua_ledger_v1`) là cục bộ theo thiết bị. Bản staging đã có URL công khai; các mục ngày 2026-12-01 bên dưới là lịch sử kiểm tra trước deploy.
+
+---
+
+## Deploy staging đã xác minh — 2026-12-02
+
+- URL: https://can-mua-staging.onrender.com
+- Dashboard: https://dashboard.render.com/web/srv-dc7spp59el5s7394m6h0
+- Workspace đã được chủ repo xác nhận: `My Workspace` (`tea-dah82bdbedkc739hn6rg`).
+- Service `srv-dc7spp59el5s7394m6h0`, Singapore, gói `free`, Dockerfile hiện có. Tạo trực tiếp qua Render MCP; không tạo Blueprint-managed resource. `render.yaml` vẫn là tài liệu cấu hình tham khảo, không tự đồng bộ service này.
+- Git branch `feat/purchase-timing`, commit `1ba79fa6e39c60e62b134820cddb609ba0719d02`; auto-deploy theo commit đã bật. Không merge `main`, không push source trong lượt deploy.
+- Deploy `dep-dc7sppl9el5s7394m810`: `live`, hoàn tất 2026-12-02 14:48:05 giờ Việt Nam (07:48:05 UTC). Build Docker trên Render thành công.
+- Env backend: `APP_ENV=staging`, `STAGE=mvp`, `AI_MODEL=gemini-3.5-flash-lite`, trust proxy và giới hạn theo cấu hình dự kiến; `GEMINI_API_KEY` lấy từ cấu hình local đã được người dùng cung cấp, truyền vào environment của service, không commit hoặc ghi giá trị vào tài liệu/log.
+- MCP tạo service không có tham số HTTP health path: service dùng health check TCP mặc định (`healthCheckPath` trống). Dockerfile có HEALTHCHECK; endpoint HTTP `/api/v1/health` đã được kiểm riêng qua public URL. Có thể đặt HTTP health path trên Dashboard trong đợt hardening tiếp theo.
+- Smoke public PASS: health `mvp/ready`, ngân sách, Cân mua, timing, mô phỏng, preset, AI thật HTTP 200, JSON 404, SPA và các JS/CSS assets. `/what-if` vẫn 501, không nghiệm thu capability này.
+- E2E trên Render: link Nhã Nam → 2 ảnh tải/giải mã thật → Gemini `gemini-3.5-flash-lite` HTTP 200 `needs_confirmation` → payload xác nhận tổng hợp → Cân mua HTTP 200, ngân sách còn 1.800.000 xuống đúng 1.592.000 VND cho giá thử 208.000 VND.
+- **Khác biệt nguồn theo IP hosting:** mẫu Nhã Nam dùng được; mẫu Tiki và FPT Shop trả `SOURCE_HTTP_403`; mẫu Điện Máy Xanh và Thế Giới Di Động trả `FETCH_TIMEOUT`. Không dùng kết quả local để quảng cáo 5 nguồn đều hoạt động trên staging. Dùng Nhã Nam hoặc text/ảnh/manual để demo; không thêm bypass hay fallback fixture.
+- Chưa QA trình duyệt thật hoặc đo tải/quota. Log Render được truy vấn ở mức error không có bản ghi tại thời điểm nghiệm thu; không coi đây là bảo đảm không có lỗi sau đó. Dữ liệu sổ vẫn lưu local trong trình duyệt, không có sync tài khoản.
 
 ---
 
