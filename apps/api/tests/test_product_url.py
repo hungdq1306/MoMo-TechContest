@@ -359,3 +359,42 @@ def test_image_hosts_are_exact():
     for bad in ("https://salt.tikicdn.com.evil.test/x.png", "https://evil.tgdd.vn.test/x.png"):
         with pytest.raises(service.AcquisitionError):
             service.safe_url(bad, image=True)
+
+
+def test_fptshop_used_laptop_empty_jsonld_image_falls_back_to_opengraph(monkeypatch):
+    url = "https://fptshop.com.vn/may-doi-tra/may-tinh-xach-tay-cu-gia-re/may-tinh-xach-tay-dell-15-dc15250-i7-1355u16gb512gb156-fhd-touchwin-11dennk4cdjw"
+    html = f"""<!doctype html><html><head>
+    <meta property="og:url" content="{url}"/>
+    <meta property="og:description" content="Máy tính xách tay Dell 15 DC15250 i7-1355U/16GB/512GB Touch"/>
+    <meta property="og:image" content="https://cdn2.fptshop.com.vn/unsafe/dell_15_dc15250_black_01_638649d928.png"/>
+    <script type="application/ld+json">{{
+      "@context": "https://schema.org/",
+      "@type": "Product",
+      "name": "Máy tính xách tay Dell 15 DC15250 i7-1355U/16GB/512GB/15.6\\" FHD Touch/Win 11_Đen_NK_4CDJW",
+      "image": [""],
+      "sku": "128236031H6ZRK4",
+      "aggregateRating": {{"@type": "AggregateRating", "ratingValue": "4.4", "reviewCount": "89"}},
+      "offers": {{"@type": "Offer", "url": "{url}", "priceCurrency": "VND", "price": "20357568"}}
+    }}</script></head><body></body></html>"""
+
+    out = service.normalize_page(html, site_result(url))
+    assert out.listed_price_vnd == 20_357_568
+    assert out.rating_value == 4.4 and out.rating_count == 89
+    assert out.description == "Máy tính xách tay Dell 15 DC15250 i7-1355U/16GB/512GB Touch"
+    assert [i.source_url for i in out.images] == [
+        "https://cdn2.fptshop.com.vn/unsafe/dell_15_dc15250_black_01_638649d928.png"
+    ]
+
+    monkeypatch.setattr(service, "validated_image", lambda data, mime, pixels: None)
+
+    def fetch(target_url, settings, deadline, **kwargs):
+        if kwargs.get("image"):
+            assert target_url.startswith("https://cdn2.fptshop.com.vn/")
+            return target_url, 200, "image/png", b"png-bytes"
+        return url, 200, "text/html", html.encode("utf-8")
+
+    acquired = service.acquire_product(ProductUrlRequest(url=url), "fpt_used", Settings(_env_file=None), fetch=fetch)
+    assert acquired.status == "ready_for_confirmation"
+    assert acquired.images[0].state == "downloaded"
+    assert acquired.images_sent_to_model == 0
+    assert len(acquired.analysis_input.images) == 1

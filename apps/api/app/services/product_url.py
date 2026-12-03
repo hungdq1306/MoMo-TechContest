@@ -351,7 +351,8 @@ def vnd_price(value, currency) -> int | None:
 
 def image_urls(value) -> list[str]:
     if isinstance(value, str):
-        return [value]
+        cleaned = value.strip()
+        return [cleaned] if cleaned else []
     if isinstance(value, dict):
         return image_urls(value.get("contentUrl") or value.get("url"))
     if isinstance(value, list):
@@ -408,8 +409,12 @@ def normalize_page(html: str, result: ProductUrlResult) -> ProductUrlResult:
         result.reason = "AMBIGUOUS_PRODUCT" if products else "NO_PRODUCT_DATA"
         return result
     product = matches[0]
+    og_url = _first(parser.meta.get("og:url"))
+    meta_same_page = og_url is None or same_page(og_url)
     result.product_name = text(product.get("name"), 300)
-    result.description = text(product.get("description"), 6000)
+    result.description = text(product.get("description"), 6000) or (
+        text(_first(parser.meta.get("og:description")), 6000) if meta_same_page else None
+    )
     result.sku = text(product.get("sku"), 100)
     result.variant = "; ".join(filter(None, [text(product.get("size"), 100), text(product.get("color"), 100)])) or None
     offers = product.get("offers", {})
@@ -465,12 +470,20 @@ def normalize_page(html: str, result: ProductUrlResult) -> ProductUrlResult:
     image_candidates = image_urls(product.get("image"))
     for v in page_variants:
         image_candidates += image_urls(v.get("image"))
+    if not image_candidates and meta_same_page:
+        image_candidates = [
+            _https_image(v.strip())
+            for v in (*parser.meta.get("og:image:secure_url", []), *parser.meta.get("og:image", []))
+            if isinstance(v, str) and v.strip()
+        ]
     seen = set()
     for candidate in image_candidates:
         try:
             url = safe_url(urljoin(current, candidate), image=True)
         except AcquisitionError:
             result.warnings.append("Ảnh ngoài phạm vi nguồn được hỗ trợ đã bị bỏ qua.")
+            continue
+        if identity_key(url) == current_key:
             continue
         if url not in seen and len(result.images) < 3:
             seen.add(url)

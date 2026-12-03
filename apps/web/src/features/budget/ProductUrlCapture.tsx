@@ -52,7 +52,14 @@ export function ProductUrlCapture({ draft, onUpdate }: Props) {
       const client = await createApiClient();
       const res = await client.acquireProductUrl({ url, input_revision: seq }, abort.signal);
       const latest = current.current;
-      if (abort.signal.aborted || seq !== sequence.current || latest !== snapshot) return;
+      const productEdited =
+        latest.reviewId !== snapshot.reviewId ||
+        latest.aiReferenceUrl !== snapshot.aiReferenceUrl ||
+        latest.productName !== snapshot.productName ||
+        latest.priceText !== snapshot.priceText ||
+        latest.variant !== snapshot.variant ||
+        latest.aiText !== snapshot.aiText;
+      if (abort.signal.aborted || seq !== sequence.current || productEdited) return;
       pendingRef.current = false;
       setResult(res);
       if (res.analysis_input && res.product_name) {
@@ -84,7 +91,13 @@ export function ProductUrlCapture({ draft, onUpdate }: Props) {
     <label htmlFor="product-source-url" className="block text-sm font-semibold text-slate-800">Dán link sản phẩm</label>
     <div className="flex flex-wrap gap-2">
       <input id="product-source-url" type="url" value={draft.aiReferenceUrl}
-        placeholder="https://nhanam.vn/…" className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm"
+        placeholder="https://nhanam.vn/… hoặc https://fptshop.com.vn/…" className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm"
+        onKeyDown={e => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            if (!pending) void acquire();
+          }
+        }}
         onChange={e => {
           const url = e.target.value;
           cancel(); setResult(null); setError("");
@@ -107,6 +120,11 @@ export function ProductUrlCapture({ draft, onUpdate }: Props) {
     {error && <p role="alert" className="text-sm text-amber-900">{error} Bạn có thể nhập tay, thêm ảnh hoặc dán mô tả.</p>}
     {result && <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm space-y-2">
       <p className="font-semibold">{result.analysis_input ? "Đã lấy nháp — cần bạn kiểm tra và xác nhận" : "Nguồn chưa cung cấp được dữ liệu sử dụng"}</p>
+      {result.status === "blocked" && result.reason === "SOURCE_HTTP_403" && (
+        <p className="rounded-lg border border-amber-300 bg-white p-2 text-xs text-amber-950">
+          Website nguồn đang chặn máy chủ đám mây (HTTP 403). Bạn hãy chụp ảnh màn hình sản phẩm hoặc dán tên + giá trực tiếp ở bên dưới (khi chạy trên máy cá nhân vẫn đọc được link này).
+        </p>
+      )}
       <p className="break-words text-xs">Trạng thái: {result.status}{result.reason ? ` (${result.reason})` : ""}. Nguồn: {result.resolved_url ?? result.original_url}</p>
       <p className="text-xs">Thời điểm thử lấy: {new Date(result.captured_at).toLocaleString("vi-VN")}; loại giá: {result.price_kind}; ảnh tải hợp lệ: {(result.images ?? []).filter(i => i.state === "downloaded").length}/{(result.images ?? []).length}. Lấy link chưa phải đã phân tích bằng AI.</p>
       <div className="flex flex-wrap gap-2">{(result.analysis_input?.images ?? []).map(image => <img

@@ -12,9 +12,9 @@
 - **Nhất quán tuyệt đối (Lịch & Báo cáo):** Tổng hợp trực tiếp từ cùng snapshot sổ đã xác nhận qua backend stateless; hiển thị rõ `Thu đã ghi`, `Chi đã ghi`, `Chênh lệch thu–chi đã ghi` (kèm chú thích **không phải số dư tài khoản hay tiền mặt thực có**) và biểu đồ danh mục Recharts.
 - **Kiểm soát ngân sách trung thực (Ngân sách):** Đặt một con số tổng ngân sách tháng (`nullable`; phân biệt rõ `Chưa đặt` với `0 đ`) và hạn mức từng danh mục tùy chọn độc lập; tháng mới không tự sao chép hạn mức cũ khi chưa có sự đồng ý của người dùng.
 - **Cân mua an toàn trước khi chốt đơn:**
-  1. Tự nhập tên/giá thực trả hoặc thu thập nháp từ URL thuộc allowlist (`POST /api/v1/product-url`) / trích xuất nháp tùy chọn bằng Gemini (`POST /api/v1/analyze`), **bắt buộc người dùng tích xác nhận giá** trước khi tính toán.
-  2. Tính xác định `B − E` (trước khi mua) và `B − E − P` (sau giả định mua), kiểm tra độc lập hạn mức danh mục `L − Ec − P`, giữ nguyên số âm khi vượt trần và nêu cảnh báo khi dữ liệu tháng ở trạng thái `unknown` / `partial`.
-  3. **Bảo vệ dữ liệu sổ:** Chọn **Để sau** không làm thay đổi tổng chi `E`; chỉ khi bấm **Đã mua — ghi khoản chi** và xác nhận lưu trong khung điền sẵn, khoản chi mới được ghi đúng 1 lần (chống ghi trùng qua `source_review_id`).
+  1. Tự nhập tên/giá thực trả, thu thập nháp từ 5 nguồn URL cho phép (`POST /api/v1/product-url` gồm `Tiki`, `Điện Máy Xanh`, `Thế Giới Di Động`, `FPT Shop`, `Nhã Nam`) hoặc phân tích mô tả/ảnh chụp (kể cả ảnh bình luận người mua) bằng Gemini (`POST /api/v1/analyze`) để hiển thị có cấu trúc **Bình luận / Đánh giá**, **Bảo hành / Chính sách**, **Mức độ phù hợp nhu cầu** và **Câu hỏi cần hỏi shop**, **bắt buộc người dùng tích xác nhận giá** trước khi tính toán.
+  2. Tính xác định `B − E` (trước khi mua) và `B − E − P` (sau giả định mua), kiểm tra độc lập hạn mức danh mục `L − Ec − P`, giữ nguyên số âm khi vượt trần và nêu cảnh báo khi dữ liệu tháng ở trạng thái `unknown` / `partial`. Hỗ trợ thêm **Cân nhắc theo thời điểm** (giữ tiền thiết yếu tới ngày lương/hết tháng) và **Trả góp 3 · 6 · 12 tháng** tùy chọn ngay trong cùng màn hình, kèm **Hồ sơ mẫu tương tác** hỗ trợ tua ngày giả lập.
+  3. **Bảo vệ dữ liệu sổ:** Chọn **Để sau** không làm thay đổi tổng chi `E`; chỉ khi bấm **Đã mua — ghi khoản chi** và xác nhận lưu trong phiếu điền sẵn, khoản chi mới được ghi đúng 1 lần (chống ghi trùng qua `source_review_id`).
 - **Quyền riêng tư mặc định:** Dữ liệu sổ lưu cục bộ theo cơ chế **opt-in mặc định TẮT** (`can_mua_ledger_v1`, có whitelist sanitizer loại bỏ ảnh/base64/key, giữ nguyên key cũ `can_mua_saved_profile_v1` kèm nhập chọn lọc an toàn).
 
 ---
@@ -65,8 +65,8 @@ python scripts/doctor.py --role all --stage m0
 ```powershell
 python scripts/check_contracts.py        # Kiểm tra khớp 100% FastAPI <-> OpenAPI <-> TypeScript
 python scripts/validate_fixtures.py      # Kiểm tra 14 API fixtures + golden_case + 14 edge cases
-uv run --directory apps/api pytest       # 131 backend unit/integration tests
-pnpm typecheck; pnpm test:web; pnpm build
+uv run --directory apps/api pytest       # 245 backend unit/integration tests
+pnpm typecheck; pnpm test:web; pnpm build # 8 test suites (39 Vitest tests) & production chunks
 python scripts/smoke.py                  # Kiểm thử HTTP server + static SPA
 python scripts/package_source.py --output submission-dist/can-mua-source.zip
 ```
@@ -77,7 +77,7 @@ python scripts/package_source.py --output submission-dist/can-mua-source.zip
 
 ### 4.1. Công nghệ cốt lõi
 - **Backend & Financial Engine:** Python `3.11.6`, FastAPI (ASGI stateless), Pydantic v2, **100% số nguyên VND** (không dùng `float` trong tính tiền), kiểm tra `MAX_SAFE_INT_JS`, múi giờ `Asia/Ho_Chi_Minh`, hậu kiểm `source_id`, giới hạn concurrency/rate limit per-process ([limits.py](apps/api/app/services/limits.py)), chặn rò rỉ dữ liệu tài chính trong access log.
-- **Frontend:** React `19.3.1`, TypeScript `5.9.3`, Vite `8.4.0`, Tailwind CSS `4.3.5`, Recharts `3.11.2`, bảo vệ stale theo revision + `AbortController` + đồng bộ `StorageEvent` giữa các tab.
+- **Frontend:** React `19.3.1`, TypeScript `5.9.3`, Vite `8.4.0`, Tailwind CSS `4.3.5`, Recharts `3.11.2` (lazy-load qua `ReportsTab` và tách chunk riêng), bảo vệ stale theo revision + `AbortController` + đồng bộ `StorageEvent` giữa các tab.
 
 ### 4.2. Tài sản có sẵn (Assets & Artifacts tự phát triển trong repo)
 - **Hệ thống nhận diện giao diện ([apps/web/branding/BRANDING-DNA.md](apps/web/branding/BRANDING-DNA.md), [tokens.css](apps/web/src/styles/tokens.css), [BrandVisuals.tsx](apps/web/src/components/BrandVisuals.tsx)):** Do nhóm tự thiết kế (tham chiếu bảng màu hồng làm điểm nhấn cảm hứng, sử dụng font hệ thống và biểu tượng cân vẽ bằng SVG thuần; **không** dùng logo, linh vật hay font độc quyền của MoMo và không mạo danh ứng dụng chính thức).
@@ -86,7 +86,7 @@ python scripts/package_source.py --output submission-dist/can-mua-source.zip
 
 ### 4.3. Thư viện mã nguồn mở đã sử dụng (khai báo trong `pyproject.toml` & `apps/web/package.json`)
 - **Backend Python (`apps/api/pyproject.toml` · `uv.lock`):**
-  - Runtime: `fastapi` (`>=0.165.0,<0.166.0`, `MIT`), `pydantic` (`>=2.14.4,<3.0.0`, `MIT`), `pydantic-settings` (`>=2.16.3,<3.0.0`, `MIT`), `uvicorn[standard]` (`>=0.54.0,<0.55.0`, `BSD-3-Clause`), `google-genai` (`>=3.6.1,<4.0.0`, `Apache-2.0`).
+  - Runtime: `fastapi` (`>=0.165.0,<0.166.0`, `MIT`), `pydantic` (`>=2.14.4,<3.0.0`, `MIT`), `pydantic-settings` (`>=2.16.3,<3.0.0`, `MIT`), `uvicorn[standard]` (`>=0.54.0,<0.55.0`, `BSD-3-Clause`), `google-genai` (`>=3.6.1,<4.0.0`, `Apache-2.0`), `pillow` (`>=13.0.0,<14.0.0`, `MIT-CMU`).
   - Testing: `pytest` (`>=9.2.0,<10.0.0`, `MIT`), `httpx` (`>=0.29.0,<0.30.0`, `BSD-3-Clause`).
 - **Frontend Node/TypeScript (`apps/web/package.json` · `pnpm-lock.yaml`):**
   - Runtime: `react` (`19.3.1`, `MIT`), `react-dom` (`19.3.1`, `MIT`), `react-is` (`19.3.1`, `MIT`), `recharts` (`3.11.2`, `MIT`), `lucide-react` (`1.82.0`, `ISC`).
@@ -101,4 +101,4 @@ python scripts/package_source.py --output submission-dist/can-mua-source.zip
 ## 5. Tài liệu tham chiếu & Giới hạn hiện tại
 
 - **Bộ tài liệu kỹ thuật đầy đủ:** [docs/15-product-realignment.md](docs/15-product-realignment.md) · [docs/05-api-contract.md](docs/05-api-contract.md) · [docs/14-verification.md](docs/14-verification.md) · [docs/12-demo-submission.md](docs/12-demo-submission.md) · [docs/16-product-url-ingestion.md](docs/16-product-url-ingestion.md).
-- **Giới hạn đã kiểm chứng:** Dữ liệu sổ lưu cục bộ theo trình duyệt (chưa có tài khoản/đồng bộ đa thiết bị trong P0); `POST /api/v1/product-url` mới kiểm thử offline cho allowlist `nhanam.vn` (mạng sandbox chặn DNS live và venv chưa cài `Pillow`); chế độ trích xuất AI live phụ thuộc `GEMINI_API_KEY` cấu hình trên máy/hosting (khi thiếu key hệ thống báo `503` rõ ràng và vẫn hỗ trợ đầy đủ luồng Cân mua nhập tay).
+- **Giới hạn đã kiểm chứng:** Dữ liệu sổ lưu cục bộ theo trình duyệt (chưa có tài khoản/đồng bộ đa thiết bị trong P0); `POST /api/v1/product-url` hỗ trợ 5 nguồn (`nhanam.vn`, `tiki.vn`, `dienmayxanh.com`, `thegioididong.com`, `fptshop.com.vn`), trong đó thực tế triển khai trên staging Render chỉ `nhanam.vn` đọc thành công ổn định (4 sàn TMĐT còn lại có thể bị `403` hoặc timeout tùy IP hosting nên cần chụp ảnh/dán mô tả khi bị chặn); chế độ trích xuất AI live phụ thuộc `GEMINI_API_KEY` cấu hình trên máy/hosting (khi thiếu key hệ thống báo `503` rõ ràng và vẫn hỗ trợ đầy đủ luồng Cân mua nhập tay).

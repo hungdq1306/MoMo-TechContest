@@ -12,6 +12,7 @@ from app.routes import analyze as analyze_route
 
 @pytest.fixture(autouse=True)
 def _no_live_ai(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("STAGE", "m0_scaffold")
     monkeypatch.setenv("GEMINI_API_KEY", "")
     monkeypatch.setenv("AI_MODEL", "")
     get_settings.cache_clear()

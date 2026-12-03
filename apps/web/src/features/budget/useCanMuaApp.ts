@@ -44,6 +44,7 @@ import {
   type LegacyMigrationCandidate,
 } from "../../lib/ledgerStorage";
 import { parseVndInput } from "../../lib/money";
+import { isValidHttpUrl } from "../../lib/validation";
 import {
   buildPersona,
   daysInMonthIso,
@@ -58,7 +59,6 @@ function demoNetUpTo(entries: LedgerEntry[], month: string, asOf: string): numbe
     return acc + (e.direction === "inflow" ? e.amount_vnd : -e.amount_vnd);
   }, 0);
 }
-import { isValidHttpUrl } from "../../lib/validation";
 
 const DEFAULT_MONTH_COVERAGE: MonthCoverageInfo = {
   status: "unknown",

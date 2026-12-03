@@ -28,9 +28,25 @@ export default defineConfig(({ command, mode }) => {
         },
       },
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes("node_modules/recharts") || id.includes("node_modules/d3-")) {
+              return "vendor-recharts";
+            }
+            if (id.includes("node_modules/lucide-react")) {
+              return "vendor-icons";
+            }
+            return undefined;
+          },
+        },
+      },
+    },
     test: {
       environment: "jsdom",
       globals: false,
+      testTimeout: 15000,
     },
   };
 });

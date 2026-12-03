@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ComponentType } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState, type ComponentType } from "react";
 import type { ExpenseCategoryId, IncomeCategoryId } from "./api/types";
 import { AppNav } from "./components/AppNav";
 import { BrandMark } from "./components/BrandVisuals";
@@ -9,8 +9,11 @@ import { BudgetTab } from "./features/budget/BudgetTab";
 import { CalendarTab } from "./features/budget/CalendarTab";
 import { LedgerTab } from "./features/budget/LedgerTab";
 import { PurchaseCheckTab } from "./features/budget/PurchaseCheckTab";
-import { ReportsTab } from "./features/budget/ReportsTab";
 import { useCanMuaApp } from "./features/budget/useCanMuaApp";
+
+const ReportsTab = lazy(() =>
+  import("./features/budget/ReportsTab").then((m) => ({ default: m.ReportsTab }))
+);
 import {
   EXPENSE_CATEGORY_ID_SET,
   INCOME_CATEGORY_ID_SET,
@@ -221,17 +224,25 @@ export default function App() {
         )}
 
         {app.activeTab === "reports" && (
-          <ReportsTab
-            activeMonth={app.activeMonth}
-            currentCoverage={app.currentCoverage}
-            summaryResult={app.summaryResult}
-            summaryPending={app.summaryPending}
-            summaryStale={app.summaryStale}
-            summaryError={app.summaryError}
-            onSelectMonth={app.selectMonth}
-            onRefreshSummary={() => void app.refreshBudgetSummary()}
-            onSetCoverage={app.setMonthCoverage}
-          />
+          <Suspense
+            fallback={
+              <section className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
+                Đang tải báo cáo thu/chi...
+              </section>
+            }
+          >
+            <ReportsTab
+              activeMonth={app.activeMonth}
+              currentCoverage={app.currentCoverage}
+              summaryResult={app.summaryResult}
+              summaryPending={app.summaryPending}
+              summaryStale={app.summaryStale}
+              summaryError={app.summaryError}
+              onSelectMonth={app.selectMonth}
+              onRefreshSummary={() => void app.refreshBudgetSummary()}
+              onSetCoverage={app.setMonthCoverage}
+            />
+          </Suspense>
         )}
 
         {app.activeTab === "budget" && (

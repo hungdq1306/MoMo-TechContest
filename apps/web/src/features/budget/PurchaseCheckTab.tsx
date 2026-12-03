@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -409,6 +409,18 @@ function SimulatedDateControl({
   );
 }
 
+const EVIDENCE_TOPIC_META: Record<
+  NonNullable<AnalysisResult["evidence_items"]>[number]["topic"],
+  { label: string; tone: "neutral" | "info" | "success" | "warning" | "danger" }
+> = {
+  reviews_or_feedback: { label: "Bình luận / Đánh giá", tone: "info" },
+  warranty: { label: "Bảo hành", tone: "success" },
+  seller_policy: { label: "Chính sách bán hàng", tone: "warning" },
+  specs: { label: "Thông số", tone: "neutral" },
+  price: { label: "Giá cả", tone: "info" },
+  other: { label: "Khác", tone: "neutral" },
+};
+
 function getStatusBadgeMeta(status: PurchaseCheckResponse["status"]): {
   tone: "neutral" | "info" | "success" | "warning" | "danger";
   label: string;
@@ -460,6 +472,7 @@ export function PurchaseCheckTab({
   demoPersona = null,
 }: PurchaseCheckTabProps) {
   const [aiExpanded, setAiExpanded] = useState<boolean>(false);
+  const prevImageCountRef = useRef<number>(draft.aiImages.length);
   const [quickBudgetText, setQuickBudgetText] = useState<string>("");
   const [quickBudgetError, setQuickBudgetError] = useState<string | null>(null);
   const [quickBudgetSaved, setQuickBudgetSaved] = useState<string | null>(null);
@@ -481,6 +494,14 @@ export function PurchaseCheckTab({
     setRecordError(null);
     setRecordFeedback(null);
   }, [draft.reviewId]);
+
+  useEffect(() => {
+    const addedImages = draft.aiImages.length > prevImageCountRef.current;
+    prevImageCountRef.current = draft.aiImages.length;
+    if (aiPending || aiAnalysis || aiError || addedImages) {
+      setAiExpanded(true);
+    }
+  }, [aiPending, aiAnalysis, aiError, draft.aiImages.length]);
 
   const parsedDraftPrice = parseVndInput(draft.priceText);
 
@@ -888,7 +909,7 @@ export function PurchaseCheckTab({
             >
               <span className="inline-flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-[#A50064]" aria-hidden="true" />
-                Điền nháp bằng AI từ mô tả / ảnh chụp (không bắt buộc)
+                Điền nháp bằng AI từ mô tả / ảnh chụp (bình luận &amp; nhu cầu — không bắt buộc)
               </span>
               {aiExpanded ? (
                 <ChevronUp className="h-4 w-4 text-slate-500" aria-hidden="true" />
@@ -900,7 +921,7 @@ export function PurchaseCheckTab({
             {aiExpanded && (
               <div className="border-t border-slate-200 p-4 space-y-3">
                 <p className="text-xs text-slate-600">
-                  Dán tên/mô tả tin bán hàng hoặc tải tối đa 3 ảnh chụp màn hình để AI gợi ý tên và giá. Ảnh chỉ xử lý trong phiên làm việc, không lưu vào trình duyệt.
+                  Dán mô tả sản phẩm, chính sách bảo hành, bình luận/đánh giá người mua hoặc tải tối đa 3 ảnh chụp màn hình để AI tóm tắt rủi ro, đối chiếu nhu cầu và gợi ý giá. Ảnh chỉ xử lý trong phiên làm việc, không lưu vào trình duyệt.
                 </p>
                 <div>
                   <label
@@ -920,7 +941,7 @@ export function PurchaseCheckTab({
                         aiText: val,
                       }));
                     }}
-                    placeholder="Dán nội dung sản phẩm, giá niêm yết, mã giảm..."
+                    placeholder="Dán thông tin sản phẩm, giá niêm yết, mã giảm, bảo hành hoặc bình luận người mua..."
                     className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-[#A50064] focus:outline-none"
                   />
                 </div>
@@ -1018,29 +1039,102 @@ export function PurchaseCheckTab({
                 )}
 
                 {aiAnalysis && !aiStale && (
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-slate-800 space-y-1.5">
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 text-xs text-slate-800 space-y-3">
                     <p className="font-semibold text-emerald-900">
                       {draft.isPriceConfirmed
                         ? "AI đã phân tích thông tin bổ sung; giữ nguyên tên, phiên bản và giá bạn đã xác nhận."
                         : "AI đã điền nháp vào ô sản phẩm — vui lòng kiểm tra lại và tích xác nhận giá trước khi tính."}
                     </p>
+
+                    {aiAnalysis.needs_assessment && (
+                      <div className="rounded-lg border border-emerald-200 bg-white p-2.5 space-y-1.5">
+                        <p className="font-semibold text-slate-900">
+                          Đánh giá mức độ phù hợp nhu cầu
+                        </p>
+                        <p className="text-slate-800">
+                          {aiAnalysis.needs_assessment.fit_summary}
+                        </p>
+                        {(aiAnalysis.needs_assessment.reasons?.length ?? 0) > 0 && (
+                          <ul className="list-disc pl-4 space-y-0.5 text-slate-700">
+                            {(aiAnalysis.needs_assessment.reasons ?? []).map((reason, idx) => (
+                              <li key={idx}>{reason}</li>
+                            ))}
+                          </ul>
+                        )}
+                        {(aiAnalysis.needs_assessment.missing_context?.length ?? 0) > 0 && (
+                          <p className="text-amber-900">
+                            Ngữ cảnh chưa rõ:{" "}
+                            {(aiAnalysis.needs_assessment.missing_context ?? []).join("; ")}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {(aiAnalysis.evidence_items?.length ?? 0) > 0 && (
+                      <div className="space-y-1.5">
+                        <p className="font-semibold text-slate-900">
+                          Tổng hợp bằng chứng &amp; bình luận người mua
+                        </p>
+                        <div className="space-y-1.5">
+                          {(aiAnalysis.evidence_items ?? []).map((item) => {
+                            const topicMeta = EVIDENCE_TOPIC_META[item.topic];
+                            return (
+                              <div
+                                key={item.claim_id}
+                                className="rounded-lg border border-slate-200 bg-white p-2 space-y-1"
+                              >
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <StatusBadge tone={topicMeta.tone}>
+                                    {topicMeta.label}
+                                  </StatusBadge>
+                                  {(item.evidence_refs ?? []).map((ref, idx) => (
+                                    <span
+                                      key={`${ref.source_id}-${idx}`}
+                                      className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-600"
+                                    >
+                                      [{ref.source_id}]
+                                    </span>
+                                  ))}
+                                </div>
+                                <p className="text-slate-800">{item.statement}</p>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {(aiAnalysis.warnings?.length ?? 0) > 0 && (
+                      <div className="rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-rose-900 space-y-1">
+                        <p className="font-semibold">Cảnh báo từ nguồn sản phẩm</p>
+                        <ul className="list-disc pl-4 space-y-0.5">
+                          {(aiAnalysis.warnings ?? []).map((w, idx) => (
+                            <li key={idx}>{w}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
                     {(aiAnalysis.missing_information?.length ?? 0) > 0 && (
                       <p className="text-amber-900">
-                        Thông tin còn thiếu:{" "}
+                        <strong className="font-semibold">Thông tin còn thiếu:</strong>{" "}
                         {(aiAnalysis.missing_information ?? []).join("; ")}
                       </p>
                     )}
-                    {(aiAnalysis.evidence_items?.length ?? 0) > 0 && (
-                      <div className="text-[11px] text-slate-600">
-                        Bằng chứng:{" "}
-                        {(aiAnalysis.evidence_items ?? [])
-                          .map((item) => {
-                            const refs = (item.evidence_refs ?? [])
-                              .map((r) => `[${r.source_id}]`)
-                              .join(" ");
-                            return `${refs} ${item.statement}`;
-                          })
-                          .join(" | ")}
+
+                    {(aiAnalysis.follow_up_questions?.length ?? 0) > 0 && (
+                      <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-2.5 space-y-1">
+                        <p className="font-semibold text-amber-950">
+                          Câu hỏi nên kiểm tra / hỏi lại shop
+                        </p>
+                        <ul className="list-disc pl-4 space-y-1 text-amber-950">
+                          {(aiAnalysis.follow_up_questions ?? []).map((q) => (
+                            <li key={q.question_id}>
+                              <span className="font-medium">{q.prompt}</span>{" "}
+                              <span className="text-amber-800">({q.why_it_matters})</span>
+                            </li>
+                          ))}
+                        </ul>
                       </div>
                     )}
                   </div>

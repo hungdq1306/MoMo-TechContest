@@ -410,7 +410,11 @@ describe("P0 Ledger, Calendar, Budget, Reports & Cân mua end-to-end", () => {
 
     // Verify Reports reads exact backend summary totals (I=8.000.000, E=300.000, I-E=7.700.000) without wallet claim
     fireEvent.click(screen.getAllByRole("button", { name: /Báo cáo/i })[0]);
-    expect(await screen.findByText(/không phải số dư ví hay ngân sách/i)).toBeTruthy();
+    expect(
+      await screen.findByText(/không phải số dư ví hay ngân sách/i, undefined, {
+        timeout: 5000,
+      })
+    ).toBeTruthy();
     expect(screen.getAllByText(/8\.000\.000 ₫/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/300\.000 ₫/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/7\.700\.000 ₫/).length).toBeGreaterThanOrEqual(1);
@@ -791,5 +795,86 @@ describe("P0 Ledger, Calendar, Budget, Reports & Cân mua end-to-end", () => {
     expect(
       await screen.findByText(/Kết quả Cân mua trước đó đã cũ/i)
     ).toBeTruthy();
+  });
+
+  it("displays structured AI evidence (Bình luận / Đánh giá), needs assessment, and shop follow-up questions on PurchaseCheckTab", async () => {
+    vi.spyOn(envModule, "getRuntimeApiConfig").mockReturnValue({
+      apiMode: "live",
+      apiBasePath: "/api/v1",
+    });
+    const stub = createStatefulBackendStub();
+    stub.client.analyze = vi.fn().mockResolvedValue({
+      request_id: "req_ai_reviews_test",
+      contract_version: "v0.1",
+      input_revision: 1,
+      status: "needs_confirmation",
+      prompt_version: "analyze.v0.1",
+      model_id: "gemini-test",
+      sources: [{ source_id: "src_text_1", source_type: "text", label: "Mo ta" }],
+      extracted_product: {
+        product_name: "Tai nghe chống ồn X1",
+        variant: "Bản 2026",
+        category: "electronics",
+        listed_price_vnd: 950000,
+        shipping_fee_vnd: 0,
+        discount_vnd: 50000,
+        estimated_total_price_vnd: 900000,
+        seller_name: "Shop Official",
+        warranty_summary: "12 tháng",
+        condition: "new",
+        currency: "VND",
+        field_evidence: {},
+      },
+      evidence_items: [
+        {
+          claim_id: "c_review_1",
+          topic: "reviews_or_feedback",
+          statement: "Nhiều người mua khen pin 30h nhưng chê micro ngoài trời hơi nhỏ.",
+          provenance: "observed",
+          evidence_refs: [{ source_id: "src_text_1", provenance: "observed" }],
+        },
+        {
+          claim_id: "c_warranty_1",
+          topic: "warranty",
+          statement: "Bảo hành chính hãng 12 tháng đổi mới trong 15 ngày.",
+          provenance: "observed",
+          evidence_refs: [{ source_id: "src_text_1", provenance: "observed" }],
+        },
+      ],
+      needs_assessment: {
+        fit_summary: "Phù hợp để học tập hằng ngày, cần cân nhắc micro nếu hay gọi ngoài đường.",
+        reasons: ["Tần suất dùng cao", "Chưa có tai nghe thay thế"],
+        missing_context: ["Chưa rõ có cần họp trực tuyến ngoài trời nhiều không"],
+        provenance: "observed",
+      },
+      follow_up_questions: [
+        {
+          question_id: "q_mic_1",
+          prompt: "Shop có hỗ trợ đổi trả nếu mic thu kém trong phòng ồn không?",
+          why_it_matters: "Tránh mua về không đáp ứng nhu cầu học online",
+          field_key: "seller_policy",
+          choices: ["Có", "Không"],
+        },
+      ],
+      missing_information: ["Chưa rõ phí vận chuyển liên tỉnh"],
+      warnings: ["Cần kiểm tra chính sách đổi trả phụ kiện"],
+      generated_at: "2027-03-20T09:00:00Z",
+    });
+    vi.spyOn(clientModule, "createApiClient").mockResolvedValue(stub.client);
+
+    render(<App />);
+    fireEvent.click(screen.getAllByRole("button", { name: /^Cân mua$/i })[0]);
+    fireEvent.click(screen.getByRole("button", { name: /Điền nháp bằng AI/ }));
+    fireEvent.change(screen.getByLabelText("Mô tả / tin bán sản phẩm"), {
+      target: { value: "Tai nghe X1 900k - comment pin trau nhung mic hoi nho" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "AI trích xuất nháp" }));
+
+    expect(await screen.findByText("Đánh giá mức độ phù hợp nhu cầu")).toBeTruthy();
+    expect(screen.getByText(/Phù hợp để học tập hằng ngày/i)).toBeTruthy();
+    expect(screen.getByText("Bình luận / Đánh giá")).toBeTruthy();
+    expect(screen.getByText(/pin 30h nhưng chê micro ngoài trời hơi nhỏ/i)).toBeTruthy();
+    expect(screen.getByText("Câu hỏi nên kiểm tra / hỏi lại shop")).toBeTruthy();
+    expect(screen.getByText(/Shop có hỗ trợ đổi trả nếu mic thu kém/i)).toBeTruthy();
   });
 });

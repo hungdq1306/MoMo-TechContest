@@ -16,6 +16,7 @@ scripts
 *.log
 *.tmp
 *.zip
+submission-dist
 tmp
 __pycache__
 .pytest_cache

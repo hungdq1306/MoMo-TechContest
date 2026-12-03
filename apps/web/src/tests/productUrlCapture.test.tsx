@@ -18,6 +18,7 @@ function Harness() {
   });
   return <><ProductUrlCapture draft={draft} onUpdate={setDraft} />
     <input aria-label="Tên đang sửa" value={draft.productName} onChange={e => setDraft({ ...draft, productName: e.target.value })} />
+    <input aria-label="Danh mục thử" value={draft.categoryId} onChange={e => setDraft({ ...draft, categoryId: e.target.value as PurchaseCheckDraft["categoryId"] })} />
     <output data-testid="price">{draft.priceText}</output>
     <output data-testid="confirmed">{String(draft.isPriceConfirmed)}</output>
   </>;
@@ -68,5 +69,19 @@ describe("Product URL acquisition", () => {
     await screen.findByText(/Nguồn chưa cung cấp/);
     expect(screen.getByLabelText("Tên đang sửa")).toHaveProperty("value", "Manual item");
     expect(screen.getByText(/Chưa lấy được nguồn thì thêm ảnh/)).toBeTruthy();
+  });
+
+  it("keeps category selection and accepts Enter key while not dropping result on unrelated draft changes", async () => {
+    let resolve!: (result: ProductUrlResult) => void;
+    const response = new Promise<ProductUrlResult>(done => { resolve = done; });
+    const acquire = vi.fn().mockReturnValue(response);
+    vi.mocked(createApiClient).mockResolvedValue({ ...createLiveClient("/api/v1"), acquireProductUrl: acquire });
+    render(<Harness />);
+    fireEvent.keyDown(screen.getByLabelText("Dán link sản phẩm"), { key: "Enter" });
+    await waitFor(() => expect(acquire).toHaveBeenCalledOnce());
+    fireEvent.change(screen.getByLabelText("Danh mục thử"), { target: { value: "education" } });
+    resolve(acquired);
+    await waitFor(() => expect(screen.getByLabelText("Tên đang sửa")).toHaveProperty("value", "Synthetic book"));
+    expect(screen.getByLabelText("Danh mục thử")).toHaveProperty("value", "education");
   });
 });
