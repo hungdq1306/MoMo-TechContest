@@ -18,11 +18,35 @@ from app.services.ai_adapter import (
     GeminiAnalyzer,
     _FatalProviderError,
     _TransientProviderError,
+    _client_error_reason,
     build_prompt_text,
     build_sources,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+@pytest.mark.parametrize(("message", "reason"), [
+    ("User location is not supported for the API use.", "location_unsupported"),
+    ("Your API key was reported as leaked.", "key_reported_leaked"),
+    ("API key expired. Please renew the API key.", "key_expired"),
+    ("API key not valid. Please pass a valid API key.", "key_invalid"),
+    ("Billing must be enabled.", "billing_required"),
+    ("Model xyz not found", "model_not_found"),
+    ("Rejected request containing PRIVATE_PROMPT and SECRET_KEY", "unspecified"),
+])
+def test_provider_error_diagnostics_only_return_fixed_codes(message, reason):
+    assert _client_error_reason(message) == reason
+
+
+def test_provider_diagnostics_do_not_log_upstream_message(caplog):
+    message = "User location is not supported: PRIVATE_PROMPT SECRET_KEY"
+    fake = FakeGenerate(_FatalProviderError(400, _client_error_reason(message)))
+    with caplog.at_level(logging.INFO, logger="can_mua.ai"):
+        with pytest.raises(AnalyzerError):
+            _run(GeminiAnalyzer(_settings(), generate=fake), _payload())
+    assert "client_400_location_unsupported" in caplog.text
+    assert "PRIVATE_PROMPT" not in caplog.text and "SECRET_KEY" not in caplog.text
 PNG_1PX = base64.b64encode(
     bytes.fromhex(
         "89504e470d0a1a0a0000000d4948445200000001000000010806000000"

@@ -101,9 +101,28 @@ class _TransientProviderError(Exception):
 class _FatalProviderError(Exception):
     """Loi provider khong retry (4xx: key sai, quota, model khong ton tai)."""
 
-    def __init__(self, http_status: int | None) -> None:
+    def __init__(self, http_status: int | None, reason: str = "unspecified") -> None:
         super().__init__(str(http_status))
         self.http_status = http_status
+        self.reason = reason
+
+
+def _client_error_reason(message: str) -> str:
+    """Classify upstream failures without logging provider text or user data."""
+    value = message.lower()
+    if "location is not supported" in value or "country is not supported" in value:
+        return "location_unsupported"
+    if "reported as leaked" in value:
+        return "key_reported_leaked"
+    if "api key expired" in value:
+        return "key_expired"
+    if "api key not valid" in value or "api_key_invalid" in value:
+        return "key_invalid"
+    if "billing" in value:
+        return "billing_required"
+    if "not found" in value and "model" in value:
+        return "model_not_found"
+    return "unspecified"
 
 
 # --------------------------------------------------------------------------- LLM output schema
@@ -503,7 +522,7 @@ class GeminiAnalyzer:
             except genai_errors.ServerError as exc:
                 raise _TransientProviderError(f"provider_{exc.code}") from None
             except genai_errors.ClientError as exc:
-                raise _FatalProviderError(exc.code) from None
+                raise _FatalProviderError(exc.code, _client_error_reason(str(exc.message or ""))) from None
             except (asyncio.TimeoutError, TimeoutError):
                 raise
             except OSError as exc:  # loi mang / ket noi
@@ -557,7 +576,7 @@ class GeminiAnalyzer:
                 attempts.append(_AttemptLog(attempt, exc.code, _ms(t0)))
                 continue
             except _FatalProviderError as exc:
-                attempts.append(_AttemptLog(attempt, f"client_{exc.http_status}", _ms(t0)))
+                attempts.append(_AttemptLog(attempt, f"client_{exc.http_status}_{exc.reason}", _ms(t0)))
                 self._log(request_id, "error", started, attempts)
                 raise _map_fatal(exc.http_status) from None
             except (ValidationError, ValueError) as exc:
